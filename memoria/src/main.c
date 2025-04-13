@@ -3,12 +3,12 @@
 #include <utils/paquetes.h>
 #include <utils/logger.h>
 #include <utils/config.h>
+#include <utils/paquetes.h>
 
 int main(int argc, char* argv[]) {
-    char * puerto;
     t_log* logger = log_create("memoria_log.log", "SERVIDOR_MEMORIA", 1, LOG_LEVEL_DEBUG);
 
-    int server_fd = crearConexionServidor("4701");
+    int server_fd = iniciar_servidor();
 	log_info(logger, "Servidor listo para recibir al cliente");
 	int cliente_fd = esperarCliente(server_fd);
 
@@ -36,6 +36,3 @@ int main(int argc, char* argv[]) {
 	return EXIT_SUCCESS;
 }
 
-void iterator(char* value) {
-	log_info(logger,"%s", value);
-}

@@ -88,3 +88,7 @@ void crear_buffer(t_paquete* paquete)
 	paquete->buffer->size = 0;
 	paquete->buffer->stream = NULL;
 }
+
+void iterator(char* value) {
+	log_info(logger,"%s", value);
+}

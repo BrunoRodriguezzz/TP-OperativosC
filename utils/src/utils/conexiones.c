@@ -1,6 +1,8 @@
 #include <utils/conexiones.h>
 #include <utils/logger.h>
 
+#define PUERTO "4701"
+
 int crearConexionCliente(char* ip, char* puerto) {
     struct addrinfo hints;
 	struct addrinfo *server_info;
@@ -8,7 +10,6 @@ int crearConexionCliente(char* ip, char* puerto) {
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_flags = AI_PASSIVE;
 
 	getaddrinfo(ip, puerto, &hints, &server_info);
 
@@ -26,10 +27,10 @@ int crearConexionCliente(char* ip, char* puerto) {
 	return socket_cliente;
 }
 
-int crearConexionServidor(char* puerto) {
+/*int crearConexionServidor(char* puerto) {
     int socket_servidor;
 
-	struct addrinfo hints, *servinfo, *p;
+	struct addrinfo hints, *servinfo;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
@@ -56,6 +57,39 @@ int crearConexionServidor(char* puerto) {
 	log_trace(logger, "Listo para escuchar a mi cliente");
 
 	return socket_servidor;
+}*/
+
+int iniciar_servidor(void)
+{
+	// Quitar esta línea cuando hayamos terminado de implementar la funcion
+	//assert(!"no implementado!");
+
+	int socket_servidor;
+
+	struct addrinfo hints, *servinfo;
+
+	memset(&hints, 0, sizeof(hints));
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_STREAM;
+	hints.ai_flags = AI_PASSIVE;
+
+	getaddrinfo(NULL, PUERTO, &hints, &servinfo);
+
+	// Creamos el socket de escucha del servidor
+	socket_servidor = socket(servinfo->ai_family,
+						servinfo->ai_socktype,
+						servinfo->ai_protocol);
+
+	// Asociamos el socket a un puerto
+	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+
+	// Escuchamos las conexiones entrantes
+	listen(socket_servidor, SOMAXCONN);
+
+	freeaddrinfo(servinfo);
+	log_trace(logger, "Listo para escuchar a mi cliente");
+
+	return socket_servidor;
 }
 
 
@@ -76,3 +110,4 @@ void liberar_conexion(int socket_cliente)
 {
 	close(socket_cliente);
 }
+

@@ -19,5 +19,6 @@ typedef enum
 int crearConexionCliente(char* ip, char* puerto);
 int crearConexionServidor(char* puerto);
 int esperarCliente(int socket_servidor);
+int iniciar_servidor(void);
 
 #endif /* CONEXIONES_H_ */

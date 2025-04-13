@@ -1,5 +1,5 @@
-#ifndef CONFIG_H_
-#define CONFIG_H_
+#ifndef CONFIGU_H_
+#define CONFIGU_H_
 
 #include <commons/config.h>
 
