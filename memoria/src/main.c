@@ -6,7 +6,7 @@
 #include <utils/paquetes.h>
 
 int main(int argc, char* argv[]) {
-    t_log* logger = log_create("memoria_log.log", "SERVIDOR_MEMORIA", 1, LOG_LEVEL_DEBUG);
+    logger = log_create("memoria_log.log", "SERVIDOR_MEMORIA", 1, LOG_LEVEL_DEBUG);
 
     int server_fd = iniciar_servidor();
 	log_info(logger, "Servidor listo para recibir al cliente");

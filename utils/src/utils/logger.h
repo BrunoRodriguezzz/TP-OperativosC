@@ -5,6 +5,6 @@
 
 extern t_log* logger;
 
-t_log* iniciar_logger(void);
 
-#endif /* CONEXIONES_H_ */
+
+#endif
