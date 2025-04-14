@@ -3,6 +3,6 @@
 
 #include <commons/config.h>
 
-t_config* iniciar_config(void);
+t_config* iniciar_config(char* archivo);
 
 #endif

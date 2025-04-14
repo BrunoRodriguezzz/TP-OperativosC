@@ -6,9 +6,11 @@
 #include <utils/paquetes.h>
 
 int main(int argc, char* argv[]) {
+	char* puerto;
     logger = log_create("memoria_log.log", "SERVIDOR_MEMORIA", 1, LOG_LEVEL_DEBUG);
-
-    int server_fd = iniciar_servidor();
+	t_config* config = iniciar_config("memoria.config");
+	puerto = config_get_string_value(config, "PUERTO_ESCUCHA");
+    int server_fd = crearConexionServidor(puerto);
 	log_info(logger, "Servidor listo para recibir al cliente");
 	int cliente_fd = esperarCliente(server_fd);
 
