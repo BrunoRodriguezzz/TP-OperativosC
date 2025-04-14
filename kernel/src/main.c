@@ -3,6 +3,27 @@
 #include <utils/paquetes.h>
 #include <utils/logger.h>
 #include <utils/config.h>
+#include "main.h"
+
+
+void iniciar_logger(void) {
+    logger = log_create("memoria_log.log", "Memoria", true, LOG_LEVEL_INFO);
+
+    if (logger == NULL) {
+        printf("No se pudo crear el logger\n");
+        abort();
+    }
+}
+
+void terminar_programa(int conexion, t_log* logger, t_config* config)
+{
+	/* Y por ultimo, hay que liberar lo que utilizamos (conexion, log y config) 
+	  con las funciones de las commons y del TP mencionadas en el enunciado */
+	  log_destroy (logger);
+	  config_destroy (config);
+	 // liberar_conexion (conexion);
+}
+
 
 int main(int argc, char* argv[]) {
 
@@ -10,7 +31,7 @@ int main(int argc, char* argv[]) {
 	char* ip;
 	char* puerto;
 
-    t_log* logger = iniciar_logger();
+    iniciar_logger();
     log_info(logger, "Llego la cabra");
     
     t_config* config = iniciar_config();
@@ -37,4 +58,6 @@ t_config* iniciar_config(void)
 
     return nuevo_config;
 }
+
+
 
