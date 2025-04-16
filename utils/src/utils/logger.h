@@ -5,6 +5,4 @@
 
 extern t_log* logger;
 
-
-
 #endif

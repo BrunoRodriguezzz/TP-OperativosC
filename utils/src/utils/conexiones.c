@@ -1,5 +1,4 @@
 #include <utils/conexiones.h>
-#include <utils/logger.h>
 
 #define PUERTO "4701"
 
@@ -59,35 +58,34 @@ int crearConexionServidor(char* puerto) {
 	return socket_servidor;
 }
 
-// int iniciar_servidor(void)
-// {
-// 	int socket_servidor;
+void* crearConexionServidorHilo(void* puerto) {
+	char* puertoServ;
+	puertoServ = (char*) puerto;
+	int socketServ = crearConexionServidor(puertoServ);
+	int cliente_fd = esperarCliente(socketServ);
+    t_list* lista;
 
-// 	struct addrinfo hints, *servinfo;
-
-// 	memset(&hints, 0, sizeof(hints));
-// 	hints.ai_family = AF_INET;
-// 	hints.ai_socktype = SOCK_STREAM;
-// 	hints.ai_flags = AI_PASSIVE;
-
-// 	getaddrinfo(NULL, PUERTO, &hints, &servinfo);
-
-// 	// Creamos el socket de escucha del servidor
-// 	socket_servidor = socket(servinfo->ai_family,
-// 						servinfo->ai_socktype,
-// 						servinfo->ai_protocol);
-
-// 	// Asociamos el socket a un puerto
-// 	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
-
-// 	// Escuchamos las conexiones entrantes
-// 	listen(socket_servidor, SOMAXCONN);
-
-// 	freeaddrinfo(servinfo);
-// 	log_trace(logger, "Listo para escuchar a mi cliente");
-
-// 	return socket_servidor;
-// }
+	while (1) {
+    int cod_op = recibir_operacion(cliente_fd);
+    switch (cod_op) {
+        case MENSAJE:
+            recibir_mensaje(cliente_fd);
+            break;
+        case PAQUETE:
+            lista = recibir_paquete(cliente_fd);
+            log_info(logger, "Me llegaron los siguientes valores:\n");
+            list_iterate(lista, (void*) iterator);
+            break;
+        case -1:
+            log_error(logger, "El cliente se desconecto. Terminando servidor");
+            pthread_exit((void*)EXIT_FAILURE);  
+            break;
+        default:
+            log_warning(logger, "Operacion desconocida. No quieras meter la pata");
+            break;
+    	}
+	}
+}
 
 int esperarCliente(int socket_servidor) {
     
@@ -107,3 +105,17 @@ void liberar_conexion(int socket_cliente)
 	close(socket_cliente);
 }
 
+void* imprimir_mensaje(void* arg){
+	char* mensaje = (char*) arg;
+	printf("Hilo: %s\n", mensaje);
+	pthread_exit(NULL);
+}
+
+void terminar_programa(int conexion, t_log* logger, t_config* config)
+{
+	/* Y por ultimo, hay que liberar lo que utilizamos (conexion, log y config) 
+	  con las funciones de las commons y del TP mencionadas en el enunciado */
+	log_destroy (logger);
+	config_destroy (config);
+    liberar_conexion(conexion);
+}

@@ -5,26 +5,33 @@
 #include <utils/config.h>
 #include "main.h"
 
-void terminar_programa(int conexion, t_log* logger, t_config* config)
-{
-	/* Y por ultimo, hay que liberar lo que utilizamos (conexion, log y config) 
-	  con las funciones de las commons y del TP mencionadas en el enunciado */
-	  log_destroy (logger);
-	  config_destroy (config);
-      liberar_conexion(conexion);
-}
 
 int main(int argc, char* argv[]) {
 
     int conexion;
 	char* ip;
 	char* puerto;
+    int iret1, iret2, iret3;
 
-    // iniciar_logger();
-    logger = log_create("memoria_log.log", "Memoria", true, LOG_LEVEL_INFO);
+    ///server
+    logger = log_create("kernel.log", "Kernel", true, LOG_LEVEL_INFO);
     log_info(logger, "Llego la cabra");
-    
     t_config* config = iniciar_config("kernel.config");
+
+    char* puertoDispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    char* puertoInterrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    char* puertoIO = config_get_string_value(config, "PUERTO_ESCUCHA_IO");    
+
+    pthread_t hiloIO, hiloCPUDispatch, hiloCPUInterrupt;
+    pthread_create(&hiloCPUDispatch, NULL, crearConexionServidorHilo, (void*) puertoDispatch);
+    pthread_create(&hiloCPUInterrupt, NULL, crearConexionServidorHilo, (void*) puertoInterrupt);
+    pthread_create(&hiloIO, NULL, crearConexionServidorHilo, (void*) puertoIO);
+    
+    pthread_join(hiloIO, &iret1);
+	pthread_join(hiloCPUDispatch, &iret2);
+    pthread_join(hiloCPUInterrupt, &iret3);
+
+    /// cliente
     ip = config_get_string_value(config, "IP_MEMORIA");
     puerto = config_get_string_value(config, "PUERTO_MEMORIA");
 
@@ -36,3 +43,21 @@ int main(int argc, char* argv[]) {
     
     return 0;
 }
+
+
+// pthread_t hiloKernel, hiloCPU;
+
+// 	int* fd_kernel = malloc(sizeof(int));
+//     *fd_kernel = server_fd;
+//     pthread_create(&hiloKernel, NULL, funcionPrueba, (void*) fd_kernel);
+
+
+// 	int* fd_cpu = malloc(sizeof(int));
+//     *fd_cpu = server_fd;
+//     pthread_create(&hiloCPU, NULL, funcionPrueba, (void*) fd_cpu);
+
+//     pthread_join(hiloKernel, NULL);
+//     pthread_join(hiloCPU, NULL);
+
+//     return 0;
+// },
