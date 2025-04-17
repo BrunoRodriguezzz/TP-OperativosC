@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     pthread_create(&hiloCPUInterrupt, NULL, crearConexionServidorHilo, (void*) puertoInterrupt);
     pthread_create(&hiloIO, NULL, crearConexionServidorHilo, (void*) puertoIO);
     
-    pthread_join(hiloIO, &iret1)
+    pthread_join(hiloIO, &iret1);
 	pthread_join(hiloCPUDispatch, &iret2);
     pthread_join(hiloCPUInterrupt, &iret3);
 
