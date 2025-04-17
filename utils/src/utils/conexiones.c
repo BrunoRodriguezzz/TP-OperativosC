@@ -1,7 +1,5 @@
 #include <utils/conexiones.h>
 
-#define PUERTO "4701"
-
 int crearConexionCliente(char* ip, char* puerto) {
     struct addrinfo hints;
 	struct addrinfo *server_info;

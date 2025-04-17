@@ -1,9 +1,4 @@
-#include <utils/conexiones.h>
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/logger.h>
-#include <utils/config.h>
-#include <utils/paquetes.h>
+#include "main.h"
 
 void* servidorMemoria(void* server_fd);
 
@@ -50,6 +45,12 @@ void* servidorMemoria(void* arg) {
             lista = recibir_paquete(cliente_fd);
             log_info(logger, "Me llegaron los siguientes valores:\n");
             list_iterate(lista, (void*) iterator);
+            break;
+        case PCB:
+            pcb* pcbRecibido = recibirPCB(cliente_fd);
+            char* clavePID = string_itoa(pcbRecibido->PID);
+            log_info(logger, "PID recibido: %s", clavePID);
+            free(clavePID);
             break;
         case -1:
             log_error(logger, "El cliente se desconecto. Terminando servidor");

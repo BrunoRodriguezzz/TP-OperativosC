@@ -4,14 +4,15 @@
 #include<stdio.h>
 #include<stdlib.h>
 #include<string.h>
-#include <commons/collections/list.h>
-#include <utils/conexiones.h>
-#include <utils/logger.h>
+#include<commons/collections/list.h>
+#include<utils/conexiones.h>
+#include<utils/logger.h>
 
 typedef enum
 {
 	MENSAJE,
-	PAQUETE
+	PAQUETE,
+	PCB
 }op_code;
 
 typedef struct

@@ -7,7 +7,6 @@
 
 
 int main(int argc, char* argv[]) {
-
     int conexion;
 	char* ip;
 	char* puerto;
@@ -44,20 +43,10 @@ int main(int argc, char* argv[]) {
     return 0;
 }
 
+// Ejemplo de uso en el main:
 
-// pthread_t hiloKernel, hiloCPU;
+//     diccionarioTemporizadores = dictionary_create();
 
-// 	int* fd_kernel = malloc(sizeof(int));
-//     *fd_kernel = server_fd;
-//     pthread_create(&hiloKernel, NULL, funcionPrueba, (void*) fd_kernel);
-
-
-// 	int* fd_cpu = malloc(sizeof(int));
-//     *fd_cpu = server_fd;
-//     pthread_create(&hiloCPU, NULL, funcionPrueba, (void*) fd_cpu);
-
-//     pthread_join(hiloKernel, NULL);
-//     pthread_join(hiloCPU, NULL);
-
-//     return 0;
-// },
+//     pcb* pcbPrueba = crearPCB(10);
+//     enviarPCB(conexion, pcbPrueba);
+//     destruirPCB(pcbPrueba);
