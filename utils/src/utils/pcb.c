@@ -16,10 +16,6 @@ pcb* crearPCB(int PC) {
 
     //Crear vector de temporizadores
     t_temporal** temporizadores = malloc(sizeof(t_temporal*) * ESTADOS_CANTIDAD); //Genera algo parecido a t_temporal* temporizadores[ESTADOS_CANTIDAD] solo que fuera del stack
-    for (int i = 0; i < ESTADOS_CANTIDAD; i++) {
-    temporizadores[i] = temporal_create();  // esto no arranca el timer hasta que llames a temporal_restart()
-    }
-
 
     //Agregar al diccionario
     char* clavePID = string_itoa(GlobalPID);  // Lo convierte a string

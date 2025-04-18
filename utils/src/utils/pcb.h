@@ -33,6 +33,6 @@ pcb* recibirPCB(int conexion);
 void destruirPCB(pcb* PCB);
 void eliminarTemporizador(char* id);
 void destruir_temporizadores(void* ptr);
-void aumentarContadorEnEstado(estado_proceso ESTADO, pcb* pcb)
+void aumentarContadorEnEstado(estado_proceso ESTADO, pcb* pcb);
 
 #endif
