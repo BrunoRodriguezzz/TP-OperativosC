@@ -8,7 +8,7 @@ t_dictionary* conexionesCPUDispatch;
 t_dictionary* conexionesCPUInterrupt;
 t_dictionary* conexionesIO;
 
-const char* server_handshake(int socket_cliente, int id_esperado){ // Esto retorna el identificador? Tendría que devolver un char* y el tamaño del char*
+int server_handshake(int socket_cliente){ // Saque el int id_esperado porque no lo usaba
     int op_code = recibir_operacion(socket_cliente); 
     if(op_code != HANDSHAKE){
         return -1
@@ -29,9 +29,7 @@ const char* server_handshake(int socket_cliente, int id_esperado){ // Esto retor
     enviar_paquete(resp, socket_cliente);
     eliminar_paquete(resp); // Creo un paquete para enviarle al cliente confirmando que el handshake está OK
 
-    return module_id // Devuelvo el ID del cliente
-    
-    
+    return module_id // Devuelvo el ID del cliente   
 }
 
 void iniciarConexionesKernel() {
@@ -77,9 +75,7 @@ void recibirConexionesInterrupt() {
         char* identificador; // Lo recibo de alguna manera con el handshake
         //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
         dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd); // Agrego al diccionario
-        pthread_t hiloCPU;
-        pthread_create(&hiloCPU, NULL, (void*) atenderCPU, cliente_fd); // Le paso el socket al hilo
-        pthread_detach(hiloCPU); // Así no te importa guardar la referencia
+        // No hago un hilo para el interrupt porque no recibo mensajes, solo envio interrupciones.
     }
 }
 
@@ -129,4 +125,16 @@ void* atenderIO(void* arg) {
             return;
         }
     }
+}
+
+void cerrarConexionesKernel() { 
+    // Cierro los sockets de los servidores
+    close(server_fd_dispatch);
+    close(server_fd_interrupt);
+    close(server_fd_io);
+
+    // Cierro los sockets de los clientes
+    dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, (void*) close);
+    dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
+    dictionary_destroy_and_destroy_elements(conexionesIO, (void*) close); // Quizas no haga falta, revisar cuando se trabaje con IO
 }

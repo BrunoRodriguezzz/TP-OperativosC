@@ -21,4 +21,12 @@ extern int server_fd_interrupt;
 extern int server_fd_io;
 
 const char* server_handshake(int socket_cliente, int id_esperado);
+void iniciarConexionesKernel();
+void recibirConexionesDispatch();
+void recibirConexionesInterrupt();
+void recibirConexionesIO();
+void* atenderCPU(void* arg);
+void* atenderIO(void* arg);
+void cerrarConexionesKernel();
+
 #endif /* CONEXIONES_KERNEL_H_ */
