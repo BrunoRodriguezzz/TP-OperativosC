@@ -9,12 +9,29 @@ t_dictionary* conexionesCPUInterrupt;
 t_dictionary* conexionesIO;
 
 const char* server_handshake(int socket_cliente, int id_esperado){ // Esto retorna el identificador? Tendría que devolver un char* y el tamaño del char*
-    int op_code = recibir_operacion(socket_cliente);
-    if(op_recv != HANDSHAKE){
+    int op_code = recibir_operacion(socket_cliente); 
+    if(op_code != HANDSHAKE){
         return -1
-    }
+    } //Se fija que el codigo de operación que reciba del cliente sea una petición de handshake
+    int size;
+    void* buf = recibir_buffer(&size, socket_cliente);
+    if(!buf){
+        return -1
+    } //Chequea que el servidor haya recibido los datos del buffer y que no haya habido un error en el medio
+
+    int module_id;
+    memcpy(&module_id, buf, sizeof(module_id)); // Me copio el module_id del cliente
+    free(buf);
+
+    t_paquete* respuesta = crear_paquete(); 
+    resp -> codigo_operacion = HANDSHAKE_ACK; 
+    agregar_a_paquete(resp, &module_id, sizeof(module_id));
+    enviar_paquete(resp, socket_cliente);
+    eliminar_paquete(resp); // Creo un paquete para enviarle al cliente confirmando que el handshake está OK
+
+    return module_id // Devuelvo el ID del cliente
     
-     
+    
 }
 
 void iniciarConexionesKernel() {
