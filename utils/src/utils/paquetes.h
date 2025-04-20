@@ -11,7 +11,9 @@
 typedef enum
 {
 	MENSAJE,
-	PAQUETE
+	PAQUETE,
+	HANDSHAKE,
+	HANDSHAKE_ACK
 }op_code;
 
 typedef struct

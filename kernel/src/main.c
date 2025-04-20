@@ -5,7 +5,6 @@
 #include <utils/config.h>
 #include "main.h"
 
-
 int main(int argc, char* argv[]) {
 
     int conexion;
@@ -43,7 +42,6 @@ int main(int argc, char* argv[]) {
     
     return 0;
 }
-
 
 // pthread_t hiloKernel, hiloCPU;
 

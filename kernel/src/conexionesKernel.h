@@ -1,0 +1,24 @@
+#ifndef CONEXIONES_KERNEL_H_
+#define CONEXIONES_KERNEL_H_
+
+#include <pthread.h>
+#include <utils/conexiones.h>
+#include <utils/paquetes.h>
+#include <commons/collections/dictionary.h>
+#include <utils/config.h>
+#include <configKernel.h>
+
+#define IDENTIFICADOR_MAX_LENGTH 10 // Por ahora, no se si lo voy a usar
+
+// Conexiones Cliente, son los que se conectan al kernel
+extern t_dictionary* conexionesCPUDispatch;
+extern t_dictionary* conexionesCPUInterrupt;
+extern t_dictionary* conexionesIO;
+
+// Conexiones Servidor, son los que escucha el kernel (constantes)
+extern int server_fd_dispatch;
+extern int server_fd_interrupt;
+extern int server_fd_io;
+
+const char* server_handshake(int socket_cliente, int id_esperado);
+#endif /* CONEXIONES_KERNEL_H_ */

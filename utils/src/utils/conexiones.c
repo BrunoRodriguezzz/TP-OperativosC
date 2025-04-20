@@ -53,7 +53,7 @@ int crearConexionServidor(char* puerto) {
 	listen(socket_servidor, SOMAXCONN); // Establecemos que este socket es de escucha
 
 	freeaddrinfo(servinfo);
-	log_trace(logger, "Listo para escuchar a mi cliente");
+	// log_trace(logger, "Listo para escuchar a mi cliente");
 
 	return socket_servidor;
 }
@@ -88,10 +88,8 @@ void* crearConexionServidorHilo(void* puerto) {
 }
 
 int esperarCliente(int socket_servidor) {
-    
 	// Aceptamos un nuevo cliente
 	int socket_cliente;
-   
 
 	socket_cliente = accept(socket_servidor, NULL, NULL); // Esto es bloqueante, el servidor se va a quedar esperando a ese cliente.
 
@@ -118,4 +116,8 @@ void terminar_programa(int conexion, t_log* logger, t_config* config)
 	log_destroy (logger);
 	config_destroy (config);
     liberar_conexion(conexion);
+}
+
+int server_handshake(int socket_cliente, int id_esperado) {
+
 }
