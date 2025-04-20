@@ -12,12 +12,12 @@ int server_handshake(int socket_cliente){ // Saque el int id_esperado porque no 
     int op_code = recibir_operacion(socket_cliente); 
     if(op_code != HANDSHAKE){
         return -1
-    } //Se fija que el codigo de operación que reciba del cliente sea una petición de handshake
+    } // Se fija que el codigo de operación que reciba del cliente sea una petición de handshake
     int size;
     void* buf = recibir_buffer(&size, socket_cliente);
     if(!buf){
         return -1
-    } //Chequea que el servidor haya recibido los datos del buffer y que no haya habido un error en el medio
+    } // Chequea que el servidor haya recibido los datos del buffer y que no haya habido un error en el medio
 
     int module_id;
     memcpy(&module_id, buf, sizeof(module_id)); // Me copio el module_id del cliente
@@ -63,9 +63,7 @@ void recibirConexionesDispatch() {
         char* identificador; // Lo recibo de alguna manera con el handshake
         //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
         dictionary_put(conexionesCPUDispatch, identificador, cliente_fd); // Agrego al diccionario
-        pthread_t hiloCPU;
-        pthread_create(&hiloCPU, NULL, (void*) atenderCPU, cliente_fd); // Le paso el socket al hilo
-        pthread_detach(hiloCPU); // Así no te importa guardar la referencia
+        // No hago un hilo para el dispatch porque la secuencia es: Enviar Mensaje -> Recibir Respuesta. Esa respuesta se recibira en un hilo.
     }
 }
 
@@ -85,9 +83,9 @@ void recibirConexionesIO() {
         char* identificador; // Lo recibo de alguna manera con el handshake
         //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
         dictionary_put(conexionesIO, identificador, cliente_fd); // Agrego al diccionario
-        pthread_t hiloCPU;
-        pthread_create(&hiloCPU, NULL, (void*) atenderIO, cliente_fd); // Le paso el socket al hilo
-        pthread_detach(hiloCPU); // Así no te importa guardar la referencia
+        pthread_t hiloIO;  // No se si va asi.
+        pthread_create(&hiloIO, NULL, (void*) atenderIO, cliente_fd); // Le paso el socket al hilo
+        pthread_detach(hiloIO); // Así no te importa guardar la referencia
     }
 }
 
@@ -125,6 +123,34 @@ void* atenderIO(void* arg) {
             return;
         }
     }
+}
+
+bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
+    int conexion = crearConexionCliente(configKernel->ip_memoria, configKernel->puerto_memoria);
+    if (conexion == -1) {
+        log_error(logger, "No se pudo conectar a la memoria");
+        return false;
+    }
+
+    // Hago un handshake con la memoria
+
+    // Le envio la cantidad de memoria que quiero a memoria
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = SOLMEMORIA;
+    agregar_a_paquete(paquete, tamanio, sizeof(int));
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
+
+    // Espero la respuesta de memoria
+    int respuesta = recibir_operacion(conexion);
+    if (respuesta == -1) {
+        log_error(logger, "No se pudo solicitar espacio de memoria");
+        close(conexion);
+        return false;
+    }
+    log_info(logger, "Memoria reservo el espacio solicitado");
+    close(conexion);
+    return true;
 }
 
 void cerrarConexionesKernel() { 
