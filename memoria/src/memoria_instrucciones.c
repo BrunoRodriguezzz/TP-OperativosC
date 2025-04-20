@@ -79,7 +79,12 @@ void leer_archivo(int socket_kernel){
     free(path);
     fclose(archivo);
 
+    // mandar_a_cpu(lista_de_instrucciones);
+
+    
 }
+
+//enviar a cpu 
 
 void crear_proceso(int pid){
     //Creamos una nueva tabla de páginas
@@ -91,7 +96,7 @@ void crear_proceso(int pid){
     dictionary_put(diccionario_tabla_de_paginas_porPID, pid_string, tabla_de_paginas);
     free(pid_string);
 
-    log_juli(logger2, "Creacion de Tabla de Paginas: PID: %i - Tamanio: %i", pid, list_size(tabla_de_paginas));
+    log_info(logger2, "Creacion de Tabla de Paginas: PID: %i - Tamanio: %i", pid, list_size(tabla_de_paginas));
 }
 
 
