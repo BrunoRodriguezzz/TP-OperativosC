@@ -93,8 +93,6 @@ int esperarCliente(int socket_servidor) {
 
 	socket_cliente = accept(socket_servidor, NULL, NULL); // Esto es bloqueante, el servidor se va a quedar esperando a ese cliente.
 
-	log_info(logger, "Se conecto un cliente!");
-
 	return socket_cliente;
 }
 

@@ -51,6 +51,26 @@ void* servidorMemoria(void* arg) {
             log_info(logger, "Me llegaron los siguientes valores:\n");
             list_iterate(lista, (void*) iterator);
             break;
+        case SOLMEMORIAKERNEL:
+            log_info(logger, "Recibi un pedido de memoria");
+
+            // Ejemplo de recibir mensaje
+            t_list* lista = list_create();
+            lista = recibir_paquete(cliente_fd);
+            int tamanio;
+            memcpy(&tamanio, list_get(lista, 0), sizeof(int));
+            list_destroy(lista);
+            
+            log_info(logger, "El cliente pidio %d bytes de memoria", tamanio);
+            // Envio la respuesta al cliente
+            t_paquete* paquete = crear_paquete();
+            paquete->codigo_operacion = RTAMEMORIAKERNEL;
+            int rta = 1; // 1 = OK, 0 = ERROR
+            agregar_a_paquete(paquete, &rta, sizeof(int));
+            enviar_paquete(paquete, cliente_fd);
+            eliminar_paquete(paquete);
+            log_info(logger, "Le envie la respuesta al cliente");
+            break;
         case -1:
             log_error(logger, "El cliente se desconecto. Terminando servidor");
             pthread_exit((void*)EXIT_FAILURE);  

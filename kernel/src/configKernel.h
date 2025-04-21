@@ -2,6 +2,9 @@
 #define CONFIGURACION_KERNEL_H_
 
 #include <utils/config.h>
+#include <commons/string.h>
+#include <stdlib.h>
+#include <string.h>
 
 #define CONFIG_KERNEL_PATH "kernel.config"
 
@@ -20,5 +23,8 @@ typedef struct {
 
 // Config del Kernel Global
 extern t_config_kernel* configKernel;
+
+void iniciar_config_kernel();
+void liberar_config_kernel();
 
 #endif /* CONFIGURACION_KERNEL_H_ */

@@ -20,13 +20,14 @@ extern int server_fd_dispatch;
 extern int server_fd_interrupt;
 extern int server_fd_io;
 
-const char* server_handshake(int socket_cliente, int id_esperado);
+// int server_handshake(int socket_cliente);
 void iniciarConexionesKernel();
 void recibirConexionesDispatch();
 void recibirConexionesInterrupt();
 void recibirConexionesIO();
-void* atenderCPU(void* arg);
-void* atenderIO(void* arg);
+// void* atenderCPU(void* arg);
+// void* atenderIO(void* arg);
 void cerrarConexionesKernel();
+bool solicitarEspacioMemoria(int tamanio);
 
 #endif /* CONEXIONES_KERNEL_H_ */

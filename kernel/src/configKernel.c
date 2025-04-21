@@ -1,25 +1,28 @@
 #include "configKernel.h"
 
+
+
 t_config_kernel* configKernel;
 
-void iniciar_config_kernel()
-{
-    t_config_kernel* configKernel = malloc(sizeof(t_config_kernel));
+void iniciar_config_kernel() {
+    configKernel = malloc(sizeof(t_config_kernel)); // Asumo que es global
     t_config* config = config_create(CONFIG_KERNEL_PATH);
 
-    nuevo_config->ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    nuevo_config->puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    nuevo_config->puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
-    nuevo_config->puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
-    nuevo_config->puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
-    nuevo_config->algoritmo_corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
-    nuevo_config->algoritmo_ingreso_a_ready = config_get_string_value(config, "ALGORITMO_INGRESO_A_READY");
-    nuevo_config->alfa = config_get_string_value(config, "ALFA");
-    nuevo_config->tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
-    nuevo_config->log_level = config_get_string_value(config, "LOG_LEVEL");
+    configKernel->ip_memoria = strdup(config_get_string_value(config, "IP_MEMORIA"));
+    configKernel->puerto_memoria = strdup(config_get_string_value(config, "PUERTO_MEMORIA"));
+    configKernel->puerto_escucha_dispatch = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH"));
+    configKernel->puerto_escucha_interrupt = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT"));
+    configKernel->puerto_escucha_io = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_IO"));
+    configKernel->algoritmo_corto_plazo = strdup(config_get_string_value(config, "ALGORITMO_CORTO_PLAZO"));
+    configKernel->algoritmo_ingreso_a_ready = strdup(config_get_string_value(config, "ALGORITMO_INGRESO_A_READY"));
+    configKernel->alfa = strdup(config_get_string_value(config, "ALFA"));
+    configKernel->tiempo_suspension = strdup(config_get_string_value(config, "TIEMPO_SUSPENSION"));
+    configKernel->log_level = strdup(config_get_string_value(config, "LOG_LEVEL"));
+
+    config_destroy(config);
 }
 
-void liberar_config_kernel(t_config_kernel* configKernel)
+void liberar_config_kernel()
 {
     free(configKernel->ip_memoria);
     free(configKernel->puerto_memoria);
