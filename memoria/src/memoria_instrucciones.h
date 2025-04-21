@@ -18,3 +18,6 @@ void crear_proceso(int pid);
 void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones);
 char* crear_path_instrucciones(char* archivo_path);
 void crear_diccionario_tabla_de_paginas_porPID();
+void enviar_lista_instrucciones_a_cpu(int socket_cpu, int pid);
+void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones);
+t_list* obtener_lista_instrucciones(int pid);
