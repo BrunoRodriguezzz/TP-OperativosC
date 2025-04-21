@@ -54,7 +54,7 @@ void leer_archivo(int socket_kernel){
     t_list *parametros_instruccion;
 
     // leemos el archivo y lo pasamos a una lista
-    while ((read = getline(&cadena, &len, archivo)) != -1) { // && program_counter != -1
+    while ((read = getline(&cadena, &len, archivo)) != -1) { // && pc != -1
         parametros = string_split(cadena, " "); //separamos los parametros
         parametros_instruccion = list_create();
 
@@ -79,9 +79,6 @@ void leer_archivo(int socket_kernel){
     free(path);
     fclose(archivo);
 
-    // mandar_a_cpu(lista_de_instrucciones);
-
-    
 }
 
 //enviar a cpu 
@@ -134,3 +131,74 @@ void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones
 void crear_diccionario_tabla_de_paginas_porPID(){
     diccionario_tabla_de_paginas_porPID = dictionary_create();
 }
+
+
+//ACA ENVIAMOS LA INSTRUCCION A CPU, MEDIANTE PAQUETES :3   
+
+void enviar_instruccion_a_cpu(int socket_cpu) {
+
+    int pid;
+    int pc;
+    int desplazamiento = 0;
+    int size; 
+
+    void *buffer = recibir_buffer(&size, socket_cpu);
+
+    memcpy(&pid, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&pc, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    //recibir_pc(socket_cpu, &pc, &pid);
+
+    //log_info(logger, "Recibiendo program counter %i para el PID %i", pc, pid);
+
+    t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
+
+    if(lista_de_instrucciones == NULL){
+        log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
+        t_paquete *paquete = crear_paquete(INSTRUCCION);
+        int error = -1;
+        agregar_a_paquete(paquete, &error, sizeof(int));
+        enviar_paquete(paquete, socket_cpu);
+        eliminar_paquete(paquete);
+        free(buffer);
+        return;
+    }
+
+    t_paquete *paquete = crear_paquete(INSTRUCCION);
+    t_list *parametros = list_get(lista_de_instrucciones, pc);
+
+    for(int i = 0; i < list_size(parametros); i++){
+        char *parametro = list_get(parametros, i);
+        agregar_a_paquete_string(paquete, parametro, strlen(parametro) + 1);
+    }
+
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+
+    free(buffer);
+}
+
+void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
+    char *pid_en_string = string_itoa(pid);
+
+    //log_warning(logger, "Agregando lista de instrucciones para el PID %s", pid_en_string);
+    dictionary_put(diccionario_de_instrucciones_porPID, pid_en_string, lista_de_instrucciones);
+    free(pid_en_string);
+}
+
+t_list* obtener_lista_instrucciones(int pid) {
+    char *pid_en_string = string_itoa(pid);
+
+    if(!dictionary_has_key(diccionario_de_instrucciones_porPID, pid_en_string)){
+        log_error(logger, "La key no se encuentra en el diccionario %i", pid);
+        free(pid_en_string);
+        return NULL;        
+    }
+    t_list* lista_de_instrucciones = dictionary_get(diccionario_de_instrucciones_porPID, pid_en_string);
+    free(pid_en_string);
+    //log_warning(logger, "Obteniendo lista de instrucciones para el PID %i", pid);
+    return lista_de_instrucciones;
+}       
