@@ -62,3 +62,13 @@ int recibir_operacion(int socket_cliente)
 		return -1;
 	}
 }
+
+void enviar_identificador_a_kernel(char* id, int socket) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = HANDSHAKE;
+    agregar_a_paquete(paquete, id, strlen(id) + 1); // Enviamos el identificador como string
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "Handshake enviado al Kernel con ID: %s", id);
+}

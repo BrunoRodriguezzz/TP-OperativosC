@@ -1,4 +1,4 @@
-#include "paquetes.h"
+#include "main.h"
 
 t_paquete* crear_paquete(void)
 {

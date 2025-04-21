@@ -1,10 +1,6 @@
-#include <utils/conexiones.h>
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/logger.h>
-#include <utils/config.h>
+#include <utils/main.h>
 
-int main() {
+int main(char* args) {
 
     int conexionMemoria;
     int conexionKernelDispatch;
@@ -26,8 +22,9 @@ int main() {
     puertoInterrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
 
     conexionMemoria = crearConexionCliente(ipMemoria, puertoMemoria);
-    conexionKernelDispatch = crearConexionCliente(ipKernel, puertoDispatch);
-    conexionKernelInterrupt = crearConexionCliente(ipKernel, puertoInterrupt);
+    //conexionKernelDispatch = crearConexionCliente(ipKernel, puertoDispatch);
+    conectar_con_kernel(char* id_cpu); //aca hacemos la conexion del interrupt y dispatch y enviamos el id del cpu a kernel
+    //conexionKernelInterrupt = crearConexionCliente(ipKernel, puertoInterrupt);
 
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
