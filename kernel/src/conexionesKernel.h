@@ -20,7 +20,7 @@ extern int server_fd_dispatch;
 extern int server_fd_interrupt;
 extern int server_fd_io;
 
-// int server_handshake(int socket_cliente);
+int server_handshake(int socket_cliente, char** identificador);
 void iniciarConexionesKernel();
 void recibirConexionesDispatch();
 void recibirConexionesInterrupt();

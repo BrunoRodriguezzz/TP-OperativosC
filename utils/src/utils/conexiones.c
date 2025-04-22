@@ -115,7 +115,3 @@ void terminar_programa(int conexion, t_log* logger, t_config* config)
 	config_destroy (config);
     liberar_conexion(conexion);
 }
-
-int server_handshake(int socket_cliente, int id_esperado) {
-
-}

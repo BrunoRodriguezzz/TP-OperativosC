@@ -29,12 +29,36 @@ int main() {
     conexionKernelDispatch = crearConexionCliente(ipKernel, puertoDispatch);
     conexionKernelInterrupt = crearConexionCliente(ipKernel, puertoInterrupt);
 
-    enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
-    enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
-    enviar_mensaje("¡Hola desde CPU! :v", conexionKernelInterrupt);
+    enviar_identificador_a_kernel("CPU_DISPATCH", conexionKernelDispatch);
+    // enviar_identificador_a_kernel("CPU_INTERRUPT", conexionKernelInterrupt);
+
+    int result;
+
+    recv(conexionKernelDispatch, &result, sizeof(int), MSG_WAITALL);
+    // recv(conexion_interrupt, &result, sizeof(int), MSG_WAITALL); 
+
+    if(result == 1) {
+        log_info(logger, "Handshake con el kernel dispatch OK");
+    } else {
+        log_error(logger, "Handshake con el kernel dispatch ERROR");
+    }
+
+    // enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
+    // enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
+    // enviar_mensaje("¡Hola desde CPU! :v", conexionKernelInterrupt);
     liberar_conexion(conexionKernelDispatch);
     liberar_conexion(conexionKernelInterrupt);
     terminar_programa(conexionMemoria, logger, config);
     
     return 0;
+}
+
+void enviar_identificador_a_kernel(char* id, int socket) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = HANDSHAKE;
+    agregar_a_paquete(paquete, id, strlen(id) + 1); // Enviamos el identificador como string
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "Handshake enviado al Kernel con ID: %s", id);
 }

@@ -8,35 +8,43 @@ t_dictionary* conexionesCPUDispatch;
 t_dictionary* conexionesCPUInterrupt;
 t_dictionary* conexionesIO;
 
-// int server_handshake(int socket_cliente){ // Saque el int id_esperado porque no lo usaba
-//     int op_code = recibir_operacion(socket_cliente); 
-//     if(op_code != HANDSHAKE){
-//         return -1;
-//     } // Se fija que el codigo de operación que reciba del cliente sea una petición de handshake
-//     int size;
-//     void* buf = recibir_buffer(&size, socket_cliente);
-//     if(!buf){
-//         return -1;
-//     } // Chequea que el servidor haya recibido los datos del buffer y que no haya habido un error en el medio
+int server_handshake(int socket_cliente, char** identificador) {
+    int op_code = recibir_operacion(socket_cliente); 
+    if (op_code != HANDSHAKE) {
+        int error = -1;
+        send(socket_cliente, &error, sizeof(int), 0); // Envio un error al cliente
+        return -1;
+    }
 
-//     int module_id;
-//     memcpy(&module_id, buf, sizeof(module_id)); // Me copio el module_id del cliente
-//     free(buf);
+    // Consigo el identificador del cliente
+    int size;
+    void* buffer = recibir_buffer(&size, socket_cliente);
+    if (!buffer) {
+        return -1; // Error al recibir el buffer
+    }
 
-//     t_paquete* respuesta = crear_paquete(); 
-//     respuesta -> codigo_operacion = HANDSHAKE_ACK; 
-//     agregar_a_paquete(respuesta, &module_id, sizeof(module_id));
-//     enviar_paquete(respuesta, socket_cliente);
-//     eliminar_paquete(respuesta); // Creo un paquete para enviarle al cliente confirmando que el handshake está OK
+    // Reservo memoria para el identificador y copio el contenido del buffer
+    *identificador = malloc(size + 1); // +1 para el carácter nulo
+    if (!(*identificador)) {
+        free(buffer); // Libero el buffer si falla el malloc
+        return -1;
+    }
+    memcpy(*identificador, buffer, size);
+    (*identificador)[size] = '\0'; // Aseguro que sea un string válido
+    free(buffer);
 
-//     return module_id; // Devuelvo el ID del cliente   
-// }
+    // Envio la respuesta al cliente indicando que el handshake salió bien
+    int resultOK = 1;
+    send(socket_cliente, &resultOK, sizeof(int), 0);
+
+    return 1; // Devuelvo éxito
+}
 
 void iniciarConexionesKernel() {
     // Creo las conexiones
     server_fd_dispatch = crearConexionServidor(configKernel->puerto_escucha_dispatch);
-    server_fd_interrupt = crearConexionServidor(configKernel->puerto_escucha_interrupt);
-    server_fd_io = crearConexionServidor(configKernel->puerto_escucha_io);
+    // server_fd_interrupt = crearConexionServidor(configKernel->puerto_escucha_interrupt);
+    // server_fd_io = crearConexionServidor(configKernel->puerto_escucha_io);
 
     // Creo los diccionarios
     conexionesCPUDispatch = dictionary_create();
@@ -48,8 +56,8 @@ void iniciarConexionesKernel() {
     pthread_t hiloCPUDispatch, hiloCPUInterrupt, hiloIO;
 
     pthread_create(&hiloCPUDispatch, NULL, (void*) recibirConexionesDispatch, NULL);
-    pthread_create(&hiloCPUInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
-    pthread_create(&hiloIO, NULL, (void*) recibirConexionesIO, NULL);
+    // pthread_create(&hiloCPUInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
+    // pthread_create(&hiloIO, NULL, (void*) recibirConexionesIO, NULL);
 
     // No me importa guardar la referencia, porque no voy a esperar a que terminen
     pthread_detach(hiloCPUDispatch);
@@ -61,9 +69,11 @@ void recibirConexionesDispatch() {
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Dispatch");
-        // char* identificador = // Lo recibo de alguna manera con el handshake
-        // //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
-        // dictionary_put(conexionesCPUDispatch, identificador, cliente_fd); // Agrego al diccionario
+        char* identificador; // Lo recibo de alguna manera con el handshake
+        server_handshake(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica TODO
+        int* value_ptr = malloc(sizeof(int));
+        *value_ptr = cliente_fd; // Store the integer value in the allocated memory
+        dictionary_put(conexionesCPUDispatch, identificador, value_ptr); // Agrego al diccionario
         // No hago un hilo para el dispatch porque la secuencia es: Enviar Mensaje -> Recibir Respuesta. Esa respuesta se recibira en un hilo.
     }
 }
@@ -72,9 +82,9 @@ void recibirConexionesInterrupt() {
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_interrupt); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Interrupt");
-        // char* identificador; // Lo recibo de alguna manera con el handshake
-        // //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
-        // dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd); // Agrego al diccionario
+        char* identificador; // Lo recibo de alguna manera con el handshake
+        //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
+        dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd); // Agrego al diccionario
         // No hago un hilo para el interrupt porque no recibo mensajes, solo envio interrupciones.
     }
 }
@@ -173,7 +183,7 @@ void cerrarConexionesKernel() {
     close(server_fd_io);
 
     // Cierro los sockets de los clientes
-    // dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, (void*) close);
-    // dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
-    // dictionary_destroy_and_destroy_elements(conexionesIO, (void*) close); // Quizas no haga falta, revisar cuando se trabaje con IO
+    dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, (void*) close);
+    dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
+    dictionary_destroy_and_destroy_elements(conexionesIO, (void*) close); // Quizas no haga falta, revisar cuando se trabaje con IO
 }
