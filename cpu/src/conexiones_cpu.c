@@ -1,6 +1,6 @@
-#include <utils/conexiones_cpu.h>
+#include "conexiones_cpu.h"
 
-void conectar_con_kernel(char* id_cpu) {
+int conectar_con_kernel(char* id_cpu) {
     int conexion_dispatch;
     int conexion_interrupt;
 
@@ -24,16 +24,17 @@ void conectar_con_kernel(char* id_cpu) {
     enviar_identificador_a_kernel(id_cpu, conexion_dispatch);
     enviar_identificador_a_kernel(id_cpu, conexion_interrupt);
 
-    int32_t result;
+    int result1;
+    int result2;
 
-    recv(conexion_dispatch, &result, sizeof(int32_t), MSG_WAITALL);
-    recv(conexion_interrupt, &result, sizeof(int32_t), MSG_WAITALL);
+    recv(conexion_dispatch, &result1, sizeof(int), MSG_WAITALL);
+    recv(conexion_interrupt, &result2, sizeof(int), MSG_WAITALL);
 
     
-    if (result == 0) {
-        //dps se ve
+    if (result1 == 1 && result2 == 1) {
+        return 1;
     } else {
-        // nose
+        return 0;
     }
     
 }

@@ -1,4 +1,4 @@
-#include <utils/main.h>
+#include <cpu/src/main.h>
 
 int main(char* args) {
 
@@ -22,9 +22,13 @@ int main(char* args) {
     puertoInterrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
 
     conexionMemoria = crearConexionCliente(ipMemoria, puertoMemoria);
-    //conexionKernelDispatch = crearConexionCliente(ipKernel, puertoDispatch);
-    conectar_con_kernel(char* id_cpu); //aca hacemos la conexion del interrupt y dispatch y enviamos el id del cpu a kernel
-    //conexionKernelInterrupt = crearConexionCliente(ipKernel, puertoInterrupt);
+    if(conectar_con_kernel(char* id_cpu)){ //aca hacemos la conexion del interrupt y dispatch y enviamos el id del cpu a kernel
+
+    }
+    else{
+        log_info(logger, "Problema al conectar con Kernel");
+        exit 1;
+    }
 
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);

@@ -11,5 +11,6 @@
 void enviar_mensaje(char* mensaje, int socket_cliente);
 void recibir_mensaje(int socket_cliente);
 int recibir_operacion(int socket_cliente);
+void enviar_identificador_a_kernel(char* id, int socket);
 
 #endif
