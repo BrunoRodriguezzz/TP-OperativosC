@@ -14,36 +14,38 @@ int main(char* argv) {
 	t_config* configMEM = iniciar_config("memoria.config");
 	puertoMEM = config_get_string_value(configMEM, "PUERTO_ESCUCHA");
 
-    int server_fd = crearConexionServidor(puertoMEM);
-	log_info(logger, "Servidor listo para recibir al cliente");
-
-	pthread_t hiloKernel, hiloCPU;
-
-	int* fd_kernel = malloc(sizeof(int));
-    *fd_kernel = server_fd;
-    pthread_create(&hiloKernel, NULL, servidorMemoria, (void*) fd_kernel);
-
-
-	int* fd_cpu = malloc(sizeof(int));
-    *fd_cpu = server_fd;
-    pthread_create(&hiloCPU, NULL, servidorMemoria, (void*) fd_cpu);
-
-    pthread_join(hiloKernel, NULL);
-    pthread_join(hiloCPU, NULL);
+    int fd_memoria = crearConexionServidor(puertoMEM);
+	//log_info(logger, "Servidor listo para recibir al cliente");
+    while (server_escuchar(fd_memoria));
 
     return 0;
 }
 
-void* servidorMemoria(void* arg) {
+int server_escuchar(int server_socket) {
+    int cliente_socket = esperar_cliente(server_socket);
+    int* socket_cliente = malloc(sizeof(int));
+    *socket_cliente = cliente_socket;
+
+    if (cliente_socket != -1) {
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, (void*) procesar_conexion, (void*) socket_cliente);
+        pthread_detach(hilo);
+        return 1;
+    }
+    return 0;
+}
+
+void* procesar_conexion(void* arg) {
   
-  int server_fd = *(int*) arg;
+    int cliente_fd = *(int*) arg;
     free(arg); // libera el malloc del main
 
-    int cliente_fd = esperarCliente(server_fd);
+    //int cliente_fd = esperarCliente(server_fd);
     t_list* lista;
 
 	while (1) {
     int cod_op = recibir_operacion(cliente_fd);
+    
     switch (cod_op) {
         case MENSAJE:
             recibir_mensaje(cliente_fd);
@@ -53,12 +55,19 @@ void* servidorMemoria(void* arg) {
             log_info(logger, "Me llegaron los siguientes valores:\n");
             list_iterate(lista, (void*) iterator);
             break;
+        case ARCHIVO;
+
+            break;
+        case PEDIDO_INTRUCCION:
+            
+            break;
         case -1:
             log_error(logger, "El cliente se desconecto. Terminando servidor");
             pthread_exit((void*)EXIT_FAILURE);  
             break;
         default:
-            log_warning(logger, "Operacion desconocida. No quieras meter la pata");
+            log_warning(logger, "Operacion desconocida.");
+            pthread_exit((void*)EXIT_FAILURE);
             break;
     	}
 	}

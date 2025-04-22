@@ -7,7 +7,7 @@
 
 //funcion que recibe PID Y PC
 
-void leer_archivo(int socket_kernel){
+void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario de listas con pid como key
     int pid;
     int pc;
     int desplazamiento = 0;
@@ -73,7 +73,6 @@ void leer_archivo(int socket_kernel){
     }
 
     agregar_a_diccionario_instrucciones(pid, lista_de_instrucciones);
-
 
     free(cadena);
     free(path);

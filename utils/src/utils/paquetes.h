@@ -12,7 +12,8 @@ typedef enum
 {
 	MENSAJE,
 	PAQUETE,
-	INSTRUCCION
+	INSTRUCCION,
+	PEDIDO_INSTRUCION
 }op_code;
 
 typedef struct
