@@ -7,15 +7,17 @@
 
 void* servidorMemoria(void* server_fd);
 
-int main(int argc, char* argv[]) {
+int main(char* argv) {
 	char* puertoMEM;
     logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
+    
 	t_config* configMEM = iniciar_config("memoria.config");
 	puertoMEM = config_get_string_value(configMEM, "PUERTO_ESCUCHA");
-    int server_fd = crearConexionServidor(puertoMEM); //
+
+    int server_fd = crearConexionServidor(puertoMEM);
 	log_info(logger, "Servidor listo para recibir al cliente");
 
-	pthread_t hiloKernel, hiloCPU; //
+	pthread_t hiloKernel, hiloCPU;
 
 	int* fd_kernel = malloc(sizeof(int));
     *fd_kernel = server_fd;
