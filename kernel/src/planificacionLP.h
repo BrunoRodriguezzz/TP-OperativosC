@@ -1,8 +1,9 @@
-#ifndef PLANIFICACION_H_
-#define PLANIFICACION_H_
+#ifndef PLANIFICACIONLP_H_
+#define PLANIFICACIONLP_H_
 #include <commons/collections/list.h>
 #include <commons/collections/dictionary.h>
 #include <commons/string.h>
+#include <configKernel.h>
 
 //Declaración de cada una de las colas de procesos como un diccionario.
 extern t_dictionary diccionarioColasDeEstados;
