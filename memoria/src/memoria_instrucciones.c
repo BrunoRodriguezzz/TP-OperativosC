@@ -11,7 +11,7 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
     int pid;
     int pc;
     int desplazamiento = 0;
-    int size;   
+    int size, tam;   
     void * buffer = recibir_buffer(&size, socket_kernel);
 
 // recibimos el PID
@@ -92,7 +92,7 @@ void crear_proceso(int pid){
     dictionary_put(diccionario_tabla_de_paginas_porPID, pid_string, tabla_de_paginas);
     free(pid_string);
 
-    log_info(logger2, "Creacion de Tabla de Paginas: PID: %i - Tamanio: %i", pid, list_size(tabla_de_paginas));
+    log_info(logger, "Creacion de Tabla de Paginas: PID: %i - Tamanio: %i", pid, list_size(tabla_de_paginas));
 }
 
 
