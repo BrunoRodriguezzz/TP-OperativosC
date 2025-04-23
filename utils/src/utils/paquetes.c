@@ -18,6 +18,25 @@ void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio)
 	paquete->buffer->size += tamanio + sizeof(int);
 }
 
+void agregar_a_paquete_string(t_paquete* paquete,
+                              const char* valor,
+                              int tamanio) {
+    int total = sizeof(int) + tamanio;
+    paquete->buffer->stream = realloc(
+        paquete->buffer->stream,
+        paquete->buffer->size + total
+    );
+
+    memcpy(paquete->buffer->stream + paquete->buffer->size,
+           &tamanio,
+           sizeof(int));
+    memcpy(paquete->buffer->stream + paquete->buffer->size + sizeof(int),
+           valor,
+           tamanio);
+
+    paquete->buffer->size += total;
+}
+
 void enviar_paquete(t_paquete* paquete, int socket_cliente)
 {
 	int bytes = paquete->buffer->size + 2*sizeof(int);
