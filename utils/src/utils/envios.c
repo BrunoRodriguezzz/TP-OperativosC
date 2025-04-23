@@ -63,7 +63,11 @@ int recibir_operacion(int socket_cliente)
 	}
 }
 
-void enviar_identificador_a_kernel(char* id, int socket) {
+void enviar_identificador_a_kernel(id_kernel* id_socketKernel) {
+	char* id = id_socketKernel->id_cpu;
+	int socket = id_socketKernel->socket_cliente;
+	free(id_socketKernel);
+
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = HANDSHAKE;
     agregar_a_paquete(paquete, id, strlen(id) + 1); // Enviamos el identificador como string

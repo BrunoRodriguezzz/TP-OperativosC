@@ -10,6 +10,7 @@ int main(char* args) {
     char* ipKernel;
     char* puertoDispatch;
     char* puertoInterrupt;
+    pcb* PCB;
 
     logger = log_create("CPU.log", "CPU", true, LOG_LEVEL_INFO);
     log_info(logger, "Llego la cabrita!! :3 >:(");
@@ -21,14 +22,9 @@ int main(char* args) {
     puertoDispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
     puertoInterrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
 
-    conexionMemoria = crearConexionCliente(ipMemoria, puertoMemoria);
-    if(conectar_con_kernel(char* id_cpu)){ //aca hacemos la conexion del interrupt y dispatch y enviamos el id del cpu a kernel
-
-    }
-    else{
-        log_info(logger, "Problema al conectar con Kernel");
-        exit 1;
-    }
+    pthread_t hilo1;
+    pthread_create(&hilo1, NULL, (void*) conectar_con_kernel_dispatch, (void*) socket_cliente);
+    pthread_detach(hilo1);
 
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
