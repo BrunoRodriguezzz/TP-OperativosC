@@ -62,3 +62,4 @@ int recibir_operacion(int socket_cliente)
 		return -1;
 	}
 }
+

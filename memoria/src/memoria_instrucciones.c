@@ -80,7 +80,6 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
 
 }
 
-//enviar a cpu 
 
 void crear_proceso(int pid){
     //Creamos una nueva tabla de páginas
@@ -134,10 +133,21 @@ void crear_diccionario_tabla_de_paginas_porPID(){
 
 //ACA ENVIAMOS LA INSTRUCCION A CPU, MEDIANTE PAQUETES :3   
 
-void enviar_lista_instrucciones_a_cpu(int socket_cpu, int pid) {
-    t_list* lista = obtener_lista_instrucciones(pid);
+void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
+    int program_counter;
+    int desplazamiento;
+    int size;
 
-    if (lista == NULL) {
+    void* buffer = recibir_buffer(&size, socket_cpu);
+
+    //recibo el program_counter
+    memcpy(&program_counter, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    //lista de instrucciones del proceso
+    t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
+
+    if (lista_de_instrucciones == NULL) {
         log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
         t_paquete* paquete = crear_paquete(INSTRUCCION);
         int error = -1;
@@ -147,78 +157,21 @@ void enviar_lista_instrucciones_a_cpu(int socket_cpu, int pid) {
         return;
     }
 
+    t_list* parametros = list_get(lista_de_instrucciones, program_counter);
     t_paquete* paquete = crear_paquete(INSTRUCCION);
 
-    // Recorrer la lista y convertir cada instrucción en un string único
-    for (int i = 0; i < list_size(lista); i++) {
-        t_list* parametros = list_get(lista, i);
-
-        // Unir los parámetros en un string tipo: "WRITE 0 hola"
-        char* instruccion = string_new();
-
-        for (int j = 0; j < list_size(parametros); j++) {
-            char* param = list_get(parametros, j);
-            string_append(&instruccion, param);
-            if (j < list_size(parametros) - 1)
-                string_append(&instruccion, " ");
-        }
-
-        agregar_a_paquete(paquete, instruccion, strlen(instruccion) + 1);
-        free(instruccion);
+    // Agregamos cada parámetro de la instrucción al paquete
+    for (int i = 0; i < list_size(parametros); i++) {
+        char* parametro = list_get(parametros, i);
+        agregar_a_paquete_string(paquete, parametro, strlen(parametro) + 1);
     }
 
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 
-    log_info(logger, "Se envió lista de instrucciones completa al CPU (PID: %d)", pid);
-
+    free(buffer);
+    log_info(logger, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
-
-// void enviar_lista_instrucciones_a_cpu(int socket_cpu, int pid)(int socket_cpu) {
-
-//     int pid;
-//     int pc;
-//     int desplazamiento = 0;
-//     int size; 
-
-//     void *buffer = recibir_buffer(&size, socket_cpu);
-
-//     memcpy(&pid, buffer + desplazamiento, sizeof(int));
-//     desplazamiento += sizeof(int);
-
-//     memcpy(&pc, buffer + desplazamiento, sizeof(int));
-//     desplazamiento += sizeof(int);
-
-//     //recibir_pc(socket_cpu, &pc, &pid);
-
-//     //log_info(logger, "Recibiendo program counter %i para el PID %i", pc, pid);
-
-//     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
-
-//     if(lista_de_instrucciones == NULL){
-//         log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
-//         t_paquete *paquete = crear_paquete(INSTRUCCION);
-//         int error = -1;
-//         agregar_a_paquete(paquete, &error, sizeof(int));
-//         enviar_paquete(paquete, socket_cpu);
-//         eliminar_paquete(paquete);
-//         free(buffer);
-//         return;
-//     }
-
-//     t_paquete *paquete = crear_paquete(INSTRUCCION);
-//     t_list *parametros = list_get(lista_de_instrucciones, pc);
-
-//     for(int i = 0; i < list_size(parametros); i++){
-//         char *parametro = list_get(parametros, i);
-//         agregar_a_paquete_string(paquete, parametro, strlen(parametro) + 1);
-//     }
-
-//     enviar_paquete(paquete, socket_cpu);
-//     eliminar_paquete(paquete);
-
-//     free(buffer);
-// }
 
 void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
     char *pid_en_string = string_itoa(pid);

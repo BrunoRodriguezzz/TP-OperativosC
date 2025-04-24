@@ -1,11 +1,10 @@
-#include <utils/conexiones.h>
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/logger.h>
-#include <utils/config.h>
-#include <utils/paquetes.h>
+#include <main.h>
 
-void* servidorMemoria(void* server_fd);
+sem_t sem_lectura_archivo;
+
+void inicializar_semaforo() {
+    sem_init(&sem_lectura_archivo, 0, 1);
+}
 
 int main(char* argv) {
 	char* puertoMEM;
@@ -36,8 +35,9 @@ int server_escuchar(int server_socket) {
 }
 
 void* procesar_conexion(void* arg) {
-  
     int cliente_fd = *(int*) arg;
+    inicializar_semaforo(); 
+
     free(arg); // libera el malloc del main
 
     //int cliente_fd = esperarCliente(server_fd);
@@ -56,10 +56,14 @@ void* procesar_conexion(void* arg) {
             list_iterate(lista, (void*) iterator);
             break;
         case ARCHIVO;
-
+            sem_wait(&sem_archivos);          // bloquea el acceso
+            leer_archivo(cliente_fd);         // lee el archivo
+            sem_post(&sem_archivos);          // libera el acceso
             break;
         case PEDIDO_INTRUCCION:
-            
+            pcb PCB = recibir_pcb(socket_cliente); //DEVUELVE PCB
+            int pid = pcb.pid; //obtengo el pid del pcb
+            enviar_instruccion_a_cpu(socket_cliente, pid);
             break;
         case -1:
             log_error(logger, "El cliente se desconecto. Terminando servidor");
