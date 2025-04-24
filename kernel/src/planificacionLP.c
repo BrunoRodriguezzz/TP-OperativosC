@@ -80,3 +80,30 @@ void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodig
 //     enviar_paquete(paquete, config_kernel->SOCKET_MEMORIA);
 //     eliminar_paquete(paquete);
 // }
+
+/*
+Pasos planificador LP:
+1. Empieza en STOP y se inicia con un ENTER
+2. Se empieza a ejecutar.
+3. Cuando llega un proceso a la cola NEW, se lo planifica dependendiendo del algoritmo.
+    FIFO: First In First Out, sencillo.
+    PMCP: Proceso Más Corto Primero. Hay que dejar la cola ordenada. 
+3.1: Si memoria tiene espacio el proceso se lo manda a READY, y despues se sigue planificando. 
+3.2: Si no hay espacio en memoria, se lo deja en NEW y se espera a que se haya terminado un proceso. 
+4. Puede darse que llegue un proceso cuando la memoria no tenia espacio. 
+    Si el algoritmo es FIFO, se lo deja en NEW y se espera a que haya espacio.
+    Si el algoritmo es PMCP, se tiene que revisar si hay espacio en memoria para ese proceso. 
+
+Cosas por hacer: 
+- Hacer varias listas una para cada estado. 
+- Inicializar cada una de las listas.
+- Revisar semáforos. 
+   - Buscar zonas críticas.
+   - Buscar casos de constructor y consumidor.
+    - El planificador de corto plazo es el consumidor y el largo plazo es el productor. No se si hay más.
+   - Probablemente uno por lista (REVISAR).
+- Hacer que inicie con un ENTER.
+- Que significa que llega un proceso? Que nos dan?
+- De donde sale el tamaño del proceso?
+- Hacer el algoritmo FIFO y PMCP.
+*/
