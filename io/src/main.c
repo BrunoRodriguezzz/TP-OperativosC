@@ -9,6 +9,8 @@ int main(int argc, char* argv[]) { // argc son la cantidad de argumentos y argv 
     logger = log_create("IO.log", "IO", true, LOG_LEVEL_INFO);
     
     log_info(logger, "Iniciando IO con ID: %s", argv[1]);
+
+    iniciar_conexiones_io(argv[1]);
     
     return 0;
 }
