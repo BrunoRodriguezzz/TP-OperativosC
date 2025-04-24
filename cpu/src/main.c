@@ -10,7 +10,6 @@ int main(char* args) {
     char* ipKernel;
     char* puertoDispatch;
     char* puertoInterrupt;
-    pcb* PCB;
 
     logger = log_create("CPU.log", "CPU", true, LOG_LEVEL_INFO);
     log_info(logger, "Llego la cabrita!! :3 >:(");
@@ -23,8 +22,16 @@ int main(char* args) {
     puertoInterrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
 
     pthread_t hilo1;
-    pthread_create(&hilo1, NULL, (void*) conectar_con_kernel_dispatch, (void*) socket_cliente);
+    pthread_create(&hilo1, NULL, (void*) conectar_con_kernel_dispatch, (void*) args);
     pthread_detach(hilo1);
+
+    pthread_t hilo2;
+    pthread_create(&hilo2, NULL, conectar_con_kernel_interrupt, (void*) args);
+    pthread_join(hilo2, (void**)&pcb_resultado);
+
+    pthread_t hilo3;
+    pthread_create(&hilo3, NULL, (void*) conectar_con_memoria, (void*) pcb_resultado);
+    pthread_detach(hilo3);
 
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);

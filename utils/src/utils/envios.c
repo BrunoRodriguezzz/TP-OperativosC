@@ -63,16 +63,28 @@ int recibir_operacion(int socket_cliente)
 	}
 }
 
-void enviar_identificador_a_kernel(id_kernel* id_socketKernel) {
-	char* id = id_socketKernel->id_cpu;
-	int socket = id_socketKernel->socket_cliente;
-	free(id_socketKernel);
+int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
 
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = HANDSHAKE;
-    agregar_a_paquete(paquete, id, strlen(id) + 1); // Enviamos el identificador como string
-    enviar_paquete(paquete, socket);
-    eliminar_paquete(paquete);
+	paquete->codigo_operacion = HANDSHAKE;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = strlen(mensaje) + 1;
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+	memcpy(paquete->buffer->stream, id_cpu, paquete->buffer->size);
+
+	int bytes = paquete->buffer->size + 2*sizeof(int);
+
+	void* a_enviar = serializar_paquete(paquete, bytes);
+
+	send(socket_cliente, a_enviar, bytes, 0);
+
+	free(a_enviar);
+	eliminar_paquete(paquete);
 
     log_info(logger, "Handshake enviado al Kernel con ID: %s", id);
+
+	int result;
+	recv(socket_kernel, &result, sizeof(int), MSG_WAITALL);
+
+	return result;
 }
