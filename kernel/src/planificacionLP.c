@@ -14,6 +14,7 @@ sem_t sem_proceso_create;  // ← aquí
 t_dictionary* diccionarioColasDeEstados;
 //Cambiar el enum
 
+// TODO: Quizas cambiar el diccionario por listas independientes.
 void inicializarDiccionarioEstados() {
     diccionarioColasDeEstados = dictionary_create();
     char* keys[CANTESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
@@ -27,8 +28,7 @@ void inicializarDiccionarioEstados() {
 void iniciarPlanificacionLargoPlazo() {
     // Lo primero que tenemos que hacer, es arrancar un hilo que reciba Enter y ahi revise la cola para pasar procesos al estado READY
     pthread_t hiloPlanificador;
-    pthread_create (&hiloPlanificador, NULL, planificadorLargoPLazo, NULL);
-
+    pthread_create (&hiloPlanificador, NULL, planificadorLargoPLazo, NULL); // TODO función planificadorLargoPLazo
     pthread_detach(hiloPlanificador);
 }
 
@@ -37,17 +37,20 @@ void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodig
     sem_wait(&sem_proceso_create);       
 
     pcb* nuevo = crearPCB();            
-    if (!nuevo) {
+    if (nuevo == NULL) {
         log_error(logger, "Error al crear PCB");
         sem_post(&sem_proceso_create);
-        return;
+        return NULL;
     }
 
-    // Después habría que setear el tamaño del proceso y loggearlo
+    // Después habría que setear el tamaño del proceso y loggearlo 
+    // TODO Buscar como se hace para obtener el tamaño del proceso
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", /*tamaño proceso*/);
 
     // 4. Aviso a Memoria para inicializarlo
-    informar_a_memoria_creacion_proceso(archivo_de_proceso, nuevo->PID); 
+    int tamanio_proceso = 0; // TODO Cambiar por el tamaño del proceso
+    solicitarEspacioMemoria(tamanio_proceso); // Hay q mandar el archivo??
+    // informar_a_memoria_creacion_proceso(archivo_de_proceso, nuevo->PID); 
 
     int ok;
     recv(config_kernel->SOCKET_MEMORIA, &ok, sizeof(int), MSG_WAITALL);
@@ -55,7 +58,7 @@ void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodig
     if (ok == 1) {
         // 5.a. Memoria ok → encolo en NEW y señalizo al PLP
         pthread_mutex_lock(&mutex_estado_new);
-        list_add(cola_new, nuevo);
+        list_add(cola_new, nuevo); 
         pthread_mutex_unlock(&mutex_estado_new);
         sem_post(&hay_en_estado_new);
     } else {
@@ -67,12 +70,13 @@ void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodig
     sem_post(&sem_proceso_create);       // 6. Liberar permiso para crear otro
 }
 
-int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc){
-    t_paquete* paquete = crear_paquete(INICIAR_PROCESO);
+// Por ahora no se si va a ser necesario hacerlo de esta forma.
+// int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc){
+//     t_paquete* paquete = crear_paquete(INICIAR_PROCESO);
 
-    agregar_a_paquete(paquete, &pidProc, sizeof(int));
-    agregar_a_paquete_string(paquete, archivo_de_proceso, strlen(archivo_de_proceso) + 1);
+//     agregar_a_paquete(paquete, &pidProc, sizeof(int));
+//     agregar_a_paquete_string(paquete, archivo_de_proceso, strlen(archivo_de_proceso) + 1);
 
-    enviar_paquete(paquete, config_kernel->SOCKET_MEMORIA);
-    eliminar_paquete(paquete);
-}
+//     enviar_paquete(paquete, config_kernel->SOCKET_MEMORIA);
+//     eliminar_paquete(paquete);
+// }
