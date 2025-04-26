@@ -51,7 +51,7 @@ void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodig
     int tamanio_proceso = 0; // TODO Cambiar por el tamaño del proceso
     solicitarEspacioMemoria(tamanio_proceso); // Hay q mandar el archivo??
     // informar_a_memoria_creacion_proceso(archivo_de_proceso, nuevo->PID); 
-
+    
     int ok;
     recv(config_kernel->SOCKET_MEMORIA, &ok, sizeof(int), MSG_WAITALL);
 
@@ -68,6 +68,25 @@ void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodig
     }
 
     sem_post(&sem_proceso_create);       // 6. Liberar permiso para crear otro
+}
+
+void agregarProcesoALista(pcb* pcb) {
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
+        agregarFIFO(pcb);
+    }
+    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
+        agregarPMCP(pcb);
+    }
+    else {
+        log_error(logger, "Algoritmo inválido en la configuracion: %d", configKernel->algoritmo_ingreso_a_ready);
+    }
+}
+
+void agregarFIFO(pcb* pcb) {
+    // TODO Definir como es la lista
+    // Suponemos un diccionario por ahora
+    t_list* listaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+    
 }
 
 // Por ahora no se si va a ser necesario hacerlo de esta forma.
@@ -106,4 +125,12 @@ Cosas por hacer:
 - Que significa que llega un proceso? Que nos dan?
 - De donde sale el tamaño del proceso?
 - Hacer el algoritmo FIFO y PMCP.
+*/
+
+/*
+Preguntas planificación
+    1. ¿De donde nos llegan los procesos? Qué es lo que nos llega (archivo, ruta)?
+    2. ¿Como inicializo el estado de la cola en NEW? Quien se encarga de hacer eso?
+    3. Como ves el crear un diccionario que almacene las colas de los estados?
+
 */

@@ -25,6 +25,7 @@ typedef struct
     double tiempoEnEstado[ESTADOS_CANTIDAD]; // Tiempo que estuvo en cada estado
 }pcb;
 
+
 extern t_dictionary* diccionarioTemporizadores;
 
 pcb* crearPCB();
