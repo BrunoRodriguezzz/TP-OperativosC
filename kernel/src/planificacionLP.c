@@ -11,27 +11,17 @@ sem_t hay_proceso_en_bloq;
 sem_t sem_vrr;
 sem_t sem_proceso_create;  // ← aquí
 
-t_dictionary* diccionarioColasDeEstados;
 //Cambiar el enum
-
-// TODO: Quizas cambiar el diccionario por listas independientes.
-void inicializarDiccionarioEstados() {
-    diccionarioColasDeEstados = dictionary_create();
-    char* keys[CANTESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
-    for (int i = 0; i < CANTESTADOS; i++) {
-        t_list* cola = list_create();
-        dictionary_put(diccionarioColasDeEstados, keys[i], cola);
-    }
-}
 
 void iniciarPlanificacionLargoPlazo() {
     // Lo primero que tenemos que hacer, es arrancar un hilo que reciba Enter y ahi revise la cola para pasar procesos al estado READY
+    // TODO hacer lo del enter.
     pthread_t hiloPlanificador;
-    pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL); // TODO función planificadorLargoPLazo
+    pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL); 
     pthread_detach(hiloPlanificador);
 }
 
-void* planificadorLargoPlazo() {
+void planificadorLargoPlazo() {
     while(1) {
         // TODO Tiene que haber un semaforo que me indique 2 cosas: llego un proceso, se libero espacio. Por cualquiera planifico.
         t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW); // TODO Poner semaforos :D
@@ -39,7 +29,7 @@ void* planificadorLargoPlazo() {
         while (!list_is_empty(colaNew)) { // Podrían liberarse espacio pero no haber procesos en NEW.
             proceso = list_get(colaNew, 0); // Obtengo siempre el primero porque se que los agrego en orden.
             if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-                pasarProcesoAReady(proceso); // TODO Pasar el proceso a READY.
+                pasarProcesoAReady(proceso);
                 list_remove(colaNew, 0); // TODO Lo saco de la cola NEW usando semaforos.
                 // TODO Envio lo que necesite memoria.
             } else {
@@ -47,53 +37,6 @@ void* planificadorLargoPlazo() {
             }
         }
     }
-}
-
-
-void crearProceso(char *archivo_de_proceso, int tamanio) { // Recibe ruta del archivo pseudocodigo y el tamaño.
-    sem_wait(&sem_proceso_create); // TODO Esta bien el semáforo, despues ver como lo llamamos.
-
-    // 1° Creo el pcb
-    pcb* nuevo = crearPCB();            
-    if (nuevo == NULL) {
-        log_error(logger, "Error al crear PCB");
-        sem_post(&sem_proceso_create);
-        return NULL;
-    }
-    log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", nuevo->PID);
-    agregarProcesoANew(nuevo); // TODO Agrego el pcb a la cola NEW
-
-    // // 2° Consulto a memoria si hay espacio para el proceso
-    // if(solicitarEspacioMemoria(tamanio)) { // 2.a. Memoria ok → encolo en NEW y señalizo al PLP
-    //     // TODO: Envio el archivo a memoria
-    //     pthread_mutex_lock(&mutex_estado_new);
-    //     pasarProcesoAReady(nuevo); // TODO Pasar el proceso a READY
-    //     pthread_mutex_unlock(&mutex_estado_new);
-    //     sem_post(&hay_en_estado_new); // De esta forma el PLP sabe que tiene que planificar un proceso.
-    // }
-    // else { // 2.b. Memoria no ok → lo mantengo en NEW
-    //     log_error(logger, "No hay espacio para el proceso %d", nuevo->PID);
-    // }
-    // sem_post(&sem_proceso_create);
-}
-
-void agregarProcesoALista(pcb* pcb) {
-    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
-        agregarFIFO(pcb);
-    }
-    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
-        agregarPMCP(pcb);
-    }
-    else {
-        log_error(logger, "Algoritmo inválido en la configuracion: %d", configKernel->algoritmo_ingreso_a_ready);
-    }
-}
-
-void agregarFIFO(pcb* pcb) {
-    // TODO Definir como es la lista
-    // Suponemos un diccionario por ahora
-    t_list* listaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
-    
 }
 
 // Por ahora no se si va a ser necesario hacerlo de esta forma.

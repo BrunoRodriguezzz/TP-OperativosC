@@ -1,0 +1,105 @@
+#include "t_proceso.h"
+
+t_dictionary* diccionarioColasDeEstados;
+
+// TODO: Quizas cambiar el diccionario por listas independientes.
+void inicializarDiccionarioEstados() {
+    diccionarioColasDeEstados = dictionary_create();
+    char* keys[CANTESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+    for (int i = 0; i < CANTESTADOS; i++) {
+        t_list* cola = list_create();
+        dictionary_put(diccionarioColasDeEstados, keys[i], cola);
+    }
+}
+
+t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
+    t_proceso* nuevoProceso = malloc(sizeof(t_proceso));
+    if (nuevoProceso == NULL) {
+        log_error(logger, "Error al crear el proceso");
+        return NULL;
+    }
+    
+    nuevoProceso->pcb = crearPCB();
+    if (nuevoProceso->pcb == NULL) {
+        free(nuevoProceso);
+        log_error(logger, "Error al crear PCB");
+        return NULL;
+    }
+    
+    nuevoProceso->rutaArchivoPseudocodigo = strdup(rutaArchivoPseudocodigo);
+    nuevoProceso->tamanioProceso = tamanioProceso;
+    nuevoProceso->estimacion = 0.0;
+    
+    inicializarMetricas(nuevoProceso->metricas);
+    inicializarTiempos(nuevoProceso->tiempos);
+
+    agregarNew(nuevoProceso); // Agregar a la cola NEW
+    nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
+    aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
+    
+    return nuevoProceso;
+}
+
+void agregarNew(t_proceso* proceso) { //TODO Implementar con semaforos
+    // Es el unico q no tiene gestionar métricas o temporizadores. (porque siempre se cargan en ready)
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+        list_add(colaNew, proceso);
+    }
+    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+        list_add_sorted(colaNew, proceso, ordenTamanio);
+    }
+    else {
+        log_error(logger, "Algoritmo inválido en la configuracion: %d", configKernel->algoritmo_ingreso_a_ready);
+    }
+}
+
+void pasarProcesoAReady(t_proceso* proceso) { //TODO Implementar con semaforos
+    // Solo pasa a READY, eliminarlo de NEW no es responsabilidad de esta función.
+    t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+
+    //Actualizo la información del proceso
+    aumentarContadorEnEstado(READY, proceso); // Aumento el contador de READY
+
+    // Temporizador, creo q no vale la pena pausarlo.
+    proceso->tiempos[NEW] = temporal_gettime(proceso->temporizador); // Guardo el tiempo que estuvo en NEW
+    temporal_destroy(proceso->temporizador); // Destruyo el temporizador de NEW
+    proceso->temporizador = temporal_create(); // Creo un nuevo temporizador para READY
+    
+    list_add(colaReady, proceso); // Agrego el proceso a la cola READY
+    log_info(logger, "## %d Pasa del estado NEW al estado READY", proceso->pcb->PID);
+}
+
+void destruirProceso(t_proceso* proceso) {
+    if (proceso != NULL) {
+        free(proceso->rutaArchivoPseudocodigo);
+        destruirPCB(proceso->pcb);
+        free(proceso);
+    }
+}
+
+void inicializarMetricas(int vector[ESTADOS_CANTIDAD]) {
+    for (int i = 0; i < ESTADOS_CANTIDAD; i++)
+    {
+        vector[i] = 0;
+    }
+}
+
+void inicializarTiempos(double vector[ESTADOS_CANTIDAD]) {
+    for (int i = 0; i < ESTADOS_CANTIDAD; i++)
+    {
+        vector[i] = 0;
+    }
+}
+
+void aumentarContadorEnEstado(estado_proceso ESTADO, t_proceso* proceso) {
+    proceso->metricas[ESTADO] += 1;
+}
+
+bool ordenTamanio(void* a, void* b) {
+    t_proceso* procesoA = (t_proceso*) a;
+    t_proceso* procesoB = (t_proceso*) b;
+    return procesoA->tamanioProceso <= procesoB->tamanioProceso;
+}
+
