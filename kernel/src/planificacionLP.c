@@ -18,8 +18,7 @@ t_dictionary* diccionarioColasDeEstados;
 void inicializarDiccionarioEstados() {
     diccionarioColasDeEstados = dictionary_create();
     char* keys[CANTESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
-    for (int i = 0; i < CANTESTADOS; i++)
-    {
+    for (int i = 0; i < CANTESTADOS; i++) {
         t_list* cola = list_create();
         dictionary_put(diccionarioColasDeEstados, keys[i], cola);
     }
@@ -28,46 +27,54 @@ void inicializarDiccionarioEstados() {
 void iniciarPlanificacionLargoPlazo() {
     // Lo primero que tenemos que hacer, es arrancar un hilo que reciba Enter y ahi revise la cola para pasar procesos al estado READY
     pthread_t hiloPlanificador;
-    pthread_create (&hiloPlanificador, NULL, planificadorLargoPLazo, NULL); // TODO función planificadorLargoPLazo
+    pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL); // TODO función planificadorLargoPLazo
     pthread_detach(hiloPlanificador);
 }
 
+void* planificadorLargoPlazo() {
+    while(1) {
+        // TODO Tiene que haber un semaforo que me indique 2 cosas: llego un proceso, se libero espacio. Por cualquiera planifico.
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW); // TODO Poner semaforos :D
+        t_proceso* proceso;
+        while (!list_is_empty(colaNew)) { // Podrían liberarse espacio pero no haber procesos en NEW.
+            proceso = list_get(colaNew, 0); // Obtengo siempre el primero porque se que los agrego en orden.
+            if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
+                pasarProcesoAReady(proceso); // TODO Pasar el proceso a READY.
+                list_remove(colaNew, 0); // TODO Lo saco de la cola NEW usando semaforos.
+                // TODO Envio lo que necesite memoria.
+            } else {
+                break;
+            }
+        }
+    }
+}
 
-void crearProceso(char *archivo_de_proceso) { // Recibe un string de pseudocodigo con el nombre o ruta del archivo que define las instrucciones del proceso
-    sem_wait(&sem_proceso_create);       
 
+void crearProceso(char *archivo_de_proceso, int tamanio) { // Recibe ruta del archivo pseudocodigo y el tamaño.
+    sem_wait(&sem_proceso_create); // TODO Esta bien el semáforo, despues ver como lo llamamos.
+
+    // 1° Creo el pcb
     pcb* nuevo = crearPCB();            
     if (nuevo == NULL) {
         log_error(logger, "Error al crear PCB");
         sem_post(&sem_proceso_create);
         return NULL;
     }
+    log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", nuevo->PID);
+    agregarProcesoANew(nuevo); // TODO Agrego el pcb a la cola NEW
 
-    // Después habría que setear el tamaño del proceso y loggearlo 
-    // TODO Buscar como se hace para obtener el tamaño del proceso
-    log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", /*tamaño proceso*/);
-
-    // 4. Aviso a Memoria para inicializarlo
-    int tamanio_proceso = 0; // TODO Cambiar por el tamaño del proceso
-    solicitarEspacioMemoria(tamanio_proceso); // Hay q mandar el archivo??
-    // informar_a_memoria_creacion_proceso(archivo_de_proceso, nuevo->PID); 
-    
-    int ok;
-    recv(config_kernel->SOCKET_MEMORIA, &ok, sizeof(int), MSG_WAITALL);
-
-    if (ok == 1) {
-        // 5.a. Memoria ok → encolo en NEW y señalizo al PLP
-        pthread_mutex_lock(&mutex_estado_new);
-        list_add(cola_new, nuevo); 
-        pthread_mutex_unlock(&mutex_estado_new);
-        sem_post(&hay_en_estado_new);
-    } else {
-        // 5.b. Error Memoria → destruyo el PCB para no filtrar recursos
-        log_error(logger, "No hay espacio para el proceso %d", nuevo->PID);
-        destruirPCB(nuevo);
-    }
-
-    sem_post(&sem_proceso_create);       // 6. Liberar permiso para crear otro
+    // // 2° Consulto a memoria si hay espacio para el proceso
+    // if(solicitarEspacioMemoria(tamanio)) { // 2.a. Memoria ok → encolo en NEW y señalizo al PLP
+    //     // TODO: Envio el archivo a memoria
+    //     pthread_mutex_lock(&mutex_estado_new);
+    //     pasarProcesoAReady(nuevo); // TODO Pasar el proceso a READY
+    //     pthread_mutex_unlock(&mutex_estado_new);
+    //     sem_post(&hay_en_estado_new); // De esta forma el PLP sabe que tiene que planificar un proceso.
+    // }
+    // else { // 2.b. Memoria no ok → lo mantengo en NEW
+    //     log_error(logger, "No hay espacio para el proceso %d", nuevo->PID);
+    // }
+    // sem_post(&sem_proceso_create);
 }
 
 void agregarProcesoALista(pcb* pcb) {
