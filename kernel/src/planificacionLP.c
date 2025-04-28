@@ -1,21 +1,23 @@
 #include "planificacionLP.h"
 
 // Declaro los distintos semáforos que se van a ir usando para coordinar los hilos de los procesos.
-sem_t sem_multiprogramacion;
-sem_t habilitar_corto_plazo;
-sem_t hay_en_estado_ready;
-sem_t hay_en_estado_new;
-sem_t desalojo_proceso;
-sem_t hay_proceso_exec;
-sem_t hay_proceso_en_bloq;
-sem_t sem_vrr;
-sem_t sem_proceso_create;  // ← aquí
+// Del otro TP
+// sem_t sem_multiprogramacion;
+// sem_t habilitar_corto_plazo;
+// sem_t hay_en_estado_ready;
+// sem_t hay_en_estado_new;
+// sem_t desalojo_proceso;
+// sem_t hay_proceso_exec;
+// sem_t hay_proceso_en_bloq;
+// sem_t sem_vrr;
+// sem_t sem_proceso_create;  // ← aquí
 
 //Cambiar el enum
 
 void iniciarPlanificacionLargoPlazo() {
     // Lo primero que tenemos que hacer, es arrancar un hilo que reciba Enter y ahi revise la cola para pasar procesos al estado READY
     // TODO hacer lo del enter.
+    // inicializarTodosLosSemaforos(); //TODO funcion, nose si va aca.
     pthread_t hiloPlanificador;
     pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL); 
     pthread_detach(hiloPlanificador);
@@ -23,14 +25,18 @@ void iniciarPlanificacionLargoPlazo() {
 
 void planificadorLargoPlazo() {
     while(1) {
-        // TODO Tiene que haber un semaforo que me indique 2 cosas: llego un proceso, se libero espacio. Por cualquiera planifico.
-        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW); // TODO Poner semaforos :D
+        sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
+        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW); 
+        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
         t_proceso* proceso;
         while (!list_is_empty(colaNew)) { // Podrían liberarse espacio pero no haber procesos en NEW.
             proceso = list_get(colaNew, 0); // Obtengo siempre el primero porque se que los agrego en orden.
             if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
                 pasarProcesoAReady(proceso);
-                list_remove(colaNew, 0); // TODO Lo saco de la cola NEW usando semaforos.
+                pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
+                list_remove(colaNew, 0);
+                pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
                 // TODO Envio lo que necesite memoria.
             } else {
                 break;

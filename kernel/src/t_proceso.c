@@ -33,29 +33,35 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     inicializarMetricas(nuevoProceso->metricas);
     inicializarTiempos(nuevoProceso->tiempos);
 
-    agregarNew(nuevoProceso); // Agregar a la cola NEW
+    agregarNew(nuevoProceso); // Agregar a la cola NEW, una especie de monitor.
     nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
     aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
     
     return nuevoProceso;
 }
 
-void agregarNew(t_proceso* proceso) { //TODO Implementar con semaforos
+void agregarNew(t_proceso* proceso) { 
     // Es el unico q no tiene gestionar métricas o temporizadores. (porque siempre se cargan en ready)
     if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
+        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
         t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
         list_add(colaNew, proceso);
+        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+        sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
+        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
         t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
         list_add_sorted(colaNew, proceso, ordenTamanio);
+        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+        sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else {
         log_error(logger, "Algoritmo inválido en la configuracion: %d", configKernel->algoritmo_ingreso_a_ready);
     }
 }
 
-void pasarProcesoAReady(t_proceso* proceso) { //TODO Implementar con semaforos
+void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mutex porq no hay concurrencia.
     // Solo pasa a READY, eliminarlo de NEW no es responsabilidad de esta función.
     t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
 

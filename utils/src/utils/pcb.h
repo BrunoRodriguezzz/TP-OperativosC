@@ -5,8 +5,7 @@
 #include <utils/paquetes.h>
 #include <commons/string.h>
 
-typedef struct 
-{
+typedef struct {
     int PID; //Unico por proceso
     int PC; 
 }pcb;

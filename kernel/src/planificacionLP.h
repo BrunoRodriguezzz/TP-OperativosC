@@ -8,6 +8,7 @@
 #include <conexionesKernel.h>
 #include <semaphore.h>
 #include <t_proceso.h>
+#include <semaforos.h>
 
 // int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc); 
 void iniciarPlanificacionLargoPlazo();

@@ -6,6 +6,7 @@
 #include <utils/pcb.h>
 #include <commons/temporal.h>
 #include <configKernel.h>
+#include <semaforos.h>
 
 //Declaración de cada una de las colas de procesos como un diccionario.
 extern t_dictionary diccionarioColasDeEstados;
