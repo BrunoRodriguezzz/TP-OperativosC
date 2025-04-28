@@ -1,4 +1,10 @@
 #include <cpu/src/main.h>
+#
+sem_t sem_esperar_pcb;
+
+void inicializar_semaforo() {
+    sem_init(&sem_esperar_pcb, 0, 0);
+}
 
 int main(char* args) {
 
@@ -14,24 +20,19 @@ int main(char* args) {
     logger = log_create("CPU.log", "CPU", true, LOG_LEVEL_INFO);
     log_info(logger, "Llego la cabrita!! :3 >:(");
     
-    t_config* config = iniciar_config("cpu.config");
-    ipMemoria = config_get_string_value(config, "IP_MEMORIA");
-    puertoMemoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    ipKernel = config_get_string_value(config, "IP_KERNEL");
-    puertoDispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
-    puertoInterrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
+    levantar_configuracion("cpu.config");
 
-    pthread_t hilo1;
-    pthread_create(&hilo1, NULL, (void*) conectar_con_kernel_dispatch, (void*) args);
-    pthread_detach(hilo1);
+    pthread_t hilo_dispatch;
+    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) args);
+    //pthread_detach(hilo_dispatch);
 
-    pthread_t hilo2;
-    pthread_create(&hilo2, NULL, conectar_con_kernel_interrupt, (void*) args);
-    pthread_join(hilo2, (void**)&pcb_resultado);
+    pthread_t hilo_interrupt;
+    pthread_create(&hilo_interrupt, NULL, conectar_con_kernel_interrupt, (void*) args);
+    //pthread_join(hilo_interrupt), (void**)&pcb_resultado);
 
-    pthread_t hilo3;
-    pthread_create(&hilo3, NULL, (void*) conectar_con_memoria, (void*) pcb_resultado);
-    pthread_detach(hilo3);
+    pthread_t hilo_mem;
+    pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, (void*) pcb_resultado);
+    //pthread_detach(hilo_mem);
 
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
@@ -42,3 +43,4 @@ int main(char* args) {
     
     return 0;
 }
+
