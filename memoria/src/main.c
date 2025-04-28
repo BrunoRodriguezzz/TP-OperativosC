@@ -55,7 +55,7 @@ void* procesar_conexion(void* arg) {
             log_info(logger, "Me llegaron los siguientes valores:\n");
             list_iterate(lista, (void*) iterator);
             break;
-        case ARCHIVO;
+        case ARCHIVO:
             sem_wait(&sem_archivos);          // bloquea el acceso
             leer_archivo(cliente_fd);         // lee el archivo
             sem_post(&sem_archivos);          // libera el acceso
@@ -67,7 +67,7 @@ void* procesar_conexion(void* arg) {
             break;
         case -1:
             log_error(logger, "El cliente se desconecto. Terminando servidor");
-            pthread_exit((void*)EXIT_FAILURE);  
+            pthread_exit((void*)EXIT_FAILURE);
             break;
         default:
             log_warning(logger, "Operacion desconocida.");
