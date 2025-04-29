@@ -21,40 +21,29 @@ void iniciarPlanificacionLargoPlazo() {
     pthread_detach(hiloPlanificador);
 }
 
-void planificadorLargoPlazo() { // TODO Es un caca, hay una duplicación de código importante.
+void planificadorLargoPlazo() {
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
-        pthread_mutex_lock(&cola_SUSP_READY); // Bloqueo el mutex para la cola de SUSP_READY
-        t_list* colaSuspReady = dictionary_get(diccionarioColasDeEstados, ESTADO_SUSPREADY);
-        pthread_mutex_unlock(&cola_SUSP_READY); // Desbloqueo el mutex
-        t_proceso* proceso;
-        while (!list_is_empty(colaSuspReady)) { 
-            proceso = list_get(colaSuspReady, 0); // Obtengo siempre el primero porque se que los agrego en orden.
-            if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-                pasarProcesoAReady(proceso);
-                pthread_mutex_lock(&colaSuspReady); // Bloqueo el mutex para la cola de NEW
-                list_remove(colaNew, 0);
-                pthread_mutex_unlock(&colaSuspReady); // Desbloqueo el mutex
-                // TODO Envio lo que necesite memoria.
-            } else {
-                break;
-            }
-        }
+        procesarCola(ESTADO_SUSPREADY, &cola_SUSP_READY);
+        procesarCola(ESTADO_NEW, &cola_new);
+    }
+}
 
-        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
-        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW); 
-        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
-        while (!list_is_empty(colaNew)) { // Podrían liberarse espacio pero no haber procesos en NEW.
-            proceso = list_get(colaNew, 0); // Obtengo siempre el primero porque se que los agrego en orden.
-            if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-                pasarProcesoAReady(proceso);
-                pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
-                list_remove(colaNew, 0);
-                pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
-                // TODO Envio lo que necesite memoria.
-            } else {
-                break;
-            }
+void procesarCola(char* estado, pthread_mutex_t* mutex) {
+    pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
+    t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
+    pthread_mutex_unlock(mutex); // Desbloqueo el mutex
+    t_proceso* proceso;
+    while (!list_is_empty(cola)) {
+        proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
+        if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
+            pasarProcesoAReady(proceso);
+            pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
+            list_remove(cola, 0);
+            pthread_mutex_unlock(mutex); // Desbloqueo el mutex
+            // TODO Envio lo que necesite memoria.
+        } else {
+            break;
         }
     }
 }

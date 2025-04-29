@@ -114,7 +114,7 @@ void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tie
     informarFinalizacionProceso(proceso->pcb->PID); // Esto avisa y espera la confirmación
     sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 
-    log_info(logger, "## %d - Métricas de estado: NEW %d %ld, READY %d %ld, EXEC %d %ld, BLOCKED %d %ld, SUSPBLOCKED %d %ld, SUSPREADY %d %ld, EXIT %d %ld",
+    log_info(logger, "## %d - Métricas de estado: NEW %d %" PRId64 ", READY %d %" PRId64 ", EXEC %d %" PRId64 ", BLOCKED %d %" PRId64 ", SUSPBLOCKED %d %" PRId64 ", SUSPREADY %d %" PRId64 ", EXIT %d %" PRId64 "",
              proceso->pcb->PID,
              proceso->metricas[NEW], proceso->tiempos[NEW],
              proceso->metricas[READY], proceso->tiempos[READY],
@@ -122,7 +122,7 @@ void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tie
              proceso->metricas[BLOCKED], proceso->tiempos[BLOCKED],
              proceso->metricas[SUSP_BLOCKED], proceso->tiempos[SUSP_BLOCKED],
              proceso->metricas[SUSP_READY], proceso->tiempos[SUSP_READY],
-             proceso->metricas[EXIT], proceso->tiempos[EXIT]); // TODO recomienda usar PRId64, pero ni idea. Ya esta importada la bibloteca
+             proceso->metricas[EXIT], proceso->tiempos[EXIT]);
     
     destruirProceso(proceso); // Destruyo el proceso
 }
