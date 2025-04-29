@@ -109,3 +109,20 @@ bool ordenTamanio(void* a, void* b) {
     return procesoA->tamanioProceso <= procesoB->tamanioProceso;
 }
 
+void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
+    t_proceso* proceso = (t_proceso*) arg;
+    informarFinalizacionProceso(proceso->pcb->PID); // Esto avisa y espera la confirmación
+    sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
+
+    log_info(logger, "## %d - Métricas de estado: NEW %d %ld, READY %d %ld, EXEC %d %ld, BLOCKED %d %ld, SUSPBLOCKED %d %ld, SUSPREADY %d %ld, EXIT %d %ld",
+             proceso->pcb->PID,
+             proceso->metricas[NEW], proceso->tiempos[NEW],
+             proceso->metricas[READY], proceso->tiempos[READY],
+             proceso->metricas[EXEC], proceso->tiempos[EXEC],
+             proceso->metricas[BLOCKED], proceso->tiempos[BLOCKED],
+             proceso->metricas[SUSP_BLOCKED], proceso->tiempos[SUSP_BLOCKED],
+             proceso->metricas[SUSP_READY], proceso->tiempos[SUSP_READY],
+             proceso->metricas[EXIT], proceso->tiempos[EXIT]); // TODO recomienda usar PRId64, pero ni idea. Ya esta importada la bibloteca
+    
+    destruirProceso(proceso); // Destruyo el proceso
+}

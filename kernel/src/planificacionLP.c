@@ -15,21 +15,35 @@
 //Cambiar el enum
 
 void iniciarPlanificacionLargoPlazo() {
-    // Lo primero que tenemos que hacer, es arrancar un hilo que reciba Enter y ahi revise la cola para pasar procesos al estado READY
-    // TODO hacer lo del enter.
     // inicializarTodosLosSemaforos(); //TODO funcion, nose si va aca.
     pthread_t hiloPlanificador;
     pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL); 
     pthread_detach(hiloPlanificador);
 }
 
-void planificadorLargoPlazo() {
+void planificadorLargoPlazo() { // TODO Es un caca, hay una duplicación de código importante.
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
+        pthread_mutex_lock(&cola_SUSP_READY); // Bloqueo el mutex para la cola de SUSP_READY
+        t_list* colaSuspReady = dictionary_get(diccionarioColasDeEstados, ESTADO_SUSPREADY);
+        pthread_mutex_unlock(&cola_SUSP_READY); // Desbloqueo el mutex
+        t_proceso* proceso;
+        while (!list_is_empty(colaSuspReady)) { 
+            proceso = list_get(colaSuspReady, 0); // Obtengo siempre el primero porque se que los agrego en orden.
+            if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
+                pasarProcesoAReady(proceso);
+                pthread_mutex_lock(&colaSuspReady); // Bloqueo el mutex para la cola de NEW
+                list_remove(colaNew, 0);
+                pthread_mutex_unlock(&colaSuspReady); // Desbloqueo el mutex
+                // TODO Envio lo que necesite memoria.
+            } else {
+                break;
+            }
+        }
+
         pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
         t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW); 
         pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
-        t_proceso* proceso;
         while (!list_is_empty(colaNew)) { // Podrían liberarse espacio pero no haber procesos en NEW.
             proceso = list_get(colaNew, 0); // Obtengo siempre el primero porque se que los agrego en orden.
             if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
@@ -44,6 +58,17 @@ void planificadorLargoPlazo() {
         }
     }
 }
+
+void terminal() {
+    char* leido = readline("Para iniciar la planificacion de largo plazo, presione ENTER: ");
+    while(leido != NULL) {
+        free(leido);
+        leido = readline("Para iniciar la planificacion de largo plazo, presione unicamente ENTER: ");
+    }
+    iniciarPlanificacionLargoPlazo();
+    free(leido);
+}
+
 
 // Por ahora no se si va a ser necesario hacerlo de esta forma.
 // int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc){

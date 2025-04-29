@@ -7,6 +7,8 @@
 #include <commons/temporal.h>
 #include <configKernel.h>
 #include <semaforos.h>
+#include <conexionesKernel.h>
+#include <inttypes.h>
 
 //Declaración de cada una de las colas de procesos como un diccionario.
 extern t_dictionary diccionarioColasDeEstados;
@@ -48,6 +50,7 @@ void aumentarContadorEnEstado(estado_proceso ESTADO, t_proceso* proceso);
 void inicializarTiempos(double vector[ESTADOS_CANTIDAD]);
 bool ordenTamanio(void* a, void* b);
 void agregarNew(t_proceso* proceso);
-void pasarProcesoAReady(t_proceso* proceso)
+void pasarProcesoAReady(t_proceso* proceso);
+void finalizarProceso(void* arg);
 
 #endif /* _T_PROCESO_H */

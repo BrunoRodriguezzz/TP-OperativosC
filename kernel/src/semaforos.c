@@ -7,6 +7,7 @@ sem_t habilitar_largo_plazo;
 // --------- Mutex ---------
 
 pthread_mutex_t cola_new = PTHREAD_MUTEX_INITIALIZER; // Mutex para proteger el acceso a la cola de procesos en NEW
+pthread_mutex_t cola_SUSP_READY = PTHREAD_MUTEX_INITIALIZER; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
 
 // --------- Funciones ---------
 
@@ -16,5 +17,6 @@ void inicializarSemaforos() { // TODO ir completando
 
 void destruirSemaforos() { // TODO ir completando
     sem_destroy(&habilitar_largo_plazo);
-    pthread_mutex_destroy(&cola_new); // Destruyo el mutex
+    pthread_mutex_destroy(&cola_new);
+    pthread_mutex_destroy(&cola_SUSP_READY);
 }
