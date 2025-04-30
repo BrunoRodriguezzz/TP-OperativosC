@@ -63,7 +63,7 @@ void agregarNew(t_proceso* proceso) {
 
 void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mutex porq no hay concurrencia.
     // Solo pasa a READY, eliminarlo de NEW no es responsabilidad de esta función.
-    t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+    agregarReadySegunAlgoritmo(proceso);
 
     //Actualizo la información del proceso
     aumentarContadorEnEstado(READY, proceso); // Aumento el contador de READY
@@ -72,9 +72,30 @@ void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mut
     proceso->tiempos[NEW] = temporal_gettime(proceso->temporizador); // Guardo el tiempo que estuvo en NEW
     temporal_destroy(proceso->temporizador); // Destruyo el temporizador de NEW
     proceso->temporizador = temporal_create(); // Creo un nuevo temporizador para READY
+
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "SRT") == 0) { // Desbloqueo el semáforo para que el planificador corto plazo pueda actuar.
+        sem_post(&habilitar_corto_plazo_desalojo); 
+    }
+    else {
+        sem_post(&nuevo_proceso_ready); 
+    }
     
-    list_add(colaReady, proceso); // Agrego el proceso a la cola READY
     log_info(logger, "## %d Pasa del estado NEW al estado READY", proceso->pcb->PID);
+}
+
+void agregarReadySegunAlgoritmo(t_proceso* proceso) {
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
+        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+        list_add(colaReady, proceso);
+        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+    }
+    else { // Es SJF o SRT (SJF con desalojo)
+        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+        list_add_sorted(colaReady, proceso, ordenEstimacion);
+        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+    }
 }
 
 void destruirProceso(t_proceso* proceso) {
@@ -107,6 +128,12 @@ bool ordenTamanio(void* a, void* b) {
     t_proceso* procesoA = (t_proceso*) a;
     t_proceso* procesoB = (t_proceso*) b;
     return procesoA->tamanioProceso <= procesoB->tamanioProceso;
+}
+
+bool ordenEstimacion(void* a, void* b) {
+    t_proceso* procesoA = (t_proceso*) a;
+    t_proceso* procesoB = (t_proceso*) b;
+    return procesoA->estimacion <= procesoB->estimacion;
 }
 
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.

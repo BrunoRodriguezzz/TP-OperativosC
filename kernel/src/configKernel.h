@@ -19,6 +19,7 @@ typedef struct {
     char* alfa;   // ALFA=0.5
     char* tiempo_suspension;    // TIEMPO_SUSPENSION=4500
     char* log_level;    // LOG_LEVEL=TRACE
+//    int estimacionInicial; Todavia no la agregaron al enunciado.
 } t_config_kernel;
 
 // Config del Kernel Global

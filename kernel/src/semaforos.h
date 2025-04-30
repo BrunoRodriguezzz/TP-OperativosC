@@ -5,7 +5,13 @@
 #include <pthread.h>
 
 extern sem_t habilitar_largo_plazo;
+extern sem_t habilitar_corto_plazo_desalojo; // Semáforo que se usa con desalojo
+extern sem_t nuevo_proceso_ready; // Semáforo que se usa para indicar que hay un nuevo proceso en READY, SE USA CUANDO NO HAY DESALOJO
+extern sem_t CPU_disponible; // Semáforo que se usa para indicar que hay una CPU disponible, SE USA CUANDO NO HAY DESALOJO
+
+// Semaforos mutex de colas
 extern pthread_mutex_t cola_new; // Mutex para proteger el acceso a la cola de procesos en NEW
 extern pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
+extern pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
 
 #endif /* _SEMAFOROS_H_ */

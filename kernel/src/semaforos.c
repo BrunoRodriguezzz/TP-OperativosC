@@ -3,16 +3,30 @@
 // --------- Semáforos ---------
 
 sem_t habilitar_largo_plazo;
+sem_t habilitar_corto_plazo_desalojo; // Semáforo que se usa con desalojo
+sem_t nuevo_proceso_ready; // Semáforo que se usa para indicar que hay un nuevo proceso en READY, SE USA CUANDO NO HAY DESALOJO
+sem_t CPU_disponible; // Semáforo que se usa para indicar que hay una CPU disponible, SE USA CUANDO NO HAY DESALOJO
 
 // --------- Mutex ---------
 
-pthread_mutex_t cola_new = PTHREAD_MUTEX_INITIALIZER; // Mutex para proteger el acceso a la cola de procesos en NEW
-pthread_mutex_t cola_SUSP_READY = PTHREAD_MUTEX_INITIALIZER; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
+pthread_mutex_t cola_new; // Mutex para proteger el acceso a la cola de procesos en NEW
+pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
+pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
 
 // --------- Funciones ---------
 
 void inicializarSemaforos() { // TODO ir completando
+    // ----- Inicializo los semáforos -----
     sem_init(&habilitar_largo_plazo, 0, 0); // Es un contador, se inicializa en 0 y se incrementa cuando se libera un proceso o se crea uno.
+    sem_init(&habilitar_corto_plazo_desalojo, 0, 0); // Semáforo que se usa con desalojo
+    sem_init(&nuevo_proceso_ready, 0, 0); // Semáforo que se usa para indicar que hay un nuevo proceso en READY, SE USA CUANDO NO HAY DESALOJO
+    sem_init(&CPU_disponible, 0, 0); // Semáforo que se usa para indicar que hay una CPU disponible, SE USA CUANDO NO HAY DESALOJO 
+
+    // ----- Inicializo los mutex ----- TODO: No se si se inicializan así
+
+    pthread_mutex_init(&cola_new, NULL);
+    pthread_mutex_init(&cola_ready, NULL);
+    pthread_mutex_init(&cola_SUSP_READY, NULL);
 }
 
 void destruirSemaforos() { // TODO ir completando
