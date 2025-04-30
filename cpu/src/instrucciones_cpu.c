@@ -25,7 +25,8 @@ void pedir_instruccion_memoria(conexion_memoria, pcb_resultado){
     log_info(logger, "CPU recibió instrucción: %s", instruccion_str);
     free(instruccion_str);
 
-    ejecutar_instruccion(parametros, pcb_resultado); // ejecuta la instrucción con los parámetros recibidos FALTA HACER!!!!!!!
+    iniciar_ciclo_de_ejecucion(parametros, pcb_resultado); // ejecuta la instrucción con los parámetros recibidos FALTA HACER!!!!!!!
 
     list_destroy(parametros);
 }
+

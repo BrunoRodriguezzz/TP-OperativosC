@@ -8,15 +8,6 @@ void inicializar_semaforo() {
 
 int main(char* args) {
 
-    int conexionMemoria;
-    int conexionKernelDispatch;
-    int conexionKernelInterrupt;
-	char* ipMemoria;
-	char* puertoMemoria;
-    char* ipKernel;
-    char* puertoDispatch;
-    char* puertoInterrupt;
-
     logger = log_create("CPU.log", "CPU", true, LOG_LEVEL_INFO);
     log_info(logger, "Llego la cabrita!! :3 >:(");
     
@@ -37,8 +28,10 @@ int main(char* args) {
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
     enviar_mensaje("¡Hola desde CPU! :v", conexionKernelInterrupt);
+
     liberar_conexion(conexionKernelDispatch);
     liberar_conexion(conexionKernelInterrupt);
+
     terminar_programa(conexionMemoria, logger, config);
     
     return 0;

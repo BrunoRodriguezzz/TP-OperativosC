@@ -21,7 +21,7 @@ void* conectar_con_kernel_dispatch(char* id_cpu) {
         exit(1);
     }
 
-    pcb* PCB = recibirPCB(conexion_kernel);
+    pcb* PCB = solicitarPCB(conexion_kernel);
     
     if (PCB == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
