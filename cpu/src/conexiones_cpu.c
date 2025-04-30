@@ -69,6 +69,6 @@ void conectar_con_memoria(pcb* pcb_resultado) {
 
     sem_wait(sem_esperar_pcb);
     
-    pedir_instruccion_memoria(conexion_memoria, pcb_resultado); //a hacer
+    pedir_instruccion_memoria(conexion_memoria, pcb_resultado); // la hice pero no se como estara... :))))
 }
 
