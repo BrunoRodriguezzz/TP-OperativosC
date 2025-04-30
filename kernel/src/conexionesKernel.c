@@ -139,13 +139,11 @@ void recibirConexionesIO() {
 // }
 
 bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
-    int conexion = crearConexionCliente(configKernel->ip_memoria, configKernel->puerto_memoria);
+    int conexion = crearConexionMemoria(); // Ya incluyo el hanshake acá
     if (conexion == -1) {
         log_error(logger, "No se pudo conectar a la memoria");
         return false;
     }
-
-    // Hago un handshake con la memoria
 
     // Le envio la cantidad de memoria que quiero a memoria
     t_paquete* paquete = crear_paquete();
@@ -174,6 +172,23 @@ bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
     }
     close(conexion);
     return memOk;
+}
+
+int crearConexionMemoria() { // Incluye el handshake
+    int conexion = crearConexionCliente(configKernel->ip_memoria, configKernel->puerto_memoria);
+    if (conexion == -1) {
+        log_error(logger, "No se pudo conectar a la memoria");
+        return -1;
+    }
+
+    if(client_handshake(conexion)) {
+        return conexion;
+    }
+    else {
+        log_error(logger, "Hubo un problema con el handshake");
+        close(conexion);
+        return -1;
+    }
 }
 
 void cerrarConexionesKernel() { 

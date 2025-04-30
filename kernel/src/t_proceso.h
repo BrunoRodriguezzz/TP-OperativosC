@@ -52,5 +52,6 @@ bool ordenTamanio(void* a, void* b);
 void agregarNew(t_proceso* proceso);
 void pasarProcesoAReady(t_proceso* proceso);
 void finalizarProceso(void* arg);
+bool informarFinalizacionProceso(int pid);
 
 #endif /* _T_PROCESO_H */

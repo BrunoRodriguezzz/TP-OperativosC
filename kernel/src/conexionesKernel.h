@@ -29,5 +29,6 @@ void recibirConexionesIO();
 // void* atenderIO(void* arg);
 void cerrarConexionesKernel();
 bool solicitarEspacioMemoria(int tamanio);
+int crearConexionMemoria();
 
 #endif /* CONEXIONES_KERNEL_H_ */

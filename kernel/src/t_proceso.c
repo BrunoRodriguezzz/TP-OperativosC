@@ -112,17 +112,44 @@ bool ordenTamanio(void* a, void* b) {
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
     t_proceso* proceso = (t_proceso*) arg;
     informarFinalizacionProceso(proceso->pcb->PID); // Esto avisa y espera la confirmación
-    sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
+    if(informarFinalizacionProceso(proceso->pcb->PID)) {
+        sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 
-    log_info(logger, "## %d - Métricas de estado: NEW %d %" PRId64 ", READY %d %" PRId64 ", EXEC %d %" PRId64 ", BLOCKED %d %" PRId64 ", SUSPBLOCKED %d %" PRId64 ", SUSPREADY %d %" PRId64 ", EXIT %d %" PRId64 "",
-             proceso->pcb->PID,
-             proceso->metricas[NEW], proceso->tiempos[NEW],
-             proceso->metricas[READY], proceso->tiempos[READY],
-             proceso->metricas[EXEC], proceso->tiempos[EXEC],
-             proceso->metricas[BLOCKED], proceso->tiempos[BLOCKED],
-             proceso->metricas[SUSP_BLOCKED], proceso->tiempos[SUSP_BLOCKED],
-             proceso->metricas[SUSP_READY], proceso->tiempos[SUSP_READY],
-             proceso->metricas[EXIT], proceso->tiempos[EXIT]);
+        log_info(logger, "## %d - Métricas de estado: NEW %d %" PRId64 ", READY %d %" PRId64 ", EXEC %d %" PRId64 ", BLOCKED %d %" PRId64 ", SUSPBLOCKED %d %" PRId64 ", SUSPREADY %d %" PRId64 ", EXIT %d %" PRId64 "",
+                proceso->pcb->PID,
+                proceso->metricas[NEW], proceso->tiempos[NEW],
+                proceso->metricas[READY], proceso->tiempos[READY],
+                proceso->metricas[EXEC], proceso->tiempos[EXEC],
+                proceso->metricas[BLOCKED], proceso->tiempos[BLOCKED],
+                proceso->metricas[SUSP_BLOCKED], proceso->tiempos[SUSP_BLOCKED],
+                proceso->metricas[SUSP_READY], proceso->tiempos[SUSP_READY],
+                proceso->metricas[EXIT], proceso->tiempos[EXIT]);
+        
+        destruirProceso(proceso); // Destruyo el proceso
+    }
+}
+
+bool informarFinalizacionProceso(int pid) {
+    int conexion = crearConexionMemoria();
+    if (conexion == -1) {
+        log_error(logger, "No se pudo conectar a la memoria");
+        return false;
+    }
+
+    // Le envio el pid a memoria
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = FINPROCESO;
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
+
+    // Espero la respuesta de memoria
+    int cod_rta = recibir_operacion(conexion);
+    if (cod_rta != FINPROCESO) {
+        log_error(logger, "No se pudo finalizar el proceso");
+        return false;
+    }
     
-    destruirProceso(proceso); // Destruyo el proceso
+    close(conexion);
+    return true;
 }
