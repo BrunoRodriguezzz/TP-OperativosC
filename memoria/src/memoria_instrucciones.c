@@ -133,7 +133,47 @@ void crear_diccionario_tabla_de_paginas_porPID(){
 
 //ACA ENVIAMOS LA INSTRUCCION A CPU, MEDIANTE PAQUETES :3   
 
-void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
+// void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
+//     int program_counter;
+//     int desplazamiento;
+//     int size;
+
+//     void* buffer = recibir_buffer(&size, socket_cpu);
+
+//     //recibo el program_counter
+//     memcpy(&program_counter, buffer + desplazamiento, sizeof(int));
+//     desplazamiento += sizeof(int);
+
+//     //lista de instrucciones del proceso
+//     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
+
+//     if (lista_de_instrucciones == NULL) {
+//         log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
+//         t_paquete* paquete = crear_paquete(INSTRUCCION);
+//         int error = -1;
+//         agregar_a_paquete(paquete, &error, sizeof(int));
+//         enviar_paquete(paquete, socket_cpu);
+//         eliminar_paquete(paquete);
+//         return;
+//     }
+
+//     t_list* parametros = list_get(lista_de_instrucciones, program_counter);
+//     t_paquete* paquete = crear_paquete(INSTRUCCION);
+
+//     // Agregamos cada parámetro de la instrucción al paquete
+//     for (int i = 0; i < list_size(parametros); i++) {
+//         char* parametro = list_get(parametros, i);
+//         agregar_a_paquete_string(paquete, parametro, strlen(parametro) + 1);
+//     }
+
+//     enviar_paquete(paquete, socket_cpu);
+//     eliminar_paquete(paquete);
+
+//     free(buffer);
+//     log_info(logger, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
+// }
+
+void enviar_instruccion_a_cpu(int socket_cpu, int pid) { 
     int program_counter;
     int desplazamiento;
     int size;
@@ -144,10 +184,11 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
     memcpy(&program_counter, buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
+
     //lista de instrucciones del proceso
     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
 
-    if (lista_de_instrucciones == NULL) {
+    if (lista_de_instrucciones == NULL) { 
         log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
         t_paquete* paquete = crear_paquete(INSTRUCCION);
         int error = -1;
@@ -163,7 +204,11 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
     // Agregamos cada parámetro de la instrucción al paquete
     for (int i = 0; i < list_size(parametros); i++) {
         char* parametro = list_get(parametros, i);
-        agregar_a_paquete_string(paquete, parametro, strlen(parametro) + 1);
+
+        int tam_instruccion = sizeof(parametro) // A chequear si funciona el sizeOF creo que si 
+        
+        agregar_a_paquete(paquete, tam_instruccion , sizeof(int)); // Agregar tamanio cada instrucción al paquete
+        agregar_a_paquete(paquete, parametro, tam_instruccion); // Agregar instrucion cada instrucción al paquete
     }
 
     enviar_paquete(paquete, socket_cpu);
@@ -172,6 +217,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
     free(buffer);
     log_info(logger, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
+
 
 void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
     char *pid_en_string = string_itoa(pid);
