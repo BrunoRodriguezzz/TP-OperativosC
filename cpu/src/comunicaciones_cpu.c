@@ -23,6 +23,6 @@ t_list* recibir_instruccion(int conexion_memoria){
         return NULL;
     }
 
-    log_info(logger, "Instrucción recibida desde Memoria (cant. parámetros: %d)", list_size(lista_instrucciones)); 
+    log_info(logger, "Instrucción recibida desde Memoria (cant. parámetros: %d)", list_size(parametros_instruccion)); 
     return parametros_instruccion; //lista de instrucciones 
 }
