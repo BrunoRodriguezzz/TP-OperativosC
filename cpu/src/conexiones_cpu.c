@@ -21,7 +21,7 @@ void* conectar_con_kernel_dispatch(char* id_cpu) {
         exit(1);
     }
 
-    pcb* PCB = solicitarPCB(conexion_kernel);
+    pcb* PCB = recibirPCB(conexion_kernel);
     
     if (PCB == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
@@ -69,6 +69,7 @@ void conectar_con_memoria(pcb* pcb_resultado) {
 
     sem_wait(sem_esperar_pcb);
     
-    pedir_instruccion_memoria(conexion_memoria, pcb_resultado); // la hice pero no se como estara... :))))
+    fetch(conexion_memoria, pcb_resultado); //llama a la funcion fetch que hace el fetch y el decode-execute
+
 }
 

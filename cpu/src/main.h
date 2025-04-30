@@ -4,3 +4,5 @@
 #include <utils/logger.h>
 #include <utils/config.h>
 #include <threads.h>
+
+void inicializar_semaforo();
