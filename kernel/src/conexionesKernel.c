@@ -65,7 +65,7 @@ void iniciarConexionesKernel() {
     pthread_detach(hiloIO);
 }
 
-void recibirConexionesDispatch() {
+void recibirConexionesDispatch() { // TODO: Corregir para que use el nuevo struct t_conexionCPU
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Dispatch");

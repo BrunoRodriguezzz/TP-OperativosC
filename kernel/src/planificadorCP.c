@@ -55,14 +55,21 @@ void planificarSinDesalojo() {
       t_proceso* proceso = list_remove(colaReady, 0); // Saco el primer proceso de la lista
       pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
 
-      actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
-
       pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
       t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
       list_add(colaExec, proceso); // Agrego el proceso a la cola de EXEC
       pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
 
+      actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
+
       // Envio el proceso a la CPU
       enviarProcesoACPU(proceso); // TODO: Implementar
   }
+}
+
+void enviarProcesoACPU(t_proceso* proceso) {
+  // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo.
+  int conexion = encontrarCPULibre(); // TODO: Implementar
+  // TODO quizas haya q usar otra funcion.
+  enviarPCB(proceso->pcb, conexion); // Envio el PCB a la CPU
 }

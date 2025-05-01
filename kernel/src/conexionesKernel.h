@@ -8,7 +8,10 @@
 #include <utils/config.h>
 #include <configKernel.h>
 
-#define IDENTIFICADOR_MAX_LENGTH 10 // Por ahora, no se si lo voy a usar
+typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
+    int conexion;
+    bool libre;
+} t_conexionCPU;
 
 // Conexiones Cliente, son los que se conectan al kernel
 extern t_dictionary* conexionesCPUDispatch;
