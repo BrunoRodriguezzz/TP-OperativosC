@@ -48,14 +48,30 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) {
     }
 }
 
-void terminal() {
-    char* leido = readline("Para iniciar la planificacion de largo plazo, presione ENTER: ");
-    while(leido != NULL) {
-        free(leido);
-        leido = readline("Para iniciar la planificacion de largo plazo, presione unicamente ENTER: ");
-    }
-    iniciarPlanificacionLargoPlazo();
+// void terminal() {
+//     char* leido = readline("Para iniciar la planificacion de largo plazo, presione ENTER: ");
+//     while(leido != NULL) {
+//         free(leido);
+//         leido = readline("Para iniciar la planificacion de largo plazo, presione unicamente ENTER: ");
+//     }
+//     iniciarPlanificacionLargoPlazo();
+//     free(leido);
+// }
+
+// Cambio la función de terminal porque hasta donde entiendo readline no retorna null sino una cadena vacía al mandarle un enter
+
+void terminal () {
+    char* leido;
+    do{
+        leido = readline("Para iniciar la planificacion de largo plazo, presione ENTER: ");
+        if (!leido){
+            exit(1); // Si leido == NULL es o un error o un EOF
+        }
+
+    } while (strlen(leido) != 0);
     free(leido);
+
+    iniciarPlanificacionLargoPlazo();
 }
 
 // Por ahora no se si va a ser necesario hacerlo de esta forma.
