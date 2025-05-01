@@ -43,18 +43,26 @@ void planificarConDesalojo() { // TODO: Implementar
 }
 
 void planificarSinDesalojo() {
-    while(1) {
-        sem_wait(&nuevo_proceso_ready); // Espero a que haya un nuevo proceso en READY.
-        sem_wait(&CPU_disponible); // Espero a que haya una CPU disponible.
+  while(1) {
+      sem_wait(&nuevo_proceso_ready); // Espero a que haya un nuevo proceso en READY.
+      sem_wait(&CPU_disponible); // Espero a que haya una CPU disponible.
 
-        // Si estoy acá es que hay un nuevo proceso en READY y una CPU disponible.
+      // Si estoy acá es que hay un nuevo proceso en READY y una CPU disponible.
 
-        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
-        t_proceso* proceso = list_remove(colaReady, 0); // Saco el primer proceso de la lista
-        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+      // Saco el primer proceso de la cola de READY
+      pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+      t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+      t_proceso* proceso = list_remove(colaReady, 0); // Saco el primer proceso de la lista
+      pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
 
-        // Envio el proceso a la CPU
-        enviarProcesoACPU(proceso);
-    }
+      actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
+
+      pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
+      t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+      list_add(colaExec, proceso); // Agrego el proceso a la cola de EXEC
+      pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+
+      // Envio el proceso a la CPU
+      enviarProcesoACPU(proceso); // TODO: Implementar
+  }
 }

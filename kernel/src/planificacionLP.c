@@ -58,7 +58,6 @@ void terminal() {
     free(leido);
 }
 
-
 // Por ahora no se si va a ser necesario hacerlo de esta forma.
 // int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc){
 //     t_paquete* paquete = crear_paquete(INICIAR_PROCESO);

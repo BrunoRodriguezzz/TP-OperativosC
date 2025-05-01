@@ -12,6 +12,7 @@ sem_t CPU_disponible; // Semáforo que se usa para indicar que hay una CPU dispo
 pthread_mutex_t cola_new; // Mutex para proteger el acceso a la cola de procesos en NEW
 pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
 pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
+pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
 
 // --------- Funciones ---------
 
@@ -27,10 +28,18 @@ void inicializarSemaforos() { // TODO ir completando
     pthread_mutex_init(&cola_new, NULL);
     pthread_mutex_init(&cola_ready, NULL);
     pthread_mutex_init(&cola_SUSP_READY, NULL);
+    pthread_mutex_init(&cola_exec, NULL);
 }
 
 void destruirSemaforos() { // TODO ir completando
     sem_destroy(&habilitar_largo_plazo);
+    sem_destroy(&habilitar_corto_plazo_desalojo);
+    sem_destroy(&nuevo_proceso_ready);
+    sem_destroy(&CPU_disponible);
+
+    // ----- Destruyo los mutex -----
     pthread_mutex_destroy(&cola_new);
     pthread_mutex_destroy(&cola_SUSP_READY);
+    pthread_mutex_destroy(&cola_ready);
+    pthread_mutex_destroy(&cola_exec);
 }

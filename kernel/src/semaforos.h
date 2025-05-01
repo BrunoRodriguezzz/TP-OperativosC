@@ -13,5 +13,6 @@ extern sem_t CPU_disponible; // Semáforo que se usa para indicar que hay una CP
 extern pthread_mutex_t cola_new; // Mutex para proteger el acceso a la cola de procesos en NEW
 extern pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
 extern pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
+extern pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
 
 #endif /* _SEMAFOROS_H_ */

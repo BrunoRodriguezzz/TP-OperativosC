@@ -180,3 +180,23 @@ bool informarFinalizacionProceso(int pid) {
     close(conexion);
     return true;
 }
+
+void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo, t_proceso* proceso) {
+    aumentarContadorEnEstado(estadoNuevo, proceso); 
+
+    // Actualizo los tiempos
+    proceso->tiempos[estadoActual] += temporal_gettime(proceso->temporizador); // Sumo el tiempo que estuvo en el estado actual
+    temporal_destroy(proceso->temporizador); // Destruyo el temporizador
+    proceso->temporizador = temporal_create(); // Creo un nuevo temporizador
+
+    logearCambioEstado(proceso, estadoActual, estadoNuevo);
+
+    // Cambio de Estado: “## (<PID>) Pasa del estado <ESTADO_ANTERIOR> al estado <ESTADO_ACTUAL>”
+}
+
+void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {
+    char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+
+    log_info(logger, "## Process %d transitioned from state %s to state %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+}
+

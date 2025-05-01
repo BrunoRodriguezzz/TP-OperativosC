@@ -53,6 +53,8 @@ void agregarNew(t_proceso* proceso);
 void pasarProcesoAReady(t_proceso* proceso);
 void finalizarProceso(void* arg);
 bool informarFinalizacionProceso(int pid);
+void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo, t_proceso* proceso);
+void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo);
 bool ordenEstimacion(void* a, void* b);
 void agregarReadySegunAlgoritmo(t_proceso* proceso);
 
