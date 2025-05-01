@@ -65,16 +65,19 @@ void iniciarConexionesKernel() {
     pthread_detach(hiloIO);
 }
 
-void recibirConexionesDispatch() { // TODO: Corregir para que use el nuevo struct t_conexionCPU
+void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay q controlar si hay que actualizar otras partes del código.d
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Dispatch");
         char* identificador; // Lo recibo de alguna manera con el handshake
         server_handshake(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica TODO
-        int* value_ptr = malloc(sizeof(int));
-        *value_ptr = cliente_fd; // Store the integer value in the allocated memory
-        dictionary_put(conexionesCPUDispatch, identificador, value_ptr); // Agrego al diccionario
-        // No hago un hilo para el dispatch porque la secuencia es: Enviar Mensaje -> Recibir Respuesta. Esa respuesta se recibira en un hilo.
+
+        // Crear t_conexionCPU y guardarlo en el diccionario
+        t_conexionCPU* conexionCPU = malloc(sizeof(t_conexionCPU));
+        conexionCPU->conexion = cliente_fd;
+        conexionCPU->libre = true; // Inicialmente está libre
+        dictionary_put(conexionesCPUDispatch, identificador, conexionCPU); // Agrego al diccionario
+        // TODO: Hacer un hilo para atender a la CPU Dispatch
     }
 }
 

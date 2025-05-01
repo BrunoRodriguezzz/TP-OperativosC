@@ -69,7 +69,29 @@ void planificarSinDesalojo() {
 
 void enviarProcesoACPU(t_proceso* proceso) {
   // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo.
-  int conexion = encontrarCPULibre(); // TODO: Implementar
-  // TODO quizas haya q usar otra funcion.
-  enviarPCB(proceso->pcb, conexion); // Envio el PCB a la CPU
+  int conexion = encontrarCPULibre(); 
+  if(conexion == -1) {
+    log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pid);
+  }
+  else {
+    // TODO quizas haya q usar otra funcion.
+    enviarPCB(proceso->pcb, conexion); // Envio el PCB a la CPU
+  }
+}
+
+int encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
+  t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
+  t_list* listaCPUsLibres = list_filter(listaCPUs, estaLibre); // Filtra las conexiones dispatch que están libres.
+  list_destroy(listaCPUs); // Destruyo la lista de conexiones dispatch.
+  if(list_size(listaCPUsLibres) == 0) {
+    return -1; // No hay CPU libres
+  }
+  t_conexionCPU* conexionCPU = list_get(listaCPUsLibres, 0); // Obtengo la primera CPU libre.
+  list_destroy(listaCPUsLibres); // Destruyo la lista de CPU libres.
+  return conexionCPU->conexion; // Devuelvo la conexión de la primera CPU libre.
+}
+
+bool estaLibre(void* conexionCPU) {
+  t_conexionCPU* conexion = (t_conexionCPU*) conexionCPU; // Cast a la estructura de conexión CPU
+  return conexion->libre; // Devuelvo si la conexión está libre
 }
