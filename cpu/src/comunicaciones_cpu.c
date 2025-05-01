@@ -1,10 +1,10 @@
-include "comunicaciones.h"
+#include "comunicaciones.h"
 
 //esto es para el FETCH
 // Se encarga de pedir la instrucción a memoria
-void pedir_instruccion_memoria(int conexion_memoria, pcb* pcb_resultado){
-    int pid = pcb_resultado->PID;
-    int pc = pcb_resultado->PC;
+void pedir_instruccion_memoria(int conexion_memoria){
+    int pid = PCB->PID;
+    int pc  = PCB->PC;
 
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = PEDIDO_INSTRUCCION;
@@ -24,5 +24,5 @@ t_list* recibir_instruccion(int conexion_memoria){
     }
 
     log_info(logger, "Instrucción recibida desde Memoria (cant. parámetros: %d)", list_size(parametros_instruccion)); 
-    return parametros_instruccion; //lista de instrucciones 
+    return parametros_instruccion; //lista de "parametros" 
 }

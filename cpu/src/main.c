@@ -1,6 +1,4 @@
 #include <cpu/src/main.h>
-#
-sem_t sem_esperar_pcb;
 
 void inicializar_semaforo() {
     sem_init(&sem_esperar_pcb, 0, 0);
@@ -22,7 +20,7 @@ int main(char* args) {
     //pthread_join(hilo_interrupt), (void**)&pcb_resultado);
 
     pthread_t hilo_mem;
-    pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, (void*) pcb_resultado);
+    pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
     //pthread_detach(hilo_mem);
 
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);

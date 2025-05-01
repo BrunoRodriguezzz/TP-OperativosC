@@ -7,4 +7,11 @@
 #include <utils/pcb.h>
 #include "comunicaciones_cpu.h"
 
-void fetch(int conexion_memoria, pcb* pcb);
+typedef struct {
+    char* opcode;
+    char* parametros[];
+} t_tipo_instruccion;
+
+void ciclo_instruccion(int conexion_memoria);
+t_list* fetch(int conexion_memoria);
+void ejecutar_instruccion(t_list* instruccion);

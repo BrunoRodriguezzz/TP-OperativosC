@@ -5,4 +5,7 @@
 #include <utils/config.h>
 #include <threads.h>
 
+sem_t sem_esperar_pcb;
+pcb* PCB;
+
 void inicializar_semaforo();

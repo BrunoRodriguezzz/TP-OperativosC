@@ -21,7 +21,7 @@ void* conectar_con_kernel_dispatch(char* id_cpu) {
         exit(1);
     }
 
-    pcb* PCB = recibirPCB(conexion_kernel);
+    PCB = recibirPCB(conexion_kernel);  // el PCB es global
     
     if (PCB == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
@@ -55,7 +55,7 @@ void conectar_con_kernel_interrupt(char* id_cpu) {
 
 }
 
-void conectar_con_memoria(pcb* pcb_resultado) {
+void conectar_con_memoria() {
     int conexion_memoria;
     char* ip_memoria = config_get_string_value(config_cpu, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
@@ -69,7 +69,7 @@ void conectar_con_memoria(pcb* pcb_resultado) {
 
     sem_wait(sem_esperar_pcb);
     
-    fetch(conexion_memoria, pcb_resultado); //llama a la funcion fetch que hace el fetch y el decode-execute
+    ciclo_instruccion(conexion_memoria);
 
 }
 
