@@ -40,10 +40,12 @@ void planificadorCortoPlazo() {
 
 void planificarConDesalojo() { // TODO: Implementar
     while (1) {
-        sem_wait(&nuevo_proceso_ready);
-        sem_wait(&habilitar_corto_plazo_desalojo); // Si entiendo bien el post de este semaforo se maneja en la parte de interrupciones
+        sem_wait(&nuevo_proceso_ready); // Creo que deberia ser un solo semaforo. (con la implentacion de ahora espera a q haya un nuevo proceso en ready y "algo q lo habilite" -> estamos haciendo lo mismo que sin desalojo)
+        sem_wait(&habilitar_corto_plazo_desalojo); // Si entiendo bien el post de este semaforo se maneja en la parte de interrupciones ||| La parte de interrupciones es un canal que tiene el kernel para avisar ala CPU que finalice el proceso.
+        // Puede ser util para saber que "saco" el proceso que estaba ejecutando, pero esto deberiamos hacerlo cuando estemos desalojando, no antes de empezar el algoritmo.
 
-        // SI llego acá es porque hay un proceso en ready y hay una cpu disponible (o porque termino un proceso o porque la preempteamos)
+        // Si llego hasta aca es porque tengo que replanificar -> llego un proceso a READY o se libero una CPU.
+        // Lo importante es que como estamos con desalojo, no me tiene que importar si hay una CPU libre.
 
         // 1) Saco el proceso de menor estimación de READY
         pthread_mutex_lock(&cola_ready);
@@ -52,48 +54,59 @@ void planificarConDesalojo() { // TODO: Implementar
         pthread_mutex_unlock(&cola_ready);
 
         // 2) Compruebo si hay alguien ejecutándose y debo interrumpir 
+        // Quizas te sirva mas una funcion que hice que es encontrarCPULibre, que devuelve el socket de la CPU libre o -1 si no hay. Porq el tamaño no te va a aportar tanta info.
+        // De esta forma si te devuelve -1 revisas si tenes que desalojar.
         pthread_mutex_lock(&cola_exec);
-          t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
-          if (!list_is_empty(colaExec)) { // Si la cola no está vacía, hago la logica de comparación a ver si el proceso tiene estimación menor que el actual
-              t_proceso* procesoExec = list_get(colaExec, 0);
+        t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+        if (!list_is_empty(colaExec)) { // Si la cola no está vacía, hago la logica de comparación a ver si el proceso tiene estimación menor que el actual
+            t_proceso* procesoExec = list_get(colaExec, 0);  // Aca comparamos con el primero, nose si es correcto. Tenemos que asegurarnos de comparar con el que tenga la mayor estimacion.
+            // El problema es que esa estimacion cambia durante el tiempo de ejecución asiq creo que vamos a tener que hacer calculo a todos los que esten ejecutandose y de ahi sacar el mayor.
+            // Podria estar bueno envolver esta lógica en una funcion.
 
-              // Si el proceso tiene estimacion menor, lo preempto
-              if (proceso-> estimacion < procesoExec-> estimacion) { // SI entra al IF es porque le queda menos tiempo al que estaba corriendo, entonces lo saca
-                  list_remove(colaExec, 0);
+            // Quizas no me explico bien con el tema de ejecucion, pero la idea es que comparas con lo que le queda por ejecutar al proceso no lo que estimaste al principio.
+            // Si un proceso tiene una estimacion de 3 y ejecuto 2, le queda 1 -> no lo desalojas por uno cuya estimacion sea 2 aunque sea menor que la estimacion que tiene el otro.
+            // Por eso tenes que comparar en el momento con todos los que esten ejecutandose.
 
-                  // Me fijo cuanto tiempo estuvo corriendo el procesoExec en CPU para restarselo.
-                  int  tiempoEjecutado = temporal_gettime(actual->temporizador);
-                  actual->estimacion -= tiempoEjecutado;
-                  temporal_destroy(actual->temporizador);
-                  actual->temporizador = temporal_create();
+            // Si el proceso tiene estimacion menor, lo preempto
+            if (proceso-> estimacion < procesoExec-> estimacion) { // Esto esta mal porq la estimacion cambia durante el tiempo de ejecucion.
+                
+                list_remove(colaExec, 0);
 
-                  // Le vuel EXEC → READY
-                  actualizarMetricas(ESTADO_EXEC, ESTADO_READY, procesoExec);
+                // Me fijo cuanto tiempo estuvo corriendo el procesoExec en CPU para restarselo.
+                int  tiempoEjecutado = temporal_gettime(actual->temporizador);
+                actual->estimacion -= tiempoEjecutado;
+                temporal_destroy(actual->temporizador);
+                actual->temporizador = temporal_create();
+                // Básicamente lo que hiciste aca arriba, pero cuando comparas tenes q tener cuidado de no cambiar el valor de la estimacion original. No tiene efecto.
 
-                  // Reencolo al procesoExec en READY (manteniendo orden SJF)
-                  pthread_mutex_lock(&cola_ready);
-                    list_add_sorted(colaReady,
-                                    procesoExec,
-                                    (void*)compararPorEstimacion); // TODO, debería agregar el proceso que se interrumpe a la cola ready comparando con estimadores)
-                  pthread_mutex_unlock(&cola_ready);
+                // Le vuel EXEC → READY
+                actualizarMetricas(ESTADO_EXEC, ESTADO_READY, procesoExec);
 
-                  sem_post(&nuevo_proceso_ready);
-              }
-          }
+                // Reencolo al procesoExec en READY (manteniendo orden SJF)
+                pthread_mutex_lock(&cola_ready);
+                  list_add_sorted(colaReady,
+                                  procesoExec,
+                                  ordenEstimacion); // TODO, debería agregar el proceso que se interrumpe a la cola ready comparando con estimadores)
+                                  // ahi agregue la funcion, creo q te refirias a esto
+                pthread_mutex_unlock(&cola_ready);
 
-        // 3) Pongo el proceso a ejecutar
-          list_add(colaExec, proceso);
-        pthread_mutex_unlock(&cola_exec);
+                sem_post(&nuevo_proceso_ready);
+            }
+        }
 
-        // 4) Métricas: READY → EXEC
-        actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
+      // 3) Pongo el proceso a ejecutar
+        list_add(colaExec, proceso);
+      pthread_mutex_unlock(&cola_exec);
 
-        // 5) Reinicio su temporizador para medir cuánto corre en EXEC
-        temporal_destroy(proceso->temporizador);
-        siguiente->temporizador = temporal_create();
+      // 4) Métricas: READY → EXEC
+      actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
 
-        // 6) Mando el proceso a CPU
-        enviarProcesoACPU(proceso);
+      // 5) Reinicio su temporizador para medir cuánto corre en EXEC
+      temporal_destroy(proceso->temporizador);
+      siguiente->temporizador = temporal_create();
+
+      // 6) Mando el proceso a CPU
+      enviarProcesoACPU(proceso);
     }
 }
 
