@@ -1,6 +1,11 @@
-#ifndef UTILSM_H_
-#define UTILSM_H_
+#ifndef MAINMEM_H_
+#define MAINMEM_H_
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <pthread.h>
 #include <commons/log.h>
 #include <commons/config.h>
 #include <semaphore.h>
@@ -11,8 +16,6 @@
 #include <utils/config.h>
 #include <utils/paquetes.h>
 
-void* procesar_conexion(void* server_fd);
-int server_escuchar(int server_socket);
-void inicializar_semaforo();
+#include "memoria_peticiones.h"
 
 #endif

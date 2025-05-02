@@ -1,10 +1,13 @@
-#include <commons/log.h>
-#include <commons/config.h>
-#include <semaphore.h>
-#include <utils/conexiones.h>
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/logger.h>
-#include <utils/config.h>
-#include <utils/paquetes.h>
-#include <include/main.h>
+#ifndef MEMPET_H_
+#define MEMPET_H_
+
+#include "main.h"
+
+int server_escuchar(int server_socket);
+void* procesar_conexion(void* arg);
+void procesar_solicitud_memoria(int cliente_fd);
+void inicializar_semaforo(int param_inicializador);
+
+extern sem_t sem_lectura_archivo;
+
+#endif
