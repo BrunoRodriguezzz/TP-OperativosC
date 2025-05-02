@@ -1,4 +1,4 @@
-#include <cpu/src/main.h>
+#include "main.h"
 
 void inicializar_semaforo() {
     sem_init(&sem_esperar_pcb, 0, 0);

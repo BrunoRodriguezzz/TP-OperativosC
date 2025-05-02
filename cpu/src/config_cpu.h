@@ -2,6 +2,7 @@
 #define CPU_CONFIG_H
 
 #include <commons/config.h>
+#include "main.h"
 
 extern t_config* config_cpu;
 extern char* ip_memoria;

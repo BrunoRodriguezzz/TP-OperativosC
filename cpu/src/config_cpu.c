@@ -1,4 +1,4 @@
-#include "cpu_config.h"
+#include "config_cpu.h"
 
 t_config* config_cpu;
 char* ip_memoria;

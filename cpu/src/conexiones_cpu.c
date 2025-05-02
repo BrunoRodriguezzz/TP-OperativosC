@@ -21,7 +21,7 @@ void* conectar_con_kernel_dispatch(char* id_cpu) {
         exit(1);
     }
 
-    PCB = recibirPCB(conexion_kernel);  // el PCB es global
+    pcb* PCB = recibirPCB(conexion_kernel);  // el PCB es global
     
     if (PCB == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
