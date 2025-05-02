@@ -110,6 +110,34 @@ void planificarConDesalojo() { // TODO: Implementar
     }
 }
 
+int buscarIndiceConMayorEstimacion(t_list* colaExec) {
+    int indiceProc = -1;
+    int64_t estMax = -1;
+    int size = list_size(colaExec);
+    for (int i = 0; i < size; i++) {
+        t_proceso* proc = list_get(colaExec, i);
+        if (proc->estimacion > estMax) {
+            estMax = proc->estimacion;
+            indiceProc = i;
+        }
+    }
+    return indiceProc;
+}
+
+
+void planificadorCortoPlazo() {
+  while (1) {
+    if(configKernel->algoritmo_corto_plazo == "SRT") {
+      planificarConDesalojo(); // TODO: Implementar
+    }
+    else {
+      planificarSinDesalojo(); // TODO: Implementar
+    }
+  }
+}
+
+
+
 
 
 void planificarSinDesalojo() {

@@ -14,6 +14,7 @@ pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de proces
 pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
 pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
 
+
 // --------- Funciones ---------
 
 void inicializarSemaforos() { // TODO ir completando
@@ -23,7 +24,7 @@ void inicializarSemaforos() { // TODO ir completando
     sem_init(&nuevo_proceso_ready, 0, 0); // Semáforo que se usa para indicar que hay un nuevo proceso en READY, SE USA CUANDO NO HAY DESALOJO
     sem_init(&CPU_disponible, 0, 0); // Semáforo que se usa para indicar que hay una CPU disponible, SE USA CUANDO NO HAY DESALOJO 
 
-    // ----- Inicializo los mutex ----- TODO: No se si se inicializan así
+    // ----- Inicializo los mutex ----- 
 
     pthread_mutex_init(&cola_new, NULL);
     pthread_mutex_init(&cola_ready, NULL);
