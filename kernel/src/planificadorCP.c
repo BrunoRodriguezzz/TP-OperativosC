@@ -151,13 +151,11 @@ void enviarProcesoACPU(t_proceso* proceso) {
 
 int encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
-  t_list* listaCPUsLibres = list_filter(listaCPUs, estaLibre); // Filtra las conexiones dispatch que están libres.
-  list_destroy(listaCPUs); // Destruyo la lista de conexiones dispatch.
-  if(list_size(listaCPUsLibres) == 0) {
+  t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
+  list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
+  if(conexionCPU == NULL) {
     return -1; // No hay CPU libres
   }
-  t_conexionCPU* conexionCPU = list_get(listaCPUsLibres, 0); // Obtengo la primera CPU libre.
-  list_destroy(listaCPUsLibres); // Destruyo la lista de CPU libres.
   return conexionCPU->conexion; // Devuelvo la conexión de la primera CPU libre.
 }
 
