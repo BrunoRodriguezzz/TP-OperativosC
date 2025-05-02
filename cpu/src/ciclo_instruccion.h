@@ -28,3 +28,6 @@ void ciclo_instruccion(int conexion_memoria);
 t_list* fetch(int conexion_memoria);
 void ejecutar_instruccion(t_list* instruccion);
 t_tipo_instruccion parsearListaDeInstruccion(t_list* instruccion);
+void ejecutar_noop();
+void ejecutar_goto(t_list* instruccion);
+void ejecutar_io(t_list* instruccion);

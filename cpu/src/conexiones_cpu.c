@@ -1,5 +1,7 @@
 #include "conexiones_cpu.h"
 
+
+
 void* conectar_con_kernel_dispatch(char* id_cpu) {
     int conexion_kernel;
     char* ip_kernel = config_get_string_value(config_cpu, "IP_KERNEL");
