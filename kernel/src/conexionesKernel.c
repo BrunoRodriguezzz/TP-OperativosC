@@ -7,6 +7,7 @@ int server_fd_io;
 t_dictionary* conexionesCPUDispatch;
 t_dictionary* conexionesCPUInterrupt;
 t_dictionary* conexionesIO;
+t_dictionary* colasDeIO;
 
 int server_handshake(int socket_cliente, char** identificador) {
     int op_code = recibir_operacion(socket_cliente); 
@@ -50,6 +51,7 @@ void iniciarConexionesKernel() {
     conexionesCPUDispatch = dictionary_create();
     conexionesCPUInterrupt = dictionary_create();
     conexionesIO = dictionary_create();
+    colasDeIO = dictionary_create();
 
     log_info(logger, "Servidor listo para recibir conexiones de CPU y IO");
 
@@ -92,16 +94,23 @@ void recibirConexionesInterrupt() {
     }
 }
 
-void recibirConexionesIO() {
+void recibirConexionesIO() { 
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
         log_info(logger, "Se conecto un IO");
-        // char* identificador; // Lo recibo de alguna manera con el handshake
-        // //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
-        // dictionary_put(conexionesIO, identificador, cliente_fd); // Agrego al diccionario
-        // pthread_t hiloIO;  // No se si va asi.
-        // pthread_create(&hiloIO, NULL, (void*) atenderIO, cliente_fd); // Le paso el socket al hilo
-        // pthread_detach(hiloIO); // Así no te importa guardar la referencia
+        char* identificador; // Lo recibo de alguna manera con el handshake
+        //server_handshake(cliente_fd, CPU_DISPATCH); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
+        if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
+            t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
+            list_add(listaDeConexionesDeEsaIO, cliente_fd); // Agrego el nuevo socket a la lista de conexiones de esa IO
+        }
+        else {
+            t_list* listaDeConexionesDeEsaIO = list_create();
+            list_add(listaDeConexionesDeEsaIO, cliente_fd); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            dictionary_put(conexionesIO, identificador, listaDeConexionesDeEsaIO); // Agrego al diccionario esa IO que no tenia.
+            t_queue* cola= queue_create(); // Creo una cola de procesos para esa IO
+            dictionary_put(colasDeIO, identificador, cola); // Agrego la cola al diccionario
+        }
     }
 }
 
@@ -204,4 +213,5 @@ void cerrarConexionesKernel() {
     dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, (void*) close);
     dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
     dictionary_destroy_and_destroy_elements(conexionesIO, (void*) close); // Quizas no haga falta, revisar cuando se trabaje con IO
+    dictionary_destroy_and_destroy_elements(colasDeIO, (void*) queue_destroy_and_destroy_elements); // TODO Revisar
 }

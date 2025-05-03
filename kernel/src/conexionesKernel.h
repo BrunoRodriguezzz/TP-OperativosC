@@ -7,6 +7,7 @@
 #include <commons/collections/dictionary.h>
 #include <utils/config.h>
 #include <configKernel.h>
+#include <commons/collections/queue.h>
 
 typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
     int conexion;
