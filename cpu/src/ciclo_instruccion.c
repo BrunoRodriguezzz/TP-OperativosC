@@ -25,11 +25,10 @@ t_list* fetch(int conexion_memoria){
 }
 
 void ejecutar_instruccion(t_list* instruccion){ 
-    t_tipo_instruccion tipo_instruccion;   // HACER un struct que contenga el tipo de instruccion y los parametros
 
-    tipo_instruccion = parsearListaDeInstruccion(instruccion);
+    tipo_opcode = list_get(instruccion, 0);
 
-    switch(tipo_instruccion) {
+    switch(tipo_opcode) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB->PID);
             ejecutar_noop();
@@ -79,43 +78,7 @@ void ejecutar_instruccion(t_list* instruccion){
             break;
     }
 
-    list_destroy(tipo_instruccion.parametros); // Liberar memoria de los parámetros
-}
-
-t_tipo_instruccion* parsearListaDeInstruccion(t_list* instruccion){
-    t_tipo_instruccion* resultado;
-
-    char* tipo = list_get(instruccion, 0); // Obtenemos el primer elemento de la lista
-        // [WRITE, AX, 10] -> tipo = WRITE
-    
-    if (strcmpi(tipo, "NOOP"))
-        resultado->opcode = NOOP;
-    else if (strcmpi(tipo, "WRITE"))
-        resultado->opcode = WRITE;
-    else if (strcmpi(tipo, "READ"))
-        resultado->opcode = READ;
-    else if (strcmpi(tipo, "GOTO"))
-        resultado->opcode = GOTO;
-    else if (strcmpi(tipo, "IO"))
-        resultado->opcode = IO;
-    else if (strcmpi(tipo, "INIT_PROC"))
-        resultado->opcode = INIT_PROC;
-    else if (strcmpi(tipo, "DUMP_MEMORY"))
-        resultado->opcode = DUMP_MEMORY;
-    else if (strcmpi(tipo, "EXIT"))
-        resultado->opcode = EXIT;
-    else {
-        log_error(logger, "Instrucción desconocida: %s", tipo);
-        resultado->opcode = -1;
-    }
-
-    // Obtener los parámetros (todo menos el primero)
-    for (int i = 0; i < list_size(instruccion)-1; i++) {
-        resultado->parametros[i] = list_get(instruccion, i+1);
-    }
-
-    return resultado;
-
+    list_destroy(instruccion); // Liberar memoria de los parámetros
 }
 
 // INSTRUCCIONES :D
