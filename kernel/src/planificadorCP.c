@@ -125,21 +125,6 @@ int buscarIndiceConMayorEstimacion(t_list* colaExec) {
 }
 
 
-void planificadorCortoPlazo() {
-  while (1) {
-    if(configKernel->algoritmo_corto_plazo == "SRT") {
-      planificarConDesalojo(); // TODO: Implementar
-    }
-    else {
-      planificarSinDesalojo(); // TODO: Implementar
-    }
-  }
-}
-
-
-
-
-
 void planificarSinDesalojo() {
   while(1) {
     sem_wait(&nuevo_proceso_ready); // Espero a que haya un nuevo proceso en READY.
