@@ -176,26 +176,26 @@ void planificarSinDesalojo() {
 
 void enviarProcesoACPU(t_proceso* proceso) {
   // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo. Esto es para Sin Desalojo.
-  int conexion = encontrarCPULibre(); 
-  if(conexion == -1) {
+  t_conexionCPU* conexionCPU = encontrarCPULibre(); 
+  if(conexionCPU == NULL) {
     log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pid);
   }
   else {
     // TODO quizas haya q usar otra funcion.
-    enviarPCB(conexion, proceso->pcb); // Envio el PCB a la CPU
+    enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
     pthread_t hiloCPU;
-    pthread_create(&hiloCPU, NULL, atenderCPU, (void*)(intptr_t) conexion); // Creo un hilo para atender la CPU a la que le envio el PCB.
+    pthread_create(&hiloCPU, NULL, atenderCPU, (void*) conexionCPU); // Creo un hilo para atender la CPU a la que le envio el PCB.
     pthread_detach(hiloCPU); 
   }
 }
 
 void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
-  int cliente_fd = (int)(intptr_t) arg; // Cast to intptr_t for portability, then to int
+  t_conexionCPU* conexionCPU =  (t_conexionCPU*) arg; 
   while (1) {
-      int codigoOperacion = recibir_operacion(cliente_fd); // Recibo la operacion de la CPU
+      int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
       switch (codigoOperacion) { // TODO: Ir completando.
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
-          t_list* lista = recibir_paquete(cliente_fd); // TODO: Ver como nos lo manda memoria
+          t_list* lista = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
           char* rutaArchivo = list_get(lista, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = atoi(list_get(lista, 1)); // TODO: Esta parte puede estar mal.
           crearProceso(rutaArchivo, tamanio);
@@ -203,10 +203,21 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
           break;
         case EXIT: // Nos llega sin parametros.
-          /* code */
+          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // TODO: Implementar
+          finalizarProceso(proceso); // Finalizo el proceso
+          // Esto no se si es asi pero bueno entiendo que funciona asi:
+          conexionCPU->libre = true; // La CPU queda libre
+          conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
           break;
         case DUMP_MEMORY:
-          /* code */        
+          t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la lista de procesos
+          int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
+          if(pedirDumpMemoria(pid)) { // TODO: Implementar, es bloqueante.
+            // Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
+          }
+          else {
+            finalizarProceso(conseguirProcesoPorPID(pid)); // Finalizo el proceso
+          }
           break;
         case IO:
           /* code */
@@ -218,14 +229,33 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
   }
 }
 
-int encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
+t_proceso* conseguirProcesoPorPID(int pid) {
+  pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
+  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+  pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+  t_proceso* proceso;
+  // Busco el proceso en la cola de EXEC
+  for(int i = 0; i < list_size(colaExec); i++) {
+    proceso = list_get(colaExec, i);
+    if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
+      break;
+    }
+  }
+  if(proceso == NULL) {
+    log_error(logger, "No se encontro el proceso con PID %d", pid);
+    return NULL;
+  }
+  return proceso; // Devuelvo el proceso
+}
+
+t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
   list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   if(conexionCPU == NULL) {
-    return -1; // No hay CPU libres
+    return NULL; // No hay CPU libres
   }
-  return conexionCPU->conexion; // Devuelvo la conexión de la primera CPU libre.
+  return conexionCPU; // Devuelvo la conexión de la primera CPU libre.
 }
 
 bool estaLibre(void* conexionCPU) {

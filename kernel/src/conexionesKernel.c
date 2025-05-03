@@ -78,6 +78,7 @@ void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay
         t_conexionCPU* conexionCPU = malloc(sizeof(t_conexionCPU));
         conexionCPU->conexion = cliente_fd;
         conexionCPU->libre = true; // Inicialmente está libre
+        conexionCPU->pidEjecutando = -1; // No hay proceso ejecutándose al principio
         dictionary_put(conexionesCPUDispatch, identificador, conexionCPU); // Agrego al diccionario
     }
 }
