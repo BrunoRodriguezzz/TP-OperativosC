@@ -47,7 +47,7 @@ void ejecutar_instruccion(t_list* instruccion){
             PCB->PC += 1;
             break;
         case GOTO:
-            log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s", 
+            log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
                       PCB->PID, list_get(instruccion, 1));
             ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
@@ -70,7 +70,7 @@ void ejecutar_instruccion(t_list* instruccion){
             break;
         case EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB->PID);
-            //ejecutar_exit(instruccion);
+            ecutar_exit(instruccion);
             PCB->PC += 1;
             break;
         default:
