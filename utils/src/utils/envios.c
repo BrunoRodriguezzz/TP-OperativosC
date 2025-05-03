@@ -54,3 +54,34 @@ int recibir_operacion(int socket_cliente)
 		return -1;
 	}
 }
+
+int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = HANDSHAKE;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = strlen(mensaje) + 1;
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+	memcpy(paquete->buffer->stream, id_cpu, paquete->buffer->size);
+
+	int bytes = paquete->buffer->size + 2*sizeof(int);
+
+	void* a_enviar = serializar_paquete(paquete, bytes);
+
+	send(socket_cliente, a_enviar, bytes, 0);
+
+	free(a_enviar);
+	eliminar_paquete(paquete);
+
+    log_info(logger, "Handshake enviado al Kernel con ID: %s", id);
+
+	int result;
+	recv(socket_kernel, &result, sizeof(int), MSG_WAITALL);
+
+	return result;
+}
+
+void enviarPCB_a_memoria(pcb* pcb_resultado, int socket_memoria) {
+    enviarPCB(socket_memoria, pcb_resultado);
+    log_info(logger, "Se envió el PCB (PID: %d, PC: %d) a Memoria", pcb_resultado->PID, pcb_resultado->PC);
+}

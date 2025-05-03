@@ -20,7 +20,6 @@ pcb* crearPCB() {
     
     return nuevoPCB;
 }
-
 void enviarPCB(int conexion, pcb* pcb) {
     t_paquete* nuevoPaquete = crear_paquete();
     nuevoPaquete->codigo_operacion = PCB;
@@ -41,6 +40,7 @@ pcb* recibirPCB(int conexion) {
 
     memcpy(&nuevoPCB->PID, list_get(elementosPCB, 0), sizeof(int));
     memcpy(&nuevoPCB->PC, list_get(elementosPCB, 1), sizeof(int));
+  
     list_destroy_and_destroy_elements(elementosPCB, free);
     return nuevoPCB;
 }
