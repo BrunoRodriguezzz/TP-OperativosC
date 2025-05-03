@@ -9,6 +9,7 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include <semaphore.h>
+
 #include <utils/conexiones.h>
 #include <utils/envios.h>
 #include <utils/paquetes.h>
@@ -17,5 +18,6 @@
 #include <utils/paquetes.h>
 
 #include "memoria_peticiones.h"
+
 
 #endif
