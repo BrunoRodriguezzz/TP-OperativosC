@@ -64,8 +64,3 @@ int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
 
 	return result;
 }
-
-void enviarPCB_a_memoria(pcb* pcb_resultado, int socket_memoria) {
-    enviarPCB(socket_memoria, pcb_resultado);
-    log_info(logger, "Se envió el PCB (PID: %d, PC: %d) a Memoria", pcb_resultado->PID, pcb_resultado->PC);
-}

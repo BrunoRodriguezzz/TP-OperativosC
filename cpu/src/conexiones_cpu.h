@@ -1,10 +1,9 @@
 #ifndef CONEX_CPU_H_
 #define CONEX_CPU_H_
 
-#include "conexiones.h"
 #include "main.h"
 #include "ciclo_instruccion.h"
-
+#include <utils/pcb.h>
 
 void* conectar_con_kernel_dispatch(void* id_cpu);
 void conectar_con_kernel_interrupt(void* id_cpu);

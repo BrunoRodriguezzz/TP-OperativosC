@@ -14,4 +14,16 @@ void crear_diccionario_tabla_de_paginas_porPID();
 t_list* obtener_lista_instrucciones(int pid);
 void enviar_instruccion_a_cpu(int socket_cpu, int pid);
 
+typedef struct 
+{
+    int puerto_escucha;
+    int tam_memoria;
+    int tam_pagina;
+    char* path_instrucciones;
+    int retardo_respuesta;
+
+} t_config_memoria; //ESTO NO TENEMOS NI PUTISIMA IDEA
+
+extern t_config_memoria* config_memoria;
+
 #endif

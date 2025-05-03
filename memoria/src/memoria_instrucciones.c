@@ -94,7 +94,7 @@ char* crear_path_instrucciones(char* archivo_path) {
     char *path = string_new();
     string_append(&path, config_memoria->path_instrucciones);
     string_append(&path, archivo_path);
-    
+
     if (string_contains(path, "./")) {                // buffer/    --->     ./buffer/
         char *buffer = malloc(100 * sizeof(char));
         getcwd(buffer, 100);
@@ -127,7 +127,7 @@ void crear_diccionario_tabla_de_paginas_porPID(){
 
 void enviar_instruccion_a_cpu(int socket_cpu, int pid) { 
     int program_counter;
-    int desplazamiento;
+    int desplazamiento = 0;
     int size;
 
     void* buffer = recibir_buffer(&size, socket_cpu);
@@ -142,7 +142,8 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
 
     if (lista_de_instrucciones == NULL) { 
         log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
-        t_paquete* paquete = crear_paquete(INSTRUCCION);
+        t_paquete* paquete = crear_paquete();
+        paquete->codigo_operacion = INSTRUCCION;
         int error = -1;
         agregar_a_paquete(paquete, &error, sizeof(int));
         enviar_paquete(paquete, socket_cpu);
@@ -151,13 +152,14 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
     }
 
     t_list* parametros = list_get(lista_de_instrucciones, program_counter);
-    t_paquete* paquete = crear_paquete(INSTRUCCION);
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = INSTRUCCION;
 
     // Agregamos cada parámetro de la instrucción al paquete
     for (int i = 0; i < list_size(parametros); i++) {
         char* parametro = list_get(parametros, i);
 
-        int tam_instruccion = sizeof(parametro) // A chequear si funciona el sizeOF creo que si 
+        int tam_instruccion = sizeof(parametro); // A chequear si funciona el sizeOF creo que si 
         
         agregar_a_paquete(paquete, tam_instruccion , sizeof(int)); // Agregar tamanio cada instrucción al paquete
         agregar_a_paquete(paquete, parametro, tam_instruccion); // Agregar instrucion cada instrucción al paquete
@@ -183,3 +185,4 @@ t_list* obtener_lista_instrucciones(int pid) {
     //log_warning(logger, "Obteniendo lista de instrucciones para el PID %i", pid);
     return lista_de_instrucciones;
 }
+

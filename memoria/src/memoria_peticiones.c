@@ -5,7 +5,7 @@ void inicializar_semaforo(sem_t sem, int param_inicializador) {
 }
 
 int server_escuchar(int server_socket) {
-    int cliente_socket = esperar_cliente(server_socket);
+    int cliente_socket = esperarCliente(server_socket);
     int* socket_cliente = malloc(sizeof(int));
     *socket_cliente = cliente_socket;
 
@@ -45,10 +45,13 @@ void* procesar_conexion(void* arg) {
                 sem_post(&sem_lectura_archivo);          // libera el acceso
                 break;
             case PEDIDO_INSTRUCCION:
-                pcb* PCB = recibir_pcb(socket_cliente); //DEVUELVE PCB
-                int pid = pcb->pid; //obtengo el pid del pcb
-                enviar_instruccion_a_cpu(socket_cliente, pid);
+                pcb* PCB = recibirPCB(cliente_fd); //DEVUELVE PCB
+                int pid = PCB->PID; //obtengo el pid del pcb
+                enviar_instruccion_a_cpu(cliente_fd, pid);
                 break;
+            /*case SOLMEMORIAKERNEL:
+                procesar_solicitud_memoria(cliente_fd);
+                break;*/
             case -1:
                 log_error(logger, "El cliente se desconecto. Terminando servidor");
                 pthread_exit((void*)EXIT_FAILURE);
@@ -61,7 +64,7 @@ void* procesar_conexion(void* arg) {
         }
 	return 0;
 }
-
+/*
 void procesar_solicitud_memoria(int cliente_fd) {
     log_info(logger, "Recibí un pedido de espacio de memoria");
 
@@ -92,3 +95,5 @@ void procesar_solicitud_memoria(int cliente_fd) {
 
     log_info(logger, "Respuesta enviada al cliente");
 }
+
+*/

@@ -48,3 +48,8 @@ pcb* recibirPCB(int conexion) {
 void destruirPCB(pcb* PCB) {
     free(PCB);
 }
+
+void enviarPCB_a_memoria(pcb* pcb_resultado, int socket_memoria) {
+    enviarPCB(socket_memoria, pcb_resultado);
+    log_info(logger, "Se envió el PCB (PID: %d, PC: %d) a Memoria", pcb_resultado->PID, pcb_resultado->PC);
+}
