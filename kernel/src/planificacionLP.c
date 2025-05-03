@@ -41,7 +41,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) {
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
             list_remove(cola, 0);
             pthread_mutex_unlock(mutex); // Desbloqueo el mutex
-            // TODO Envio lo que necesite memoria.
+            // TODO Envio lo que necesite memoria. tamanio, archivo y pid.
         } else {
             break;
         }

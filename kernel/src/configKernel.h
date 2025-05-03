@@ -16,10 +16,10 @@ typedef struct {
     char* puerto_escucha_io;    // PUERTO_ESCUCHA_IO=8003
     char* algoritmo_corto_plazo;    // ALGORITMO_CORTO_PLAZO=FIFO
     char* algoritmo_ingreso_a_ready;    // ALGORITMO_INGRESO_A_READY=PMCP
-    char* alfa;   // ALFA=0.5
-    char* tiempo_suspension;    // TIEMPO_SUSPENSION=4500
+    int alfa;   // ALFA=0.5
+    int tiempo_suspension;    // TIEMPO_SUSPENSION=4500
     char* log_level;    // LOG_LEVEL=TRACE
-//    int estimacionInicial; Todavia no la agregaron al enunciado.
+    int estimacionInicial; // ESTIMACION_INICIAL=10000
 } t_config_kernel;
 
 // Config del Kernel Global

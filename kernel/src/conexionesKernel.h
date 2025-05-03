@@ -30,7 +30,6 @@ void iniciarConexionesKernel();
 void recibirConexionesDispatch();
 void recibirConexionesInterrupt();
 void recibirConexionesIO();
-// void* atenderCPU(void* arg);
 // void* atenderIO(void* arg);
 void cerrarConexionesKernel();
 bool solicitarEspacioMemoria(int tamanio);

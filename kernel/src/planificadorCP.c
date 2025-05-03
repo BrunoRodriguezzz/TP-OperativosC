@@ -175,14 +175,46 @@ void planificarSinDesalojo() {
 }
 
 void enviarProcesoACPU(t_proceso* proceso) {
-  // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo.
+  // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo. Esto es para Sin Desalojo.
   int conexion = encontrarCPULibre(); 
   if(conexion == -1) {
     log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pid);
   }
   else {
     // TODO quizas haya q usar otra funcion.
-    enviarPCB(proceso->pcb, conexion); // Envio el PCB a la CPU
+    enviarPCB(conexion, proceso->pcb); // Envio el PCB a la CPU
+    pthread_t hiloCPU;
+    pthread_create(&hiloCPU, NULL, atenderCPU, (void*)(intptr_t) conexion); // Creo un hilo para atender la CPU a la que le envio el PCB.
+    pthread_detach(hiloCPU); 
+  }
+}
+
+void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
+  int cliente_fd = (int)(intptr_t) arg; // Cast to intptr_t for portability, then to int
+  while (1) {
+      int codigoOperacion = recibir_operacion(cliente_fd); // Recibo la operacion de la CPU
+      switch (codigoOperacion) { // TODO: Ir completando.
+        case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
+          t_list* lista = recibir_paquete(cliente_fd); // TODO: Ver como nos lo manda memoria
+          char* rutaArchivo = list_get(lista, 0); // Obtengo la ruta del archivo pseudocodigo
+          int tamanio = atoi(list_get(lista, 1)); // TODO: Esta parte puede estar mal.
+          crearProceso(rutaArchivo, tamanio);
+          list_destroy_and_destroy_elements(lista, free); // Destruyo la lista y los elementos que contiene
+          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
+          break;
+        case EXIT: // Nos llega sin parametros.
+          /* code */
+          break;
+        case DUMP_MEMORY:
+          /* code */        
+          break;
+        case IO:
+          /* code */
+          break;
+        default:
+          log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
+          break;
+      }
   }
 }
 

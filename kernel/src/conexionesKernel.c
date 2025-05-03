@@ -58,8 +58,8 @@ void iniciarConexionesKernel() {
     pthread_t hiloCPUDispatch, hiloCPUInterrupt, hiloIO;
 
     pthread_create(&hiloCPUDispatch, NULL, (void*) recibirConexionesDispatch, NULL);
-    // pthread_create(&hiloCPUInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
-    // pthread_create(&hiloIO, NULL, (void*) recibirConexionesIO, NULL);
+    pthread_create(&hiloCPUInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
+    pthread_create(&hiloIO, NULL, (void*) recibirConexionesIO, NULL);
 
     // No me importa guardar la referencia, porque no voy a esperar a que terminen
     pthread_detach(hiloCPUDispatch);
@@ -79,7 +79,6 @@ void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay
         conexionCPU->conexion = cliente_fd;
         conexionCPU->libre = true; // Inicialmente está libre
         dictionary_put(conexionesCPUDispatch, identificador, conexionCPU); // Agrego al diccionario
-        // TODO: Hacer un hilo para atender a la CPU Dispatch
     }
 }
 
@@ -113,30 +112,6 @@ void recibirConexionesIO() {
         }
     }
 }
-
-// void* atenderCPU(void* arg) {
-//     int cliente_fd = (int) arg; // Lo casteo como INT
-//     while (1) {
-//         // Esperás instrucciones, como: "PID terminado", "pedido de I/O", etc.
-//         int codigoOperacion;
-//         if (recv(cliente_fd, &codigoOperacion, sizeof(int), 0) <= 0) {
-//             log_error(logger, "CPU desconectada");
-//             close(cliente_fd);
-//             return;
-//         }
-
-//         // Procesás lo que mandó ese CPU
-//         // switch (codigoOperacion) {
-//         //     case FINALIZO_PROCESO:
-//         //         // Hacer algo
-//         //         break;
-//         //     case SOLICITUD_IO:
-//         //         // Hacer otra cosa
-//         //         break;
-//         //     // etc...
-//         // }
-//     }
-// }
 
 // void* atenderIO(void* arg) {
 //     int cliente_fd = (int) arg; // Lo casteo como INT
