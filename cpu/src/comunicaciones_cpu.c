@@ -14,6 +14,7 @@ void pedir_instruccion_memoria(int conexion_memoria){
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 }
+
 //se encarga de recibir la instrucción de memoria
 t_list* recibir_instruccion(int conexion_memoria){
     t_list* parametros_instruccion = recibir_paquete(conexion_memoria); // RECIBIMOS EL PAQUETE

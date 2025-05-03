@@ -1,20 +1,4 @@
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/conexiones.h>
-#include <utils/logger.h>
-
-// void envio_string(char* mensaje, int socket_cliente)
-// {
-//     t_paquete* paquete = malloc(sizeof(t_paquete));
-//     int tam = strlen(mensaje) +1;
-// 	int bytes_enviados = send(socket_cliente, mensaje, tam, 0);
-//     if (bytes_enviados <0){
-//         perror("No se pudo enviar el mensaje")
-//     }
-// }
-
-
-// Para qué hacemos envio_int y envio_string
+#include "envios.h"
 
 void enviar_mensaje(char* mensaje, int socket_cliente)
 {
@@ -60,7 +44,7 @@ int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
 
 	paquete->codigo_operacion = HANDSHAKE;
 	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = strlen(mensaje) + 1;
+	paquete->buffer->size = strlen(id_cpu) + 1;
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 	memcpy(paquete->buffer->stream, id_cpu, paquete->buffer->size);
 
@@ -68,12 +52,12 @@ int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
 
 	void* a_enviar = serializar_paquete(paquete, bytes);
 
-	send(socket_cliente, a_enviar, bytes, 0);
+	send(socket_kernel, a_enviar, bytes, 0);
 
 	free(a_enviar);
 	eliminar_paquete(paquete);
 
-    log_info(logger, "Handshake enviado al Kernel con ID: %s", id);
+    log_info(logger, "Handshake enviado al Kernel con ID: %s", id_cpu);
 
 	int result;
 	recv(socket_kernel, &result, sizeof(int), MSG_WAITALL);

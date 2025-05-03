@@ -1,8 +1,7 @@
 #include "conexiones_cpu.h"
 
-
-
-void* conectar_con_kernel_dispatch(char* id_cpu) {
+void* conectar_con_kernel_dispatch(void* id_cpu_) {
+    char* id_cpu = (char*) id_cpu_;
     int conexion_kernel;
     char* ip_kernel = config_get_string_value(config_cpu, "IP_KERNEL");
     char* puerto_kernel = config_get_string_value(config_cpu, "PUERTO_KERNEL_DISPATCH");
@@ -32,9 +31,12 @@ void* conectar_con_kernel_dispatch(char* id_cpu) {
 
     sem_post(&sem_esperar_pcb);
 
+    liberar_conexion(conexion_kernel);
+
 }
 
-void conectar_con_kernel_interrupt(char* id_cpu) {
+void conectar_con_kernel_interrupt(void* id_cpu_) {
+    char* id_cpu = (char*) id_cpu_;
     int conexion_kernel;
     char* ip_kernel = config_get_string_value(config_cpu, "IP_KERNEL");
     char* puerto_kernel = config_get_string_value(config_cpu, "PUERTO_KERNEL_INTERRUPT");
@@ -55,6 +57,8 @@ void conectar_con_kernel_interrupt(char* id_cpu) {
         exit(1);
     }
 
+    liberar_conexion(conexion_kernel);
+
 }
 
 void conectar_con_memoria() {
@@ -70,8 +74,12 @@ void conectar_con_memoria() {
     }
 
     sem_wait(sem_esperar_pcb);
+
+    enviarPCB_a_memoria(PCB, conexion_memoria);
     
     ciclo_instruccion(conexion_memoria);
+
+    liberar_conexion(conexion_memoria);
 
 }
 

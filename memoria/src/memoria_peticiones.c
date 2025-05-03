@@ -44,7 +44,7 @@ void* procesar_conexion(void* arg) {
                 leer_archivo(cliente_fd);                // lee el archivo
                 sem_post(&sem_lectura_archivo);          // libera el acceso
                 break;
-            case PEDIDO_INTRUCCION:
+            case PEDIDO_INSTRUCCION:
                 pcb* PCB = recibir_pcb(socket_cliente); //DEVUELVE PCB
                 int pid = pcb->pid; //obtengo el pid del pcb
                 enviar_instruccion_a_cpu(socket_cliente, pid);
