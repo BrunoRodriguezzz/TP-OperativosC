@@ -13,14 +13,6 @@
 //     }
 // }
 
-// void envio_int(int mensaje, int socket_cliente)
-// {
-//     int tam = sizeof(int);
-// 	int bytes_enviados = send(socket_cliente, mensaje, tam, 0);
-//     if (bytes_enviados <0){
-//         perror("No se pudo enviar el mensaje")
-//     }
-// }
 
 // Para qué hacemos envio_int y envio_string
 

@@ -1,0 +1,202 @@
+#include "t_proceso.h"
+
+t_dictionary* diccionarioColasDeEstados;
+
+// TODO: Quizas cambiar el diccionario por listas independientes.
+void inicializarDiccionarioEstados() {
+    diccionarioColasDeEstados = dictionary_create();
+    char* keys[CANTESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+    for (int i = 0; i < CANTESTADOS; i++) {
+        t_list* cola = list_create();
+        dictionary_put(diccionarioColasDeEstados, keys[i], cola);
+    }
+}
+
+t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
+    t_proceso* nuevoProceso = malloc(sizeof(t_proceso));
+    if (nuevoProceso == NULL) {
+        log_error(logger, "Error al crear el proceso");
+        return NULL;
+    }
+    
+    nuevoProceso->pcb = crearPCB();
+    if (nuevoProceso->pcb == NULL) {
+        free(nuevoProceso);
+        log_error(logger, "Error al crear PCB");
+        return NULL;
+    }
+    
+    nuevoProceso->rutaArchivoPseudocodigo = strdup(rutaArchivoPseudocodigo);
+    nuevoProceso->tamanioProceso = tamanioProceso;
+    nuevoProceso->estimacion = configKernel->estimacion_inicial; // Estimación inicial
+    
+    inicializarMetricas(nuevoProceso->metricas);
+    inicializarTiempos(nuevoProceso->tiempos);
+
+    agregarNew(nuevoProceso); // Agregar a la cola NEW, una especie de monitor.
+    nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
+    aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
+    
+    return nuevoProceso;
+}
+
+void agregarNew(t_proceso* proceso) { 
+    // Es el unico q no tiene gestionar métricas o temporizadores. (porque siempre se cargan en ready)
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
+        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+        list_add(colaNew, proceso);
+        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+        sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
+    }
+    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
+        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+        list_add_sorted(colaNew, proceso, ordenTamanio);
+        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+        sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
+    }
+    else {
+        log_error(logger, "Algoritmo inválido en la configuracion: %d", configKernel->algoritmo_ingreso_a_ready);
+    }
+}
+
+void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mutex porq no hay concurrencia.
+    // Solo pasa a READY, eliminarlo de NEW no es responsabilidad de esta función.
+    agregarReadySegunAlgoritmo(proceso);
+
+    //Actualizo la información del proceso
+    aumentarContadorEnEstado(READY, proceso); // Aumento el contador de READY
+
+    // Temporizador, creo q no vale la pena pausarlo.
+    proceso->tiempos[NEW] = temporal_gettime(proceso->temporizador); // Guardo el tiempo que estuvo en NEW
+    temporal_destroy(proceso->temporizador); // Destruyo el temporizador de NEW
+    proceso->temporizador = temporal_create(); // Creo un nuevo temporizador para READY
+
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "SRT") == 0) { // Desbloqueo el semáforo para que el planificador corto plazo pueda actuar.
+        sem_post(&habilitar_corto_plazo_desalojo); 
+    }
+    else {
+        sem_post(&nuevo_proceso_ready); 
+    }
+    
+    log_info(logger, "## %d Pasa del estado NEW al estado READY", proceso->pcb->PID);
+}
+
+void agregarReadySegunAlgoritmo(t_proceso* proceso) {
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
+        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+        list_add(colaReady, proceso);
+        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+    }
+    else { // Es SJF o SRT (SJF con desalojo)
+        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+        list_add_sorted(colaReady, proceso, ordenEstimacion);
+        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+    }
+}
+
+void destruirProceso(t_proceso* proceso) {
+    if (proceso != NULL) {
+        free(proceso->rutaArchivoPseudocodigo);
+        destruirPCB(proceso->pcb);
+        free(proceso);
+    }
+}
+
+void inicializarMetricas(int vector[ESTADOS_CANTIDAD]) {
+    for (int i = 0; i < ESTADOS_CANTIDAD; i++)
+    {
+        vector[i] = 0;
+    }
+}
+
+void inicializarTiempos(double vector[ESTADOS_CANTIDAD]) {
+    for (int i = 0; i < ESTADOS_CANTIDAD; i++)
+    {
+        vector[i] = 0;
+    }
+}
+
+void aumentarContadorEnEstado(estado_proceso ESTADO, t_proceso* proceso) {
+    proceso->metricas[ESTADO] += 1;
+}
+
+bool ordenTamanio(void* a, void* b) {
+    t_proceso* procesoA = (t_proceso*) a;
+    t_proceso* procesoB = (t_proceso*) b;
+    return procesoA->tamanioProceso <= procesoB->tamanioProceso;
+}
+
+bool ordenEstimacion(void* a, void* b) {
+    t_proceso* procesoA = (t_proceso*) a;
+    t_proceso* procesoB = (t_proceso*) b;
+    return procesoA->estimacion <= procesoB->estimacion;
+}
+
+void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
+    t_proceso* proceso = (t_proceso*) arg;
+    informarFinalizacionProceso(proceso->pcb->PID); // Esto avisa y espera la confirmación
+    if(informarFinalizacionProceso(proceso->pcb->PID)) {
+        sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
+
+        log_info(logger, "## %d - Métricas de estado: NEW %d %" PRId64 ", READY %d %" PRId64 ", EXEC %d %" PRId64 ", BLOCKED %d %" PRId64 ", SUSPBLOCKED %d %" PRId64 ", SUSPREADY %d %" PRId64 ", EXIT %d %" PRId64 "",
+                proceso->pcb->PID,
+                proceso->metricas[NEW], proceso->tiempos[NEW],
+                proceso->metricas[READY], proceso->tiempos[READY],
+                proceso->metricas[EXEC], proceso->tiempos[EXEC],
+                proceso->metricas[BLOCKED], proceso->tiempos[BLOCKED],
+                proceso->metricas[SUSP_BLOCKED], proceso->tiempos[SUSP_BLOCKED],
+                proceso->metricas[SUSP_READY], proceso->tiempos[SUSP_READY],
+                proceso->metricas[EXIT_ESTADO], proceso->tiempos[EXIT_ESTADO]);
+        
+        destruirProceso(proceso); // Destruyo el proceso
+    }
+}
+
+bool informarFinalizacionProceso(int pid) {
+    int conexion = crearConexionMemoria();
+    if (conexion == -1) {
+        log_error(logger, "No se pudo conectar a la memoria");
+        return false;
+    }
+
+    // Le envio el pid a memoria
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = FINPROCESO;
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
+
+    // Espero la respuesta de memoria
+    int cod_rta = recibir_operacion(conexion);
+    if (cod_rta != FINPROCESO) {
+        log_error(logger, "No se pudo finalizar el proceso");
+        return false;
+    }
+    
+    close(conexion);
+    return true;
+}
+
+void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo, t_proceso* proceso) {
+    aumentarContadorEnEstado(estadoNuevo, proceso); 
+
+    // Actualizo los tiempos
+    proceso->tiempos[estadoActual] += temporal_gettime(proceso->temporizador); // Sumo el tiempo que estuvo en el estado actual
+    temporal_destroy(proceso->temporizador); // Destruyo el temporizador
+    proceso->temporizador = temporal_create(); // Creo un nuevo temporizador
+
+    logearCambioEstado(proceso, estadoActual, estadoNuevo);
+
+    // Cambio de Estado: “## (<PID>) Pasa del estado <ESTADO_ANTERIOR> al estado <ESTADO_ACTUAL>”
+}
+
+void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {
+    char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+
+    log_info(logger, "##  (<%d>) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+}
+

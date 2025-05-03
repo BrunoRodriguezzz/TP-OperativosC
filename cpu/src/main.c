@@ -25,7 +25,7 @@ int main(char* args) {
     pthread_t hilo_mem;
     pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
     //pthread_detach(hilo_mem);
-
+  
     enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
     enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
     enviar_mensaje("¡Hola desde CPU! :v", conexionKernelInterrupt);
@@ -37,5 +37,4 @@ int main(char* args) {
     
     return 0;
 }
-
 }

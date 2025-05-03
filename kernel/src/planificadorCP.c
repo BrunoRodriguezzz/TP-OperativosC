@@ -1,0 +1,261 @@
+#include <planificadorCP.h>
+
+/*
+Cuando planifica el planificador a corto plazo?
+
+- Cuando un proceso pasa a estado READY.
+  - Se pueden dar dos condiciones:
+    - Estamos trabajando sin desalojo -> Solo envio un proceso si hay alguna CPU libre.
+    - Estamos trabajando con desalojo -> Lo mismo que antes, pero reviso si hay un proceso con estimacion mayor al que llego -> desalojo.
+- cuando se libera una de las CPU.
+  - Esto lo sabemos a través de las conexiones dispach que constantemente están escuchando a las CPU.
+
+Para eso vamos a usar dos semaforos: (Esto aplica a planificaciones sin desalojo)
+  - Uno va a ser la cantidad de CPU libres.
+  - Otro va a ser la cantidad de procesos en READY. 
+La ventaja de esto es que solo planifico si hay una CPU libre y un proceso en READY.
+
+Para desalojo vamos a usar un solo semáforo que va a informar dos cosas: 
+  - Un proceso llego a ready -> planifico.
+  - Un proceso se libero -> planifico.
+
+Cuando trabajamos sin desalojo:
+- El que sea FIFO o SJF no afecta a la hora de elegir el proceso a ejecutar, ya que solo se ejecuta el primero que llega.
+  - Esto es considerando que SIEMPRE la lista este ordenada por el algoritmo de corto plazo.
+
+Cosas por hacer: 
+    - Alguna funcion que me permita saber si hay cpu libres
+*/
+
+void planificadorCortoPlazo() {
+  while (1) {
+    if(configKernel->algoritmo_corto_plazo == "SRT") {
+      planificarConDesalojo(); // TODO: Implementar
+    }
+    else {
+      planificarSinDesalojo(); // TODO: Implementar
+    }
+  }
+}
+
+void planificarConDesalojo() {
+    while (1) {
+        // Espero que llegue al menos un proceso a READY
+        sem_wait(&nuevo_proceso_ready);
+
+        // 1) Extraigo el proceso de menor estimación de READY
+        pthread_mutex_lock(&cola_ready);
+          t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+          t_proceso* nuevo = list_remove(colaReady, 0);
+        pthread_mutex_unlock(&cola_ready);
+
+        // 2) Me fijo si hay una CPU libre para hacer sin desalojo
+        t_conexionCPU* cpuLibre = encontrarCPULibre();
+        if (cpuLibre->conexion >= 0) {
+            pthread_mutex_lock(&cola_exec);
+              t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+              list_add(colaExec, nuevo);
+            pthread_mutex_unlock(&cola_exec);
+
+            // — Métricas READY→EXEC
+            actualizarMetricas(ESTADO_READY, ESTADO_EXEC, nuevo);
+            // — Reinicio temporizador
+            temporal_destroy(nuevo->temporizador);
+            nuevo->temporizador = temporal_create();
+
+            // — Envío directamente a esa CPU
+            enviarPCB(nuevo->pcb, cpuLibre);
+            continue;
+        }
+
+        // 3) Si no hay CPU libre, busco candidato a desalojo
+        pthread_mutex_lock(&cola_exec);
+          t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+
+          // Encuentra el índice del proceso con mayor ráfaga restante real
+          int idxMax = buscarIndiceConMayorEstimacionRestante(colaExec);
+          if (idxMax >= 0 && nuevo -> estimacion < idxMax) {
+              
+                t_proceso* candidato = list_remove(colaExec, idxMax);
+
+              // Métricas y temporizador: EXEC → READY
+              actualizarMetricas(ESTADO_EXEC, ESTADO_READY, candidato);
+
+              // Reencolo al candidato en READY (manteniendo SJF)
+              pthread_mutex_lock(&cola_ready);
+                list_add_sorted(colaReady,
+                                candidato,
+                                ordenEstimacion);
+              pthread_mutex_unlock(&cola_ready);
+
+              // Aviso al scheduler de un ready extra
+              sem_post(&nuevo_proceso_ready);
+
+              // Marco al nuevo como EXEC
+              list_add(colaExec, nuevo);
+              pthread_mutex_unlock(&cola_exec);
+
+              // READY→EXEC
+              actualizarMetricas(ESTADO_READY, ESTADO_EXEC, nuevo);
+              temporal_destroy(nuevo->temporizador);
+              nuevo->temporizador = temporal_create();
+
+              // Despacho del nuevo en la misma CPU que liberamos
+              enviarPCB(nuevo->pcb, socketCPU);
+              continue;
+          }
+        pthread_mutex_unlock(&cola_exec);
+    }
+}
+int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
+    int indiceProc = -1;
+    int64_t estMax = -1;
+    int size = list_size(colaExec);
+    for (int i = 0; i < size; i++) {
+        t_proceso* proc = list_get(colaExec, i);
+        int64_t estimacionRestante = calcularEstimacionRestante(proc);
+        if (estimacionRestante > estMax) { // Compara contra lo que le queda, no contra la estimacion original.
+            estMax = estimacionRestante;
+            indiceProc = i;
+        }
+    }
+    return indiceProc;
+}
+
+int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
+    int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
+    return proceso->estimacion - tiempoEjecutado;
+}
+
+void actualizarEstimacion(t_proceso* proceso) {
+    if(proceso->tiempos[ESTADO_EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
+        proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
+    }
+    else { // Actualizo la estimacion con la formula de SJF
+        proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
+        // TODO: Este temporizador deberia reiniciarse, pero no si se hace acá. Hay q decidir.
+    }
+}
+
+void planificadorCortoPlazo() {
+  if(configKernel->algoritmo_corto_plazo == "SRT") {
+    planificarConDesalojo();
+  }
+  else {
+    planificarSinDesalojo();
+  }
+}
+
+void planificarSinDesalojo() {
+  while(1) {
+    sem_wait(&nuevo_proceso_ready); // Espero a que haya un nuevo proceso en READY.
+    sem_wait(&CPU_disponible); // Espero a que haya una CPU disponible.
+
+    // Si estoy acá es que hay un nuevo proceso en READY y una CPU disponible.
+
+    // Saco el primer proceso de la cola de READY
+    pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+    t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+    t_proceso* proceso = list_remove(colaReady, 0); // Saco el primer proceso de la lista
+    pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+
+    pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
+    t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+    list_add(colaExec, proceso); // Agrego el proceso a la cola de EXEC
+    pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+
+    actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
+
+    // Envio el proceso a la CPU
+    enviarProcesoACPU(proceso); // TODO: Implementar
+  }
+}
+
+void enviarProcesoACPU(t_proceso* proceso) {
+  // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo. Esto es para Sin Desalojo.
+  t_conexionCPU* conexionCPU = encontrarCPULibre(); 
+  if(conexionCPU == NULL) {
+    log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pid);
+  }
+  else {
+    // TODO quizas haya q usar otra funcion.
+    enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
+    pthread_t hiloCPU;
+    pthread_create(&hiloCPU, NULL, atenderCPU, (void*) conexionCPU); // Creo un hilo para atender la CPU a la que le envio el PCB.
+    pthread_detach(hiloCPU); 
+  }
+}
+
+void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
+  t_conexionCPU* conexionCPU =  (t_conexionCPU*) arg; 
+  while (1) {
+      int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
+      switch (codigoOperacion) { // TODO: Ir completando.
+        case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
+          t_list* lista = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
+          char* rutaArchivo = list_get(lista, 0); // Obtengo la ruta del archivo pseudocodigo
+          int tamanio = atoi(list_get(lista, 1)); // TODO: Esta parte puede estar mal.
+          crearProceso(rutaArchivo, tamanio);
+          list_destroy_and_destroy_elements(lista, free); // Destruyo la lista y los elementos que contiene
+          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
+          break;
+        case EXIT: // Nos llega sin parametros.
+          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // TODO: Implementar
+          finalizarProceso(proceso); // Finalizo el proceso
+          // Esto no se si es asi pero bueno entiendo que funciona asi:
+          conexionCPU->libre = true; // La CPU queda libre
+          conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
+          break;
+        case DUMP_MEMORY:
+          t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la lista de procesos
+          int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
+          if(pedirDumpMemoria(pid)) { // TODO: Implementar, es bloqueante.
+            // Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
+          }
+          else {
+            finalizarProceso(conseguirProcesoPorPID(pid)); // Finalizo el proceso
+          }
+          break;
+        case IO:
+          /* code */
+          break;
+        default:
+          log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
+          break;
+      }
+  }
+}
+
+t_proceso* conseguirProcesoPorPID(int pid) {
+  pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
+  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+  pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+  t_proceso* proceso;
+  // Busco el proceso en la cola de EXEC
+  for(int i = 0; i < list_size(colaExec); i++) {
+    proceso = list_get(colaExec, i);
+    if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
+      break;
+    }
+  }
+  if(proceso == NULL) {
+    log_error(logger, "No se encontro el proceso con PID %d", pid);
+    return NULL;
+  }
+  return proceso; // Devuelvo el proceso
+}
+
+t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
+  t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
+  t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
+  list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
+  if(conexionCPU == NULL) {
+    return NULL; // No hay CPU libres
+  }
+  return conexionCPU; // Devuelvo la conexión de la primera CPU libre.
+}
+
+bool estaLibre(void* conexionCPU) {
+  t_conexionCPU* conexion = (t_conexionCPU*) conexionCPU; // Cast a la estructura de conexión CPU
+  return conexion->libre; // Devuelvo si la conexión está libre
+}

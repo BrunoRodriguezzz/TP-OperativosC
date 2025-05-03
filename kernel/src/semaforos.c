@@ -1,0 +1,46 @@
+#include "semaforos.h"
+
+// --------- Semáforos ---------
+
+sem_t habilitar_largo_plazo;
+sem_t habilitar_corto_plazo_desalojo; // Semáforo que se usa con desalojo
+sem_t nuevo_proceso_ready; // Semáforo que se usa para indicar que hay un nuevo proceso en READY, SE USA CUANDO NO HAY DESALOJO
+sem_t CPU_disponible; // Semáforo que se usa para indicar que hay una CPU disponible, SE USA CUANDO NO HAY DESALOJO
+
+// --------- Mutex ---------
+
+pthread_mutex_t cola_new; // Mutex para proteger el acceso a la cola de procesos en NEW
+pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
+pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
+pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
+
+
+// --------- Funciones ---------
+
+void inicializarSemaforos() { // TODO ir completando
+    // ----- Inicializo los semáforos -----
+    sem_init(&habilitar_largo_plazo, 0, 0); // Es un contador, se inicializa en 0 y se incrementa cuando se libera un proceso o se crea uno.
+    sem_init(&habilitar_corto_plazo_desalojo, 0, 0); // Semáforo que se usa con desalojo
+    sem_init(&nuevo_proceso_ready, 0, 0); // Semáforo que se usa para indicar que hay un nuevo proceso en READY, SE USA CUANDO NO HAY DESALOJO
+    sem_init(&CPU_disponible, 0, 0); // Semáforo que se usa para indicar que hay una CPU disponible, SE USA CUANDO NO HAY DESALOJO 
+
+    // ----- Inicializo los mutex ----- 
+
+    pthread_mutex_init(&cola_new, NULL);
+    pthread_mutex_init(&cola_ready, NULL);
+    pthread_mutex_init(&cola_SUSP_READY, NULL);
+    pthread_mutex_init(&cola_exec, NULL);
+}
+
+void destruirSemaforos() { // TODO ir completando
+    sem_destroy(&habilitar_largo_plazo);
+    sem_destroy(&habilitar_corto_plazo_desalojo);
+    sem_destroy(&nuevo_proceso_ready);
+    sem_destroy(&CPU_disponible);
+
+    // ----- Destruyo los mutex -----
+    pthread_mutex_destroy(&cola_new);
+    pthread_mutex_destroy(&cola_SUSP_READY);
+    pthread_mutex_destroy(&cola_ready);
+    pthread_mutex_destroy(&cola_exec);
+}

@@ -1,0 +1,20 @@
+#ifndef PLANIFICACIONLP_H_
+#define PLANIFICACIONLP_H_
+#include <commons/collections/list.h>
+#include <commons/collections/dictionary.h>
+#include <commons/string.h>
+#include <configKernel.h>
+#include <utils/pcb.h>
+#include <conexionesKernel.h>
+#include <semaphore.h>
+#include <t_proceso.h>
+#include <semaforos.h>
+#include <readline/readline.h>
+
+// int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc); 
+void iniciarPlanificacionLargoPlazo();
+void planificadorLargoPlazo();
+void terminal();
+void procesarCola(char* estado, pthread_mutex_t* mutex);
+
+#endif /* UTILS_H_ */
