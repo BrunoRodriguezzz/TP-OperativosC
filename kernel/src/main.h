@@ -3,6 +3,7 @@
 
 #include <commons/log.h>
 #include <commons/config.h>
+#include <utils/pedidosIO.h>
 #include <utils/pcb.h>
 
 // Declaración de la función terminar_programa

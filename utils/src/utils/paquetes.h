@@ -10,9 +10,16 @@
 
 typedef enum
 {
-	MENSAJE,
+	MENSAJE,  //arranca en cero
 	PAQUETE,
-	PCB
+	PCB,
+	HANDSHAKE,
+	HANDSHAKE_ACK,
+	SOLMEMORIAKERNEL,
+	RTAMEMORIAKERNEL,
+	INTRUCCION,
+	PEDIDO_INSTRUCCION,
+	PEDIDO_IO,
 }op_code;
 
 typedef struct

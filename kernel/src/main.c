@@ -5,6 +5,7 @@
 #include <utils/config.h>
 #include "main.h"
 
+int server_handshake(int socket_cliente, char** identificador);
 
 int main(int argc, char* argv[]) {
     int conexion;
@@ -17,36 +18,53 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Llego la cabra");
     t_config* config = iniciar_config("kernel.config");
 
-    char* puertoDispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
-    char* puertoInterrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
     char* puertoIO = config_get_string_value(config, "PUERTO_ESCUCHA_IO");    
 
-    pthread_t hiloIO, hiloCPUDispatch, hiloCPUInterrupt;
-    pthread_create(&hiloCPUDispatch, NULL, crearConexionServidorHilo, (void*) puertoDispatch);
-    pthread_create(&hiloCPUInterrupt, NULL, crearConexionServidorHilo, (void*) puertoInterrupt);
-    pthread_create(&hiloIO, NULL, crearConexionServidorHilo, (void*) puertoIO);
-    
-    pthread_join(hiloIO, &iret1);
-	pthread_join(hiloCPUDispatch, &iret2);
-    pthread_join(hiloCPUInterrupt, &iret3);
+    int socket_io = crearConexionServidor(puertoIO);
+    int io = esperarCliente(socket_io);
+    int resp;
+    recv(io, &resp, sizeof(int), MSG_WAITALL); // simulo handshake
 
-    /// cliente
-    ip = config_get_string_value(config, "IP_MEMORIA");
-    puerto = config_get_string_value(config, "PUERTO_MEMORIA");
+    t_pedido_io* pedidoPrueba = crear_pedido_io(1, 5000);
+    enviar_pedido_io(pedidoPrueba, io);
+    log_info(logger, "Pedido enviado: PID: %d, Tiempo: %d", pedidoPrueba->PID, pedidoPrueba->tiempo);
+    free(pedidoPrueba);
+    int idResp;
+    recv(io, &idResp, sizeof(int), MSG_WAITALL);
+    log_info(logger, "Recibido PID de respuesta: %d", idResp);
 
-    conexion = crearConexionCliente(ip, puerto);
-
-    enviar_mensaje("¡Hola desde Kernel!", conexion);
-
-    terminar_programa(conexion, logger, config);
-    
     return 0;
 }
 
-// Ejemplo de uso en el main:
+int server_handshake(int socket_cliente, char** identificador) {
+    int op_code = recibir_operacion(socket_cliente); 
+    if (op_code != HANDSHAKE) {
+        int error = -1;
+        log_info(logger, "Recibi codigo de operacion invalido: %d", op_code);
+        send(socket_cliente, &error, sizeof(int), 0); // Envio un error al cliente
+        return -1;
+    }
 
-//     diccionarioTemporizadores = dictionary_create();
+    // Consigo el identificador del cliente
+    int size;
+    void* buffer = recibir_buffer(&size, socket_cliente);
+    if (!buffer) {
+        return -1; // Error al recibir el buffer
+    }
 
-//     pcb* pcbPrueba = crearPCB(10);
-//     enviarPCB(conexion, pcbPrueba);
-//     destruirPCB(pcbPrueba);
+    // Reservo memoria para el identificador y copio el contenido del buffer
+    *identificador = malloc(size + 1); // +1 para el carácter nulo
+    if (!(*identificador)) {
+        free(buffer); // Libero el buffer si falla el malloc
+        return -1;
+    }
+    memcpy(*identificador, buffer, size);
+    (*identificador)[size] = '\0'; // Aseguro que sea un string válido
+    free(buffer);
+
+    // Envio la respuesta al cliente indicando que el handshake salió bien
+    int resultOK = 1;
+    send(socket_cliente, &resultOK, sizeof(int), 0);
+
+    return 1; // Devuelvo éxito
+}
