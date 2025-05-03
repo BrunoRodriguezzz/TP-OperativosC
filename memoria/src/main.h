@@ -1,14 +1,23 @@
-#ifndef UTILSM_H_
-#define UTILSM_H_
+#ifndef MAINMEM_H_
+#define MAINMEM_H_
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <pthread.h>
 #include <commons/log.h>
 #include <commons/config.h>
-#include <utils/pcb.h>
+#include <semaphore.h>
+
 #include <utils/conexiones.h>
 #include <utils/envios.h>
 #include <utils/paquetes.h>
 #include <utils/logger.h>
 #include <utils/config.h>
 #include <utils/paquetes.h>
+
+#include "memoria_peticiones.h"
+
 
 #endif
