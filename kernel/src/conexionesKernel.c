@@ -9,7 +9,7 @@ t_dictionary* conexionesCPUInterrupt;
 t_dictionary* conexionesIO;
 t_dictionary* colasDeIO;
 
-int server_handshake(int socket_cliente, char** identificador) {
+int handshakeKernel(int socket_cliente, char** identificador) {
     int op_code = recibir_operacion(socket_cliente); 
     if (op_code != HANDSHAKE) {
         int error = -1;
@@ -72,7 +72,7 @@ void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay
         int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Dispatch");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        server_handshake(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica TODO
+        handshakeKernel(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica TODO
 
         // Crear t_conexionCPU y guardarlo en el diccionario
         t_conexionCPU* conexionCPU = malloc(sizeof(t_conexionCPU));
@@ -88,7 +88,7 @@ void recibirConexionesInterrupt() {
         int cliente_fd = esperarCliente(server_fd_interrupt); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Interrupt");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        //server_handshake(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
+        //handshakeKernel(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
         dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd); // Agrego al diccionario
         // No hago un hilo para el interrupt porque no recibo mensajes, solo envio interrupciones.
     }
@@ -99,7 +99,7 @@ void recibirConexionesIO() {
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
         log_info(logger, "Se conecto un IO");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        //server_handshake(cliente_fd, CPU_DISPATCH); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
+        //handshakeKernel(cliente_fd, CPU_DISPATCH); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
             list_add(listaDeConexionesDeEsaIO, cliente_fd); // Agrego el nuevo socket a la lista de conexiones de esa IO

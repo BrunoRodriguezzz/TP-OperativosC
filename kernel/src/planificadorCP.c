@@ -27,17 +27,6 @@ Cosas por hacer:
     - Alguna funcion que me permita saber si hay cpu libres
 */
 
-void planificadorCortoPlazo() {
-  while (1) {
-    if(configKernel->algoritmo_corto_plazo == "SRT") {
-      planificarConDesalojo(); // TODO: Implementar
-    }
-    else {
-      planificarSinDesalojo(); // TODO: Implementar
-    }
-  }
-}
-
 void planificarConDesalojo() {
     while (1) {
         // Espero que llegue al menos un proceso a READY
@@ -58,13 +47,13 @@ void planificarConDesalojo() {
             pthread_mutex_unlock(&cola_exec);
 
             // — Métricas READY→EXEC
-            actualizarMetricas(ESTADO_READY, ESTADO_EXEC, nuevo);
+            actualizarMetricas(READY, EXEC, nuevo);
             // — Reinicio temporizador
             temporal_destroy(nuevo->temporizador);
             nuevo->temporizador = temporal_create();
 
             // — Envío directamente a esa CPU
-            enviarPCB(nuevo->pcb, cpuLibre);
+            enviarPCB(cpuLibre->conexion, nuevo->pcb);
             continue;
         }
 
@@ -73,13 +62,13 @@ void planificarConDesalojo() {
           t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
 
           // Encuentra el índice del proceso con mayor ráfaga restante real
-          int idxMax = buscarIndiceConMayorEstimacionRestante(colaExec);
+          int idxMax = buscarIndiceConMayorEstimacion(colaExec);
           if (idxMax >= 0 && nuevo -> estimacion < idxMax) {
               
                 t_proceso* candidato = list_remove(colaExec, idxMax);
 
               // Métricas y temporizador: EXEC → READY
-              actualizarMetricas(ESTADO_EXEC, ESTADO_READY, candidato);
+              actualizarMetricas(EXEC, READY, candidato);
 
               // Reencolo al candidato en READY (manteniendo SJF)
               pthread_mutex_lock(&cola_ready);
@@ -96,12 +85,12 @@ void planificarConDesalojo() {
               pthread_mutex_unlock(&cola_exec);
 
               // READY→EXEC
-              actualizarMetricas(ESTADO_READY, ESTADO_EXEC, nuevo);
+              actualizarMetricas(READY, EXEC, nuevo);
               temporal_destroy(nuevo->temporizador);
               nuevo->temporizador = temporal_create();
 
               // Despacho del nuevo en la misma CPU que liberamos
-              enviarPCB(nuevo->pcb, socketCPU);
+              enviarPCB(cpuLibre->conexion, nuevo->pcb);
               continue;
           }
         pthread_mutex_unlock(&cola_exec);
@@ -128,7 +117,7 @@ int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le qu
 }
 
 void actualizarEstimacion(t_proceso* proceso) {
-    if(proceso->tiempos[ESTADO_EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
+    if(proceso->tiempos[EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
         proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
     }
     else { // Actualizo la estimacion con la formula de SJF
@@ -138,7 +127,7 @@ void actualizarEstimacion(t_proceso* proceso) {
 }
 
 void planificadorCortoPlazo() {
-  if(configKernel->algoritmo_corto_plazo == "SRT") {
+  if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) {
     planificarConDesalojo();
   }
   else {
@@ -164,7 +153,7 @@ void planificarSinDesalojo() {
     list_add(colaExec, proceso); // Agrego el proceso a la cola de EXEC
     pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
 
-    actualizarMetricas(ESTADO_READY, ESTADO_EXEC, proceso);
+    actualizarMetricas(READY, EXEC, proceso);
 
     // Envio el proceso a la CPU
     enviarProcesoACPU(proceso); // TODO: Implementar

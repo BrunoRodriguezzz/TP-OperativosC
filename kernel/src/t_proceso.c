@@ -1,6 +1,6 @@
 #include "t_proceso.h"
 
-t_dictionary* diccionarioColasDeEstados;
+extern t_dictionary* diccionarioColasDeEstados;
 
 // TODO: Quizas cambiar el diccionario por listas independientes.
 void inicializarDiccionarioEstados() {
