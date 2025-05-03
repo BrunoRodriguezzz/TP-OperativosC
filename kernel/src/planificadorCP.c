@@ -110,35 +110,44 @@ void planificarConDesalojo() { // TODO: Implementar
     }
 }
 
-int buscarIndiceConMayorEstimacion(t_list* colaExec) {
+int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
     int indiceProc = -1;
     int64_t estMax = -1;
     int size = list_size(colaExec);
     for (int i = 0; i < size; i++) {
         t_proceso* proc = list_get(colaExec, i);
-        if (proc->estimacion > estMax) {
-            estMax = proc->estimacion;
+        int64_t estimacionRestante = calcularEstimacionRestante(proc);
+        if (estimacionRestante > estMax) { // Compara contra lo que le queda, no contra la estimacion original.
+            estMax = estimacionRestante;
             indiceProc = i;
         }
     }
     return indiceProc;
 }
 
-
-void planificadorCortoPlazo() {
-  while (1) {
-    if(configKernel->algoritmo_corto_plazo == "SRT") {
-      planificarConDesalojo(); // TODO: Implementar
-    }
-    else {
-      planificarSinDesalojo(); // TODO: Implementar
-    }
-  }
+int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
+    int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
+    return proceso->estimacion - tiempoEjecutado;
 }
 
+void actualizarEstimacion(t_proceso* proceso) {
+    if(proceso->tiempos[ESTADO_EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
+        proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
+    }
+    else { // Actualizo la estimacion con la formula de SJF
+        proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
+        // TODO: Este temporizador deberia reiniciarse, pero no si se hace acá. Hay q decidir.
+    }
+}
 
-
-
+void planificadorCortoPlazo() {
+  if(configKernel->algoritmo_corto_plazo == "SRT") {
+    planificarConDesalojo();
+  }
+  else {
+    planificarSinDesalojo();
+  }
+}
 
 void planificarSinDesalojo() {
   while(1) {

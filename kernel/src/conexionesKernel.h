@@ -18,6 +18,7 @@ typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no.
 extern t_dictionary* conexionesCPUDispatch;
 extern t_dictionary* conexionesCPUInterrupt;
 extern t_dictionary* conexionesIO;
+extern t_dictionary* colasDeIO;
 
 // Conexiones Servidor, son los que escucha el kernel (constantes)
 extern int server_fd_dispatch;
