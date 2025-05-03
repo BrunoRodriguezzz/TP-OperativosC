@@ -15,9 +15,13 @@ void iniciar_config_kernel() {
     configKernel->puerto_escucha_io = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_IO"));
     configKernel->algoritmo_corto_plazo = strdup(config_get_string_value(config, "ALGORITMO_CORTO_PLAZO"));
     configKernel->algoritmo_ingreso_a_ready = strdup(config_get_string_value(config, "ALGORITMO_INGRESO_A_READY"));
-    configKernel->alfa = strdup(config_get_string_value(config, "ALFA"));
-    configKernel->tiempo_suspension = strdup(config_get_string_value(config, "TIEMPO_SUSPENSION"));
     configKernel->log_level = strdup(config_get_string_value(config, "LOG_LEVEL"));
+
+    // Valores que son Int
+
+    configKernel->alfa = config_get_int_value(config, "ALFA");
+    configKernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
+    configKernel->estimacionInicial = config_get_int_value(config, "ESTIMACION_INICIAL");
 
     config_destroy(config);
 }
@@ -31,8 +35,6 @@ void liberar_config_kernel()
     free(configKernel->puerto_escucha_io);
     free(configKernel->algoritmo_corto_plazo);
     free(configKernel->algoritmo_ingreso_a_ready);
-    free(configKernel->alfa);
-    free(configKernel->tiempo_suspension);
     free(configKernel->log_level);
     free(configKernel);
 }

@@ -10,5 +10,11 @@ void enviarProcesoACPU(t_proceso* proceso);
 void planificarSinDesalojo();
 void planificadorCortoPlazo();
 void planificarConDesalojo();
+int64_t calcularEstimacionRestante(t_proceso* proceso);
+int buscarIndiceConMayorEstimacion(t_list* colaExec);
+int encontrarCPULibre();
+bool estaLibre(void* conexionCPU);
+void actualizarEstimacion(t_proceso* proceso);
+void* atenderCPU(void* arg);
 
 #endif /* _PLANIFICADORCP_H */

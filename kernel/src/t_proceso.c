@@ -28,7 +28,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     
     nuevoProceso->rutaArchivoPseudocodigo = strdup(rutaArchivoPseudocodigo);
     nuevoProceso->tamanioProceso = tamanioProceso;
-    nuevoProceso->estimacion = 0.0;
+    nuevoProceso->estimacion = configKernel->estimacion_inicial; // Estimación inicial
     
     inicializarMetricas(nuevoProceso->metricas);
     inicializarTiempos(nuevoProceso->tiempos);
@@ -150,7 +150,7 @@ void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tie
                 proceso->metricas[BLOCKED], proceso->tiempos[BLOCKED],
                 proceso->metricas[SUSP_BLOCKED], proceso->tiempos[SUSP_BLOCKED],
                 proceso->metricas[SUSP_READY], proceso->tiempos[SUSP_READY],
-                proceso->metricas[EXIT], proceso->tiempos[EXIT]);
+                proceso->metricas[EXIT_ESTADO], proceso->tiempos[EXIT_ESTADO]);
         
         destruirProceso(proceso); // Destruyo el proceso
     }
@@ -197,6 +197,6 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
 void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {
     char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
 
-    log_info(logger, "## Process %d transitioned from state %s to state %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+    log_info(logger, "##  (<%d>) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
 }
 

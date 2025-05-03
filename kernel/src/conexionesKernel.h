@@ -7,6 +7,7 @@
 #include <commons/collections/dictionary.h>
 #include <utils/config.h>
 #include <configKernel.h>
+#include <commons/collections/queue.h>
 
 typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
     int conexion;
@@ -17,6 +18,7 @@ typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no.
 extern t_dictionary* conexionesCPUDispatch;
 extern t_dictionary* conexionesCPUInterrupt;
 extern t_dictionary* conexionesIO;
+extern t_dictionary* colasDeIO;
 
 // Conexiones Servidor, son los que escucha el kernel (constantes)
 extern int server_fd_dispatch;
@@ -28,7 +30,6 @@ void iniciarConexionesKernel();
 void recibirConexionesDispatch();
 void recibirConexionesInterrupt();
 void recibirConexionesIO();
-// void* atenderCPU(void* arg);
 // void* atenderIO(void* arg);
 void cerrarConexionesKernel();
 bool solicitarEspacioMemoria(int tamanio);

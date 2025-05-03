@@ -110,20 +110,44 @@ void planificarConDesalojo() { // TODO: Implementar
     }
 }
 
-int buscarIndiceConMayorEstimacion(t_list* colaExec) {
+int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
     int indiceProc = -1;
     int64_t estMax = -1;
     int size = list_size(colaExec);
     for (int i = 0; i < size; i++) {
         t_proceso* proc = list_get(colaExec, i);
-        if (proc->estimacion > estMax) {
-            estMax = proc->estimacion;
+        int64_t estimacionRestante = calcularEstimacionRestante(proc);
+        if (estimacionRestante > estMax) { // Compara contra lo que le queda, no contra la estimacion original.
+            estMax = estimacionRestante;
             indiceProc = i;
         }
     }
     return indiceProc;
 }
 
+int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
+    int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
+    return proceso->estimacion - tiempoEjecutado;
+}
+
+void actualizarEstimacion(t_proceso* proceso) {
+    if(proceso->tiempos[ESTADO_EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
+        proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
+    }
+    else { // Actualizo la estimacion con la formula de SJF
+        proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
+        // TODO: Este temporizador deberia reiniciarse, pero no si se hace acá. Hay q decidir.
+    }
+}
+
+void planificadorCortoPlazo() {
+  if(configKernel->algoritmo_corto_plazo == "SRT") {
+    planificarConDesalojo();
+  }
+  else {
+    planificarSinDesalojo();
+  }
+}
 
 void planificarSinDesalojo() {
   while(1) {
@@ -151,14 +175,46 @@ void planificarSinDesalojo() {
 }
 
 void enviarProcesoACPU(t_proceso* proceso) {
-  // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo.
+  // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo. Esto es para Sin Desalojo.
   int conexion = encontrarCPULibre(); 
   if(conexion == -1) {
     log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pid);
   }
   else {
     // TODO quizas haya q usar otra funcion.
-    enviarPCB(proceso->pcb, conexion); // Envio el PCB a la CPU
+    enviarPCB(conexion, proceso->pcb); // Envio el PCB a la CPU
+    pthread_t hiloCPU;
+    pthread_create(&hiloCPU, NULL, atenderCPU, (void*)(intptr_t) conexion); // Creo un hilo para atender la CPU a la que le envio el PCB.
+    pthread_detach(hiloCPU); 
+  }
+}
+
+void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
+  int cliente_fd = (int)(intptr_t) arg; // Cast to intptr_t for portability, then to int
+  while (1) {
+      int codigoOperacion = recibir_operacion(cliente_fd); // Recibo la operacion de la CPU
+      switch (codigoOperacion) { // TODO: Ir completando.
+        case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
+          t_list* lista = recibir_paquete(cliente_fd); // TODO: Ver como nos lo manda memoria
+          char* rutaArchivo = list_get(lista, 0); // Obtengo la ruta del archivo pseudocodigo
+          int tamanio = atoi(list_get(lista, 1)); // TODO: Esta parte puede estar mal.
+          crearProceso(rutaArchivo, tamanio);
+          list_destroy_and_destroy_elements(lista, free); // Destruyo la lista y los elementos que contiene
+          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
+          break;
+        case EXIT: // Nos llega sin parametros.
+          /* code */
+          break;
+        case DUMP_MEMORY:
+          /* code */        
+          break;
+        case IO:
+          /* code */
+          break;
+        default:
+          log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
+          break;
+      }
   }
 }
 

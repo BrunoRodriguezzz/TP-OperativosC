@@ -13,6 +13,7 @@ typedef enum
 	MENSAJE,  //arranca en cero
 	PAQUETE,
 	PCB,
+	PEDIDO_PCB,
 	HANDSHAKE,
 	HANDSHAKE_ACK,
 	SOLMEMORIAKERNEL,
@@ -20,9 +21,12 @@ typedef enum
 	INTRUCCION,
 	PEDIDO_INSTRUCCION,
 	PEDIDO_IO,
-	FINPROCESO
+	FINPROCESO,
+	IO,
+	INIT_PROC,
+	DUMP_MEMORY,
+	EXIT
 }op_code;
-
 typedef struct
 {
 	int size;
