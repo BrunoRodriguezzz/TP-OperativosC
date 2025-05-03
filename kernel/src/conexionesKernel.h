@@ -12,6 +12,7 @@
 typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
     int conexion;
     bool libre;
+    int pidEjecutando; // PID del proceso que está ejecutando
 } t_conexionCPU;
 
 // Conexiones Cliente, son los que se conectan al kernel
