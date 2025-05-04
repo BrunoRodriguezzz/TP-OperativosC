@@ -17,6 +17,6 @@ t_proceso* conseguirProcesoPorPID(int pid);
 bool estaLibre(void* conexionCPU);
 void actualizarEstimacion(t_proceso* proceso);
 void* atenderCPU(void* arg);
-
+bool pedirDumpMemoria(int pid);
 
 #endif /* _PLANIFICADORCP_H */

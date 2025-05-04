@@ -5,6 +5,7 @@
 #include <commons/config.h>
 #include <configKernel.h>
 #include <conexionesKernel.h>
+#include <t_proceso.h>
 
 // #include <utils/conexiones.h>
 // #include <utils/envios.h>

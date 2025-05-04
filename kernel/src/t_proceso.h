@@ -39,7 +39,7 @@ void destruirProceso(t_proceso* proceso);
 void inicializarDiccionarioEstados();
 void inicializarMetricas(int vector[ESTADOS_CANTIDAD]);
 void aumentarContadorEnEstado(estado_proceso ESTADO, t_proceso* proceso);
-void inicializarTiempos(double vector[ESTADOS_CANTIDAD]);
+void inicializarTiempos(int64_t vector[ESTADOS_CANTIDAD]);
 bool ordenTamanio(void* a, void* b);
 void agregarNew(t_proceso* proceso);
 void pasarProcesoAReady(t_proceso* proceso);

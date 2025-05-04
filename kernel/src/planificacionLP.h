@@ -13,7 +13,7 @@
 
 // int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc); 
 void iniciarPlanificacionLargoPlazo();
-void planificadorLargoPlazo();
+void* planificadorLargoPlazo();
 void terminal();
 void procesarCola(char* estado, pthread_mutex_t* mutex);
 

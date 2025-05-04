@@ -34,7 +34,7 @@ void planificarConDesalojo() {
 
         // 1) Extraigo el proceso de menor estimación de READY
         pthread_mutex_lock(&cola_ready);
-          t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+          t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
           t_proceso* nuevo = list_remove(colaReady, 0);
         pthread_mutex_unlock(&cola_ready);
 
@@ -42,7 +42,7 @@ void planificarConDesalojo() {
         t_conexionCPU* cpuLibre = encontrarCPULibre();
         if (cpuLibre->conexion >= 0) {
             pthread_mutex_lock(&cola_exec);
-              t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+              t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
               list_add(colaExec, nuevo);
             pthread_mutex_unlock(&cola_exec);
 
@@ -59,7 +59,7 @@ void planificarConDesalojo() {
 
         // 3) Si no hay CPU libre, busco candidato a desalojo
         pthread_mutex_lock(&cola_exec);
-          t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+          t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
 
           // Encuentra el índice del proceso con mayor ráfaga restante real
           int idxMax = buscarIndiceConMayorEstimacion(colaExec);
@@ -144,12 +144,12 @@ void planificarSinDesalojo() {
 
     // Saco el primer proceso de la cola de READY
     pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-    t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+    t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
     t_proceso* proceso = list_remove(colaReady, 0); // Saco el primer proceso de la lista
     pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
 
     pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
-    t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+    t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
     list_add(colaExec, proceso); // Agrego el proceso a la cola de EXEC
     pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
 
@@ -164,7 +164,7 @@ void enviarProcesoACPU(t_proceso* proceso) {
   // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo. Esto es para Sin Desalojo.
   t_conexionCPU* conexionCPU = encontrarCPULibre(); 
   if(conexionCPU == NULL) {
-    log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pid);
+    log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pcb->PID);
   }
   else {
     // TODO quizas haya q usar otra funcion.
@@ -181,11 +181,11 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
       switch (codigoOperacion) { // TODO: Ir completando.
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
-          t_list* lista = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
-          char* rutaArchivo = list_get(lista, 0); // Obtengo la ruta del archivo pseudocodigo
-          int tamanio = atoi(list_get(lista, 1)); // TODO: Esta parte puede estar mal.
+          t_list* listaProceso = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
+          char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
+          int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
           crearProceso(rutaArchivo, tamanio);
-          list_destroy_and_destroy_elements(lista, free); // Destruyo la lista y los elementos que contiene
+          list_destroy_and_destroy_elements(listaProceso, free); // Destruyo la lista y los elementos que contiene
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
           break;
         case EXIT: // Nos llega sin parametros.
@@ -215,9 +215,13 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
   }
 }
 
+bool pedirDumpMemoria(int pid) {
+  return true; // TODO: Implementar
+}
+
 t_proceso* conseguirProcesoPorPID(int pid) {
   pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
-  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, ESTADO_EXEC);
+  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
   pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
   t_proceso* proceso;
   // Busco el proceso en la cola de EXEC

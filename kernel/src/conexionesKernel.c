@@ -44,8 +44,8 @@ int handshakeKernel(int socket_cliente, char** identificador) {
 void iniciarConexionesKernel() {
     // Creo las conexiones
     server_fd_dispatch = crearConexionServidor(configKernel->puerto_escucha_dispatch);
-    // server_fd_interrupt = crearConexionServidor(configKernel->puerto_escucha_interrupt);
-    // server_fd_io = crearConexionServidor(configKernel->puerto_escucha_io);
+    server_fd_interrupt = crearConexionServidor(configKernel->puerto_escucha_interrupt);
+    server_fd_io = crearConexionServidor(configKernel->puerto_escucha_io);
 
     // Creo los diccionarios
     conexionesCPUDispatch = dictionary_create();
@@ -88,8 +88,10 @@ void recibirConexionesInterrupt() {
         int cliente_fd = esperarCliente(server_fd_interrupt); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Interrupt");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        //handshakeKernel(cliente_fd, CPU_DISPATCH); // Recibo el handshake y guardo todo en memoria dinamica TODO
-        dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd); // Agrego al diccionario
+        //handshakeKernel(cliente_fd, CPU_DISPATCH); // TODO Recibo el handshake y guardo todo en memoria dinamica 
+        int* cliente_fd_ptr = malloc(sizeof(int));
+        *cliente_fd_ptr = cliente_fd;
+        dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd_ptr); // Agrego al diccionario
         // No hago un hilo para el interrupt porque no recibo mensajes, solo envio interrupciones.
     }
 }
@@ -102,11 +104,15 @@ void recibirConexionesIO() {
         //handshakeKernel(cliente_fd, CPU_DISPATCH); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
-            list_add(listaDeConexionesDeEsaIO, cliente_fd); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            int* cliente_fd_ptr = malloc(sizeof(int));
+            *cliente_fd_ptr = cliente_fd;
+            list_add(listaDeConexionesDeEsaIO, cliente_fd_ptr); // Agrego el nuevo socket a la lista de conexiones de esa IO
         }
         else {
             t_list* listaDeConexionesDeEsaIO = list_create();
-            list_add(listaDeConexionesDeEsaIO, cliente_fd); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            int* cliente_fd_ptr = malloc(sizeof(int));
+            *cliente_fd_ptr = cliente_fd;
+            list_add(listaDeConexionesDeEsaIO, cliente_fd_ptr); // Agrego el nuevo socket a la lista de conexiones de esa IO
             dictionary_put(conexionesIO, identificador, listaDeConexionesDeEsaIO); // Agrego al diccionario esa IO que no tenia.
             t_queue* cola= queue_create(); // Creo una cola de procesos para esa IO
             dictionary_put(colasDeIO, identificador, cola); // Agrego la cola al diccionario

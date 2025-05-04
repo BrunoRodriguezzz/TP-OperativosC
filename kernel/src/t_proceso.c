@@ -1,12 +1,12 @@
 #include "t_proceso.h"
 
-extern t_dictionary* diccionarioColasDeEstados;
+t_dictionary* diccionarioColasDeEstados;
 
 // TODO: Quizas cambiar el diccionario por listas independientes.
 void inicializarDiccionarioEstados() {
     diccionarioColasDeEstados = dictionary_create();
-    char* keys[CANTESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
-    for (int i = 0; i < CANTESTADOS; i++) {
+    char* keys[7] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+    for (int i = 0; i < 7; i++) {
         t_list* cola = list_create();
         dictionary_put(diccionarioColasDeEstados, keys[i], cola);
     }
@@ -28,7 +28,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     
     nuevoProceso->rutaArchivoPseudocodigo = strdup(rutaArchivoPseudocodigo);
     nuevoProceso->tamanioProceso = tamanioProceso;
-    nuevoProceso->estimacion = configKernel->estimacion_inicial; // Estimación inicial
+    nuevoProceso->estimacion = configKernel->estimacionInicial; // Estimación inicial
     
     inicializarMetricas(nuevoProceso->metricas);
     inicializarTiempos(nuevoProceso->tiempos);
@@ -44,20 +44,20 @@ void agregarNew(t_proceso* proceso) {
     // Es el unico q no tiene gestionar métricas o temporizadores. (porque siempre se cargan en ready)
     if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
         pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
-        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, "NEW");
         list_add(colaNew, proceso);
         pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
         sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
         pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
-        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, ESTADO_NEW);
+        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, "NEW");
         list_add_sorted(colaNew, proceso, ordenTamanio);
         pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
         sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else {
-        log_error(logger, "Algoritmo inválido en la configuracion: %d", configKernel->algoritmo_ingreso_a_ready);
+        log_error(logger, "Algoritmo inválido en la configuracion: %s", configKernel->algoritmo_ingreso_a_ready);
     }
 }
 
@@ -86,13 +86,13 @@ void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mut
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
     if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
         pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
         list_add(colaReady, proceso);
         pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
     }
     else { // Es SJF o SRT (SJF con desalojo)
         pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, ESTADO_READY);
+        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
         list_add_sorted(colaReady, proceso, ordenEstimacion);
         pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
     }
@@ -113,7 +113,7 @@ void inicializarMetricas(int vector[ESTADOS_CANTIDAD]) {
     }
 }
 
-void inicializarTiempos(double vector[ESTADOS_CANTIDAD]) {
+void inicializarTiempos(int64_t vector[ESTADOS_CANTIDAD]) {
     for (int i = 0; i < ESTADOS_CANTIDAD; i++)
     {
         vector[i] = 0;

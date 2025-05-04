@@ -21,11 +21,11 @@ void iniciarPlanificacionLargoPlazo() {
     pthread_detach(hiloPlanificador);
 }
 
-void planificadorLargoPlazo() {
+void* planificadorLargoPlazo() {
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
-        procesarCola(ESTADO_SUSPREADY, &cola_SUSP_READY);
-        procesarCola(ESTADO_NEW, &cola_new);
+        procesarCola("SUSPREADY", &cola_SUSP_READY);
+        procesarCola("NEW", &cola_new);
     }
 }
 
