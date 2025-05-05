@@ -15,10 +15,8 @@
 #include <semaphore.h>
 #include <unistd.h>
 #include <utils/pcb.h>
-#include <utils/paquete.h>
+#include <utils/paquetes.h>
 
 sem_t sem_esperar_pcb;
-
-pcb* PCB;
 
 void inicializar_semaforo();

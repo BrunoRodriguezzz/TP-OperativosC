@@ -7,7 +7,8 @@
 #include <utils/pcb.h>
 #include "comunicaciones_cpu.h"
 #include "main.h"
-
+#include <utils/paquetes.h>
+#include "conexiones_cpu.h"
 typedef struct {
     char* opcode;
     char* parametros[];
@@ -18,10 +19,10 @@ typedef enum {
     WRITE,
     READ,
     GOTO,
-    IO,
-    INIT_PROC,
-    DUMP_MEMORY,
-    EXIT  
+   opcode_IO,
+   opcode_INIT_PROC,
+   opcode_DUMP_MEMORY,
+   opcode_EXIT  
 } tipo_opcode;
 
 void ciclo_instruccion(int conexion_memoria);

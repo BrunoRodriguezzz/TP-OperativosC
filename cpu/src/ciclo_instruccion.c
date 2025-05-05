@@ -8,7 +8,7 @@ void ciclo_instruccion(int conexion_memoria){
     
     ejecutar_instruccion(instruccion); //A HACER (seria la parte de decode-execute)
 
-    //PCB->PC += 1; // (lo aumento despues de ejecutar la instruccion, creo que va a ser mas conveniente por el GOTO, q este cambia el pc) 
+    //PCB_CPU->PC += 1; // (lo aumento despues de ejecutar la instruccion, creo que va a ser mas conveniente por el GOTO, q este cambia el pc) 
 
     list_destroy(instruccion);
 }
@@ -19,62 +19,62 @@ t_list* fetch(int conexion_memoria){
     
     t_list* instruccion = recibir_instruccion(conexion_memoria); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write, direccion, valor]
 
-    log_info(logger, "Fetch Instrucción: ## PID: %d - FETCH - Program Counter: %d", PCB->PID, PCB->PC);
+    log_info(logger, "Fetch Instrucción: ## PID: %d - FETCH - Program Counter: %d", PCB_CPU->PID, PCB_CPU->PC);
 
     return instruccion;
 }
 
 void ejecutar_instruccion(t_list* instruccion){ 
 
-    tipo_opcode = list_get(instruccion, 0);
+    tipo_opcode tipo_opcode = list_get(instruccion, 0); //hay que castear
 
     switch(tipo_opcode) {
         case NOOP:
-            log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB->PID);
+            log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB_CPU->PID);
             ejecutar_noop();
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
-                      PCB->PID, list_get(instruccion, 1), list_get(instruccion, 2));
+                PCB_CPU->PID, list_get(instruccion, 1), list_get(instruccion, 2));
             //ejecutar_write(instruccion);
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
-                      PCB->PID, list_get(instruccion, 1));
+                PCB_CPU->PID, list_get(instruccion, 1));
             //ejecutar_read(instruccion);
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
         case GOTO:
             log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
-                      PCB->PID, list_get(instruccion, 1));
+                PCB_CPU->PID, list_get(instruccion, 1));
             ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
-        case IO:
+        case opcode_IO:
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
-                      PCB->PID, list_get(instruccion, 1), list_get(instruccion, 2));
+                PCB_CPU->PID, list_get(instruccion, 1), list_get(instruccion, 2));
             ejecutar_io(instruccion);
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
-        case INIT_PROC:
+        case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
-                      PCB->PID, list_get(instruccion, 1), list_get(instruccion, 2));
+                PCB_CPU->PID, list_get(instruccion, 1), list_get(instruccion, 2));
             ejecutar_init_proc(instruccion);
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
-        case DUMP_MEMORY:
-            log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY", PCB->PID);
+        case opcode_DUMP_MEMORY:
+            log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY", PCB_CPU->PID);
             ejecutar_dump_memory(instruccion);
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
-        case EXIT:
-            log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB->PID);
+        case opcode_EXIT:
+            log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB_CPU->PID);
             ecutar_exit(instruccion);
-            PCB->PC += 1;
+            PCB_CPU->PC += 1;
             break;
         default:
-            log_error(logger, "Instrucción desconocida para PID %d", PCB->PID);
+            log_error(logger, "Instrucción desconocida para PID %d", PCB_CPU->PID);
             break;
     }
 
@@ -96,9 +96,9 @@ void ejecutar_goto(t_list* instruccion) {
     char* direccion_str = list_get(instruccion, 1);
     int nueva_direccion = atoi(direccion_str);
 
-    pcb->PC = nueva_direccion;
+    PCB_CPU->PC = nueva_direccion;
 
-    log_info(logger, "GOTO - PID %d - Nuevo PC: %d", pcb->PID, nueva_direccion);
+    log_info(logger, "GOTO - PID %d - Nuevo PC: %d", PCB_CPU->PID, nueva_direccion);
 }
 
 
@@ -117,7 +117,7 @@ void ejecutar_io(t_list* instruccion){
 
     // 3) Log de la syscall
     log_info(logger, "## PID: %d - Syscall IO - Dispositivo: %s - Tiempo: %d ms",
-             pcb->PID, dispositivo, tiempo);
+        PCB_CPU->PID, dispositivo, tiempo);
 
 
     enviar_instruccion_io_a_kernel(dispositivo, tiempo); // Enviar la instrucción al Kernel
@@ -151,7 +151,7 @@ void ejecutar_init_proc(t_list* instruccion) {
 
     // 3) Log de la syscall
     log_info(logger, "## PID: %d - Syscall INIT_PROC - Archivo: %s - Tamaño: %d",
-             pcb->PID, archivo, tamanio);
+        PCB_CPU->PID, archivo, tamanio);
 
     // 4) Enviar la instrucción al Kernel
     enviar_instruccion_init_proc_a_kernel(archivo, tamanio);
@@ -174,7 +174,7 @@ void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio){
 
 void ejecutar_dump_memory(t_list* instruccion) {
 
-    log_info(logger, "## PID: %d - Syscall DUMP_MEMORY", pcb->PID);
+    log_info(logger, "## PID: %d - Syscall DUMP_MEMORY", PCB_CPU->PID);
     enviar_instruccion_dump_memory_a_kernel();
 }
 
@@ -187,7 +187,7 @@ void enviar_instruccion_dump_memory_a_kernel() {
 }
 
 void ejecutar_exit(t_list* instruccion) {
-    log_info(logger, "## PID: %d - Syscall EXIT", pcb->PID);
+    log_info(logger, "## PID: %d - Syscall EXIT", PCB_CPU->PID);
     enviar_instruccion_exit_a_kernel();
 }
 

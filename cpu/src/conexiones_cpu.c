@@ -1,5 +1,7 @@
 #include "conexiones_cpu.h"
 
+pcb* PCB_CPU; //GLOBAL PCB
+
 void* conectar_con_kernel_dispatch(void* id_cpu_) {
     char* id_cpu = (char*) id_cpu_;
     int conexion_kernel;
