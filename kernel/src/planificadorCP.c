@@ -206,7 +206,21 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           }
           break;
         case IO:
-          /* code */
+          t_list* listaIO = recibir_paquete(conexionCPU->conexion); // Recibo la lista con los datos.
+          // TODO revisar el orden en el que me llega la info.
+          char* identificadorIO = list_get(listaIO, 0); // Obtengo el identificador de la IO
+          int64_t tiempo = atoi(list_get(listaIO, 1)); // Obtengo el tiempo de la IO
+
+          if(dictionary_has_key(conexionesIO, identificadorIO)) { // Esta IO Existe
+            t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // Consigo el proceso que se esta ejecutando
+            t_queue* colaIO = dictionary_get(colasDeIO, identificadorIO); // Consigo la cola de IO
+            queve_push(colaIO, proceso); // TODO: Implementar semáforos. No reconoce bien la funcion.
+            moverProcesoABloqueado(proceso); // TODO: Implementar. Muevo el proceso a la cola de bloqueados
+          }
+          else {
+            log_error(logger, "La IO %s no existe", identificadorIO);
+            finalizarProceso(conseguirProcesoPorPID(conexionCPU->pidEjecutando)); // Finalizo el proceso
+          }
           break;
         default:
           log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
