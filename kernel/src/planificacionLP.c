@@ -1,19 +1,5 @@
 #include "planificacionLP.h"
 
-// Declaro los distintos semáforos que se van a ir usando para coordinar los hilos de los procesos.
-// Del otro TP
-// sem_t sem_multiprogramacion;
-// sem_t habilitar_corto_plazo;
-// sem_t hay_en_estado_ready;
-// sem_t hay_en_estado_new;
-// sem_t desalojo_proceso;
-// sem_t hay_proceso_exec;
-// sem_t hay_proceso_en_bloq;
-// sem_t sem_vrr;
-// sem_t sem_proceso_create;  // ← aquí
-
-//Cambiar el enum
-
 void iniciarPlanificacionLargoPlazo() {
     // inicializarTodosLosSemaforos(); //TODO funcion, nose si va aca.
     pthread_t hiloPlanificador;
@@ -97,25 +83,4 @@ Pasos planificador LP:
 4. Puede darse que llegue un proceso cuando la memoria no tenia espacio. 
     Si el algoritmo es FIFO, se lo deja en NEW y se espera a que haya espacio.
     Si el algoritmo es PMCP, se tiene que revisar si hay espacio en memoria para ese proceso. 
-
-Cosas por hacer: 
-- Hacer varias listas una para cada estado. 
-- Inicializar cada una de las listas.
-- Revisar semáforos. 
-   - Buscar zonas críticas.
-   - Buscar casos de constructor y consumidor.
-    - El planificador de corto plazo es el consumidor y el largo plazo es el productor. No se si hay más.
-   - Probablemente uno por lista (REVISAR).
-- Hacer que inicie con un ENTER.
-- Que significa que llega un proceso? Que nos dan?
-- De donde sale el tamaño del proceso?
-- Hacer el algoritmo FIFO y PMCP.
-*/
-
-/*
-Preguntas planificación
-    1. ¿De donde nos llegan los procesos? Qué es lo que nos llega (archivo, ruta)?
-    2. ¿Como inicializo el estado de la cola en NEW? Quien se encarga de hacer eso?
-    3. Como ves el crear un diccionario que almacene las colas de los estados?
-
 */

@@ -79,6 +79,7 @@ void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay
         conexionCPU->conexion = cliente_fd;
         conexionCPU->libre = true; // Inicialmente está libre
         conexionCPU->pidEjecutando = -1; // No hay proceso ejecutándose al principio
+        
         dictionary_put(conexionesCPUDispatch, identificador, conexionCPU); // Agrego al diccionario
     }
 }
@@ -96,7 +97,7 @@ void recibirConexionesInterrupt() {
     }
 }
 
-void recibirConexionesIO() { 
+void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
         log_info(logger, "Se conecto un IO");
@@ -104,20 +105,26 @@ void recibirConexionesIO() {
         //handshakeKernel(cliente_fd, CPU_DISPATCH); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
-            int* cliente_fd_ptr = malloc(sizeof(int));
-            *cliente_fd_ptr = cliente_fd;
-            list_add(listaDeConexionesDeEsaIO, cliente_fd_ptr); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            t_conexionIO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
+            list_add(listaDeConexionesDeEsaIO, (void*) conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
         }
         else {
             t_list* listaDeConexionesDeEsaIO = list_create();
-            int* cliente_fd_ptr = malloc(sizeof(int));
-            *cliente_fd_ptr = cliente_fd;
-            list_add(listaDeConexionesDeEsaIO, cliente_fd_ptr); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            t_conexionIO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
+            list_add(listaDeConexionesDeEsaIO, (void*) conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
             dictionary_put(conexionesIO, identificador, listaDeConexionesDeEsaIO); // Agrego al diccionario esa IO que no tenia.
             t_queue* cola= queue_create(); // Creo una cola de procesos para esa IO
             dictionary_put(colasDeIO, identificador, cola); // Agrego la cola al diccionario
         }
     }
+}
+
+t_conexionIO* crearConexionIO(int cliente_fd) {
+    t_conexionIO* conexionIO = malloc(sizeof(t_conexionIO));
+    conexionIO->socket = cliente_fd;
+    conexionIO->libre = true; // Inicialmente está libre
+    conexionIO->pidEjecutando = -1; // No hay proceso ejecutándose al principio
+    return conexionIO;
 }
 
 // void* atenderIO(void* arg) {

@@ -189,7 +189,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
           break;
         case EXIT: // Nos llega sin parametros.
-          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // TODO: Implementar
+          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
           finalizarProceso(proceso); // Finalizo el proceso
           // Esto no se si es asi pero bueno entiendo que funciona asi:
           conexionCPU->libre = true; // La CPU queda libre
@@ -198,8 +198,8 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
         case DUMP_MEMORY:
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la lista de procesos
           int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
-          if(pedirDumpMemoria(pid)) { // TODO: Implementar, es bloqueante.
-            // Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
+          if(pedirDumpMemoria(pid)) { // Es bloqueante.
+            // TODO: Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
           }
           else {
             finalizarProceso(conseguirProcesoPorPID(pid)); // Finalizo el proceso
@@ -215,8 +215,25 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
   }
 }
 
-bool pedirDumpMemoria(int pid) {
-  return true; // TODO: Implementar
+bool pedirDumpMemoria(int pid) { // TODO: Implementar
+  int conexionMemoria = crearConexionMemoria();
+  if(conexionMemoria == -1) {
+    log_error(logger, "No se pudo conectar a la memoria");
+    return false;
+  }
+  t_paquete* paquete = crear_paquete();
+  paquete->codigo_operacion = DUMP_MEMORY;
+  agregar_a_paquete(paquete, &pid, sizeof(int)); // Agrego el PID al paquete
+  enviar_paquete(paquete, conexionMemoria); // Envio el paquete a memoria
+  eliminar_paquete(paquete); // Elimino el paquete
+  int respuesta;
+  recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
+  liberar_conexion(conexionMemoria); // Libero la conexion
+  if (respuesta == -1) {
+    log_error(logger, "No se pudo realizar el dump de memoria: %d", pid);
+    return false; // No se pudo realizar el dump de memoria
+  }  
+  return true; 
 }
 
 t_proceso* conseguirProcesoPorPID(int pid) {
