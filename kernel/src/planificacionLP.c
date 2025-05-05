@@ -15,7 +15,7 @@ void* planificadorLargoPlazo() {
     }
 }
 
-void procesarCola(char* estado, pthread_mutex_t* mutex) {
+void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
     pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
     t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
     pthread_mutex_unlock(mutex); // Desbloqueo el mutex
@@ -27,7 +27,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) {
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
             list_remove(cola, 0);
             pthread_mutex_unlock(mutex); // Desbloqueo el mutex
-            // TODO Envio lo que necesite memoria. tamanio, archivo y pid.
+            enviarInformacionMemoria(proceso); // Envio la info a memoria
         } else {
             break;
         }
@@ -60,16 +60,28 @@ void terminal () {
     iniciarPlanificacionLargoPlazo();
 }
 
-// Por ahora no se si va a ser necesario hacerlo de esta forma.
-// int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc){
-//     t_paquete* paquete = crear_paquete(INICIAR_PROCESO);
+void enviarInformacionMemoria(t_proceso* proceso) {
+    // Envio el tamanio, el archivo y el pid a memoria.
+    int tamanio = proceso->tamanioProceso;
+    char* rutaArchivo = proceso->rutaArchivoPseudocodigo;
+    int pid = proceso->pcb->PID;
 
-//     agregar_a_paquete(paquete, &pidProc, sizeof(int));
-//     agregar_a_paquete_string(paquete, archivo_de_proceso, strlen(archivo_de_proceso) + 1);
+    // Envio a memoria
+    int conexionMemoria = crearConexionMemoria();
+    if (conexionMemoria == -1) {
+        log_error(logger, "No se pudo conectar a la memoria");
+        return;
+    }
 
-//     enviar_paquete(paquete, config_kernel->SOCKET_MEMORIA);
-//     eliminar_paquete(paquete);
-// }
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = INIT_PROC;
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    agregar_a_paquete(paquete, rutaArchivo, strlen(rutaArchivo) + 1);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, conexionMemoria);
+    eliminar_paquete(paquete);
+    close(conexionMemoria);
+}
 
 /*
 Pasos planificador LP:

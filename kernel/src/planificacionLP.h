@@ -16,5 +16,6 @@ void iniciarPlanificacionLargoPlazo();
 void* planificadorLargoPlazo();
 void terminal();
 void procesarCola(char* estado, pthread_mutex_t* mutex);
+void enviarInformacionMemoria(t_proceso* proceso);
 
 #endif /* UTILS_H_ */

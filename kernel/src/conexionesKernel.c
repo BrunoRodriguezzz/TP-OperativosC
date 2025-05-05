@@ -106,12 +106,12 @@ void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
             t_conexionIO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
-            list_add(listaDeConexionesDeEsaIO, (void*) conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            list_add(listaDeConexionesDeEsaIO, conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
         }
         else {
             t_list* listaDeConexionesDeEsaIO = list_create();
             t_conexionIO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
-            list_add(listaDeConexionesDeEsaIO, (void*) conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
+            list_add(listaDeConexionesDeEsaIO, conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
             dictionary_put(conexionesIO, identificador, listaDeConexionesDeEsaIO); // Agrego al diccionario esa IO que no tenia.
             t_queue* cola= queue_create(); // Creo una cola de procesos para esa IO
             dictionary_put(colasDeIO, identificador, cola); // Agrego la cola al diccionario
