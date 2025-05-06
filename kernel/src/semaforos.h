@@ -15,4 +15,7 @@ extern pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la co
 extern pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
 extern pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
 
+void inicializarSemaforos();
+void destruirSemaforos();
+
 #endif /* _SEMAFOROS_H_ */

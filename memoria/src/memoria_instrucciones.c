@@ -2,12 +2,18 @@
 
 //funcion que recibe PID Y PC
 
+t_dictionary* diccionario_tabla_de_paginas_porPID;
+t_dictionary* diccionario_de_instrucciones_porPID;
+t_config_memoria* config_memoria;
+
 void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario de listas con pid como key
     int pid;
     int pc;
     int desplazamiento = 0;
     int size, tam;   
     void * buffer = recibir_buffer(&size, socket_kernel);
+    diccionario_tabla_de_paginas_porPID = dictionary_create();
+    diccionario_de_instrucciones_porPID = dictionary_create();
 
 // recibimos el PID
     memcpy(&pid, buffer + desplazamiento, sizeof(int));
@@ -121,9 +127,9 @@ void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones
     free(pid_en_string);
 }
 
-void crear_diccionario_tabla_de_paginas_porPID(){
-    diccionario_tabla_de_paginas_porPID = dictionary_create();
-}
+// void crear_diccionario_tabla_de_paginas_porPID(){
+//     diccionario_tabla_de_paginas_porPID = dictionary_create();
+// }
 
 void enviar_instruccion_a_cpu(int socket_cpu, int pid) { 
     int program_counter;

@@ -6,9 +6,7 @@
 
 int server_escuchar(int server_socket);
 void* procesar_conexion(void* arg);
-void procesar_solicitud_memoria(int cliente_fd);
+int procesar_solicitud_memoria(int cliente_fd);
 void inicializar_semaforo(sem_t sem, int param_inicializador);
-
-extern sem_t sem_lectura_archivo;
 
 #endif

@@ -1,7 +1,5 @@
 #include "configKernel.h"
 
-
-
 t_config_kernel* configKernel;
 
 void iniciar_config_kernel() {

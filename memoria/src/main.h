@@ -17,8 +17,11 @@
 #include <utils/config.h>
 #include <utils/paquetes.h>
 #include <commons/string.h>
-
 #include "memoria_peticiones.h"
+#include "globales_memoria.h"
+#include "config_memoria.h"
 
+void inicializar_config(char* pathConfigMEM);
+int server_escuchar();
 
 #endif

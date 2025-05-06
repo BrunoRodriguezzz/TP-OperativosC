@@ -1,5 +1,7 @@
 #include "memoria_peticiones.h"
 
+
+
 void inicializar_semaforo(sem_t sem, int param_inicializador) {
     sem_init(&sem, 0, param_inicializador);
 }
@@ -8,6 +10,8 @@ int server_escuchar(int server_socket) {
     int cliente_socket = esperarCliente(server_socket);
     int* socket_cliente = malloc(sizeof(int));
     *socket_cliente = cliente_socket;
+
+    inicializar_semaforo(sem_lectura_archivo, 1);
 
     if (cliente_socket != -1) {
         pthread_t hilo;
@@ -20,9 +24,6 @@ int server_escuchar(int server_socket) {
 
 void* procesar_conexion(void* arg) {
     int cliente_fd = *(int*) arg;
-    sem_t sem_lectura_archivo;
-    inicializar_semaforo(sem_lectura_archivo, 1); 
-
     free(arg); // libera el malloc del main
 
     t_list* lista;
@@ -49,9 +50,16 @@ void* procesar_conexion(void* arg) {
                 int pid = PCB->PID; //obtengo el pid del pcb
                 enviar_instruccion_a_cpu(cliente_fd, pid);
                 break;
-            /*case SOLMEMORIAKERNEL:
-                procesar_solicitud_memoria(cliente_fd);
-                break;*/
+            case SOLMEMORIAKERNEL:
+                if(procesar_solicitud_memoria(cliente_fd)){
+                    log_info(logger, "Hay suficiente memoria disponible");
+                    // TODO: Enviar respuesta al kernel 
+                }
+                else{
+                    log_info(logger, "No hay suficiente memoria disponible");
+                }
+
+                break;
             case -1:
                 log_error(logger, "El cliente se desconecto. Terminando servidor");
                 pthread_exit((void*)EXIT_FAILURE);
@@ -63,37 +71,28 @@ void* procesar_conexion(void* arg) {
             }
         }
 	return 0;
+
 }
-/*
-void procesar_solicitud_memoria(int cliente_fd) {
+
+
+int procesar_solicitud_memoria(int cliente_fd){
     log_info(logger, "Recibí un pedido de espacio de memoria");
 
     t_list* lista = recibir_paquete(cliente_fd);
-    int tamanio;
+    //int tamanio = *(int*) list_get(lista, 0);    OTRA FORMA DE HACERLO
+    int tamanio; 
     memcpy(&tamanio, list_get(lista, 0), sizeof(int));
     list_destroy(lista);
 
     log_info(logger, "El cliente pidió %d bytes de memoria", tamanio);
 
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = RTAMEMORIAKERNEL;
-
-    int rta;
-
-    if (tamanio <= memoria_disponible_mock) {
-        memoria_disponible_mock -= tamanio; // Reservo memoria
-        rta = 1; // OK
-        log_info(logger, "Memoria disponible ahora: %d bytes", memoria_disponible_mock);
-    } else {
-        rta = 0; // ERROR
+    if(config_memoria->tam_memoria >= tamanio){
+        log_info(logger, "Hay suficiente memoria disponible");
+        return 1;
+    }
+    else{
         log_warning(logger, "No hay suficiente memoria disponible");
+        return 0;
     }
 
-    agregar_a_paquete(paquete, &rta, sizeof(int));
-    enviar_paquete(paquete, cliente_fd);
-    eliminar_paquete(paquete);
-
-    log_info(logger, "Respuesta enviada al cliente");
 }
-
-*/

@@ -204,3 +204,15 @@ void cerrarConexionesKernel() {
     dictionary_destroy_and_destroy_elements(conexionesIO, (void*) close); // Quizas no haga falta, revisar cuando se trabaje con IO
     dictionary_destroy_and_destroy_elements(colasDeIO, (void*) queue_destroy_and_destroy_elements); // TODO Revisar
 }
+
+void inicializarKernel() { // TODO: Ir completando.
+    // Inicializar el logger
+    logger = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+    inicializarDiccionarioEstados();
+    // Inicializar la configuración
+    iniciar_config_kernel();
+    // Inicializar las conexiones
+    iniciarConexionesKernel(); // A partir de aca deberia poder recibir todas las conexiones.
+    inicializarSemaforos(); // Inicializo todos los semáforos.
+    // TODO: Deberia iniciar el planificador a corto plazo. 
+}

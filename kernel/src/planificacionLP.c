@@ -46,7 +46,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
 
 // Cambio la función de terminal porque hasta donde entiendo readline no retorna null sino una cadena vacía al mandarle un enter
 
-void terminal () {
+void terminal() {
     char* leido;
     do{
         leido = readline("Para iniciar la planificacion de largo plazo, presione ENTER: ");
