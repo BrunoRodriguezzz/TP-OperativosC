@@ -161,7 +161,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
 
         int tam_instruccion = sizeof(parametro); // A chequear si funciona el sizeOF creo que si 
         
-        agregar_a_paquete(paquete, tam_instruccion , sizeof(int)); // Agregar tamanio cada instrucción al paquete
+        agregar_a_paquete(paquete, (void*)&tam_instruccion , sizeof(int)); // Agregar tamanio cada instrucción al paquete
         agregar_a_paquete(paquete, parametro, tam_instruccion); // Agregar instrucion cada instrucción al paquete
     }
 

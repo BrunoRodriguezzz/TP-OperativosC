@@ -26,7 +26,7 @@ t_list* fetch(int conexion_memoria){
 
 void ejecutar_instruccion(t_list* instruccion){ 
 
-    tipo_opcode tipo_opcode = list_get(instruccion, 0); //hay que castear
+    tipo_opcode tipo_opcode = (tipo_opcode) list_get(instruccion, 0);
 
     switch(tipo_opcode) {
         case NOOP:
@@ -36,30 +36,30 @@ void ejecutar_instruccion(t_list* instruccion){
             break;
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
-                PCB_CPU->PID, list_get(instruccion, 1), list_get(instruccion, 2));
+                PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
             //ejecutar_write(instruccion);
             PCB_CPU->PC += 1;
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
-                PCB_CPU->PID, list_get(instruccion, 1));
+                PCB_CPU->PID, (char*) list_get(instruccion, 1));
             //ejecutar_read(instruccion);
             PCB_CPU->PC += 1;
             break;
         case GOTO:
             log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
-                PCB_CPU->PID, list_get(instruccion, 1));
+                PCB_CPU->PID, (char*) list_get(instruccion, 1));
             ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
         case opcode_IO:
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
-                PCB_CPU->PID, list_get(instruccion, 1), list_get(instruccion, 2));
+                PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
             ejecutar_io(instruccion);
             PCB_CPU->PC += 1;
             break;
         case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
-                PCB_CPU->PID, list_get(instruccion, 1), list_get(instruccion, 2));
+                PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
             ejecutar_init_proc(instruccion);
             PCB_CPU->PC += 1;
             break;
@@ -70,7 +70,7 @@ void ejecutar_instruccion(t_list* instruccion){
             break;
         case opcode_EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB_CPU->PID);
-            ecutar_exit(instruccion);
+            ejecutar_exit(instruccion);
             PCB_CPU->PC += 1;
             break;
         default:
@@ -93,7 +93,7 @@ void ejecutar_goto(t_list* instruccion) {
         return;
     }
 
-    char* direccion_str = list_get(instruccion, 1);
+    char* direccion_str = (char*) list_get(instruccion, 1);
     int nueva_direccion = atoi(direccion_str);
 
     PCB_CPU->PC = nueva_direccion;
@@ -112,8 +112,8 @@ void ejecutar_io(t_list* instruccion){
     }
 
     // 2) Extraer parámetros
-    char* dispositivo = list_get(instruccion, 1);
-    int tiempo = atoi(list_get(instruccion, 2));
+    char* dispositivo = (char*) list_get(instruccion, 1);
+    int tiempo = atoi((char*) list_get(instruccion, 2));
 
     // 3) Log de la syscall
     log_info(logger, "## PID: %d - Syscall IO - Dispositivo: %s - Tiempo: %d ms",
@@ -146,8 +146,8 @@ void ejecutar_init_proc(t_list* instruccion) {
     }
 
     // 2) Extraer parámetros
-    char* archivo = list_get(instruccion, 1);
-    int tamanio = atoi(list_get(instruccion, 2));
+    char* archivo = (char*) list_get(instruccion, 1);
+    int tamanio = atoi((char*) list_get(instruccion, 2));
 
     // 3) Log de la syscall
     log_info(logger, "## PID: %d - Syscall INIT_PROC - Archivo: %s - Tamaño: %d",

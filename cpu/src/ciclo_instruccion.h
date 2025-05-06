@@ -1,3 +1,6 @@
+#ifndef CICLOINST_CPU_H_
+#define CICLOINST_CPU_H_
+
 #include <utils/conexiones.h>
 #include <utils/envios.h>
 #include <utils/paquetes.h>
@@ -9,10 +12,6 @@
 #include "main.h"
 #include <utils/paquetes.h>
 #include "conexiones_cpu.h"
-typedef struct {
-    char* opcode;
-    char* parametros[];
-} t_tipo_instruccion;
 
 typedef enum {
     NOOP,
@@ -25,6 +24,11 @@ typedef enum {
    opcode_EXIT  
 } tipo_opcode;
 
+typedef struct {
+    tipo_opcode opcode;
+    char* parametros[];
+} t_tipo_instruccion;
+
 void ciclo_instruccion(int conexion_memoria);
 t_list* fetch(int conexion_memoria);
 void ejecutar_instruccion(t_list* instruccion);
@@ -32,3 +36,12 @@ tipo_opcode opcode_data(t_list* instruccion);
 void ejecutar_noop();
 void ejecutar_goto(t_list* instruccion);
 void ejecutar_io(t_list* instruccion);
+void enviar_instruccion_exit_a_kernel();
+void ejecutar_exit(t_list* instruccion);
+void enviar_instruccion_dump_memory_a_kernel();
+void ejecutar_dump_memory(t_list* instruccion);
+void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio);
+void ejecutar_init_proc(t_list* instruccion);
+void enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo);
+
+#endif
