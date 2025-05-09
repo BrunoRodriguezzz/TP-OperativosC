@@ -1,6 +1,6 @@
 #include "config_memoria.h"
+#include "globales_memoria.h"
 
-t_config_memoria* config_memoria;
 
 void inicializar_config(char* pathConfigMEM)
 {

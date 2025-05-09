@@ -1,7 +1,7 @@
 #ifndef CONFIGMEM_H_
 #define CONFIGMEM_H_
 
-#include "main.h"
+//#include "main.h"
 #include <commons/config.h>
 #include <stdio.h>
 #include <stdlib.h>
