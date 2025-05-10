@@ -1,8 +1,6 @@
 #include "conexiones_cpu.h"
 
-pcb* PCB_CPU; //GLOBAL PCB
-
-void* conectar_con_kernel_dispatch(void* id_cpu_) {
+void conectar_con_kernel_dispatch(void* id_cpu_) {
     char* id_cpu = (char*) id_cpu_;
     int conexion_kernel;
     char* ip_kernel = config_get_string_value(config_cpu, "IP_KERNEL");
@@ -12,7 +10,7 @@ void* conectar_con_kernel_dispatch(void* id_cpu_) {
     conexion_kernel = crearConexionCliente(ip_kernel, puerto_kernel);
     if (conexion_kernel == -1) {
         log_error(logger, "Fallo al conectar con Kernel");
-        return -1;
+        exit(1);
     }
 
     // Enviar el ID del CPU al Kernel
@@ -24,11 +22,11 @@ void* conectar_con_kernel_dispatch(void* id_cpu_) {
         exit(1);
     }
 
-    pcb* PCB = recibirPCB(conexion_kernel);  // el PCB es global
+    PCB_CPU = recibirPCB(conexion_kernel);  // el PCB es global
     
-    if (PCB == NULL) {
+    if (PCB_CPU == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
-        return -1;
+        exit(1);
     }
 
     sem_post(&sem_esperar_pcb);
@@ -47,7 +45,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
     conexion_kernel = crearConexionCliente(ip_kernel, puerto_kernel);
     if (conexion_kernel == -1) {
         log_error(logger, "Fallo al conectar con Kernel");
-        return -1;
+        exit(1);
     }
 
     // Enviar el ID del CPU al Kernel
@@ -72,12 +70,12 @@ void conectar_con_memoria() {
     conexion_memoria = crearConexionCliente(ip_memoria, puerto_memoria);
     if (conexion_memoria == -1) {
         log_error(logger, "Fallo al conectar con Memoria");
-        return -1;
+        exit(1);
     }
 
-    sem_wait(sem_esperar_pcb);
+    sem_wait(&sem_esperar_pcb);
 
-    enviarPCB_a_memoria(PCB, conexion_memoria);
+    enviarPCB_a_memoria(PCB_CPU, conexion_memoria);
     
     ciclo_instruccion(conexion_memoria);
 

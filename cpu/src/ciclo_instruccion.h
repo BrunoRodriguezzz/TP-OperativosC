@@ -29,7 +29,6 @@ typedef struct {
     char* parametros[];
 } t_tipo_instruccion;
 
-void ciclo_instruccion(int conexion_memoria);
 t_list* fetch(int conexion_memoria);
 void ejecutar_instruccion(t_list* instruccion);
 tipo_opcode opcode_data(t_list* instruccion);

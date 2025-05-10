@@ -1,10 +1,10 @@
-#include "comunicaciones.h"
+#include "comunicaciones_cpu.h"
 
 //esto es para el FETCH
 // Se encarga de pedir la instrucción a memoria
 void pedir_instruccion_memoria(int conexion_memoria){
-    int pid = PCB->PID;
-    int pc  = PCB->PC;
+    int pid = PCB_CPU->PID;
+    int pc  = PCB_CPU->PC;
 
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = PEDIDO_INSTRUCCION;

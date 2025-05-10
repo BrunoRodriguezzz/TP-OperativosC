@@ -8,7 +8,7 @@ void ciclo_instruccion(int conexion_memoria){
     
     ejecutar_instruccion(instruccion); //A HACER (seria la parte de decode-execute)
 
-    //PCB_CPU->PC += 1; // (lo aumento despues de ejecutar la instruccion, creo que va a ser mas conveniente por el GOTO, q este cambia el pc) 
+    //PCB_CPU->PC += 1; // (lo aumento despues de ejecutar la instruccion, creo que va a ser mas conveniente por el GOTO, q este cambia el pc)
 
     list_destroy(instruccion);
 }
@@ -26,9 +26,9 @@ t_list* fetch(int conexion_memoria){
 
 void ejecutar_instruccion(t_list* instruccion){ 
 
-    tipo_opcode tipo_opcode = (tipo_opcode) list_get(instruccion, 0);
+    tipo_opcode opcode = (tipo_opcode) list_get(instruccion, 0);
 
-    switch(tipo_opcode) {
+    switch(opcode) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB_CPU->PID);
             ejecutar_noop();
