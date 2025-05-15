@@ -52,8 +52,8 @@ int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
 
 	void* a_enviar = serializar_paquete(paquete, bytes);
 
-	send(socket_kernel, a_enviar, bytes, 0);
 
+	send(socket_kernel, a_enviar, bytes, 0);
 	free(a_enviar);
 	eliminar_paquete(paquete);
 

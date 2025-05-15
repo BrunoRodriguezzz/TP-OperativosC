@@ -4,7 +4,7 @@
 
 t_dictionary* diccionario_tabla_de_paginas_porPID;
 t_dictionary* diccionario_de_instrucciones_porPID;
-t_config_memoria* config_memoria;
+
 
 void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario de listas con pid como key
     int pid;
