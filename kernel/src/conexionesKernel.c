@@ -89,7 +89,7 @@ void recibirConexionesInterrupt() {
         int cliente_fd = esperarCliente(server_fd_interrupt); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         log_info(logger, "Se conecto un CPU Interrupt");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        //handshakeKernel(cliente_fd, CPU_DISPATCH); // TODO Recibo el handshake y guardo todo en memoria dinamica 
+        handshakeKernel(cliente_fd, &identificador); 
         int* cliente_fd_ptr = malloc(sizeof(int));
         *cliente_fd_ptr = cliente_fd;
         dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd_ptr); // Agrego al diccionario
@@ -102,7 +102,7 @@ void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
         log_info(logger, "Se conecto un IO");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        //handshakeKernel(cliente_fd, CPU_DISPATCH); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
+        handshakeKernel(cliente_fd, &identificador); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
             t_conexionIO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO

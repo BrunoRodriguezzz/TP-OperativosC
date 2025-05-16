@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
     levantar_configuracion("cpu.config");
 
     pthread_t hilo_dispatch;
-    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) argv[0]);
+    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) argv[0]); //(void*) argv[0]
     //pthread_detach(hilo_dispatch);
 
     pthread_t hilo_interrupt;

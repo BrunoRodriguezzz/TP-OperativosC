@@ -52,12 +52,9 @@ int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
 
 	void* a_enviar = serializar_paquete(paquete, bytes);
 
-
 	send(socket_kernel, a_enviar, bytes, 0);
 	free(a_enviar);
 	eliminar_paquete(paquete);
-
-    log_info(logger, "Handshake enviado al Kernel con ID: %s", id_cpu);
 
 	int result;
 	recv(socket_kernel, &result, sizeof(int), MSG_WAITALL);
