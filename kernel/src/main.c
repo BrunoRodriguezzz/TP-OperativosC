@@ -3,6 +3,6 @@
 
 int main(int argc, char* argv[]) {
     inicializarKernel();
-    //terminal(); Todavia no sabemos si funciona.
+    terminal(); 
     return 0;
 }    
