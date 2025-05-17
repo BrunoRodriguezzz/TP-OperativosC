@@ -55,14 +55,8 @@ void* procesar_conexion(void* arg) {
                 enviar_instruccion_a_cpu(cliente_fd, pid);
                 break;
             case SOLMEMORIAKERNEL:
-                if(procesar_solicitud_memoria(cliente_fd)){
-                    log_info(logger, "Hay suficiente memoria disponible");
-                    // TODO: Enviar respuesta al kernel 
-                }
-                else{
-                    log_info(logger, "No hay suficiente memoria disponible");
-                }
-
+                int rta = procesar_solicitud_memoria(cliente_fd);
+                enviar_respuesta_a_kernel(cliente_fd, rta);
                 break;
             case -1:
                 log_error(logger, "El cliente se desconecto. Terminando servidor");
@@ -99,4 +93,22 @@ int procesar_solicitud_memoria(int cliente_fd){
         return 0;
     }
 
+}
+
+void enviar_respuesta_a_kernel(int cliente_fd, int rta){
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = RTAMEMORIAKERNEL;
+    agregar_a_paquete(paquete, &rta, sizeof(int));
+    enviar_paquete(paquete, cliente_fd);
+    eliminar_paquete(paquete);
+}
+
+void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio)
+{
+	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size + tamanio + sizeof(int));
+
+	memcpy(paquete->buffer->stream + paquete->buffer->size, &tamanio, sizeof(int));
+	memcpy(paquete->buffer->stream + paquete->buffer->size + sizeof(int), valor, tamanio);
+
+	paquete->buffer->size += tamanio + sizeof(int);
 }
