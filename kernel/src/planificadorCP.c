@@ -215,7 +215,8 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
 
       //     if(dictionary_has_key(conexionesIO, identificadorIO)) { // Esta IO Existe
       //       t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // Consigo el proceso que se esta ejecutando
-      //       t_queue* colaIO = dictionary_get(colasDeIO, identificadorIO); // Consigo la cola de IO
+            // t_list* lista = dictionary_get(conexionesIO, identificadorIO); // Consigo la cola de IO
+            // t_queue* colaIO = encontrarIOLibre(lista); // TODO: Implementar. Encuentro la IO libre.
       //       queve_push(colaIO, proceso); // TODO: Implementar semáforos. No reconoce bien la funcion.
       //       moverProcesoABloqueado(proceso); // TODO: Implementar. Muevo el proceso a la cola de bloqueados
       //     }
