@@ -180,15 +180,15 @@ int crearConexionMemoria() { // Incluye el handshake
         log_error(logger, "No se pudo conectar a la memoria");
         return -1;
     }
-
-    if(client_handshake(conexion)) {
-        return conexion;
-    }
-    else {
-        log_error(logger, "Hubo un problema con el handshake");
-        close(conexion);
-        return -1;
-    }
+    return conexion;
+    // if(client_handshake(conexion)) {
+    //     return conexion;
+    // }
+    // else {
+    //     log_error(logger, "Hubo un problema con el handshake");
+    //     close(conexion);
+    //     return -1;
+    // }
 }
 
 void cerrarConexionesKernel() { 

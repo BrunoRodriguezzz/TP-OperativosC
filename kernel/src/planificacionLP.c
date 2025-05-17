@@ -22,7 +22,6 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
     t_proceso* proceso;
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
-        log_info(logger, "Estoy pidiendo espacio en memoria para el proceso %d", proceso->pcb->PID);
         if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
             pasarProcesoAReady(proceso);
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
@@ -84,10 +83,8 @@ void enviarInformacionMemoria(t_proceso* proceso) {
 }
 
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
-    log_info(logger, "Creando proceso inicial");
     int tamanioProceso = atoi(tamanio); // Transforma el tamanio a int
-    t_proceso* proceso = crearProceso(archivo_pseudocodigo, tamanioProceso);
-    agregarNew(proceso);
+    crearProceso(archivo_pseudocodigo, tamanioProceso);
 }
 
 /*

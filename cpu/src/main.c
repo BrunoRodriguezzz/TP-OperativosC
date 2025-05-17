@@ -4,7 +4,6 @@
 #include "main.h"
 
 int main(int argc, char* argv[]) {
-
     logger = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
     log_info(logger, "Llego la cabrita!! :3 >:(");
     
