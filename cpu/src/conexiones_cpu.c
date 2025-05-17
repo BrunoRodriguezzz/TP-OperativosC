@@ -66,12 +66,16 @@ void conectar_con_memoria() {
     char* ip_memoria = config_get_string_value(config_cpu, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
 
+    log_info(logger, "Entré a conectar_con_memoria");
+
     // Conexión a Memoria
     conexion_memoria = crearConexionCliente(ip_memoria, puerto_memoria);
     if (conexion_memoria == -1) {
         log_error(logger, "Fallo al conectar con Memoria");
         exit(1);
     }
+
+    log_info(logger, "conectado a memoria");
 
     sem_wait(&sem_esperar_pcb);
 

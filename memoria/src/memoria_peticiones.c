@@ -14,11 +14,15 @@ int server_escuchar(int server_socket) {
     inicializar_semaforo(sem_lectura_archivo, 1);
 
     if (cliente_socket != -1) {
+        
+        log_info(logger, "Se conectó un cliente - FD: %d", cliente_socket);
+
         pthread_t hilo;
         pthread_create(&hilo, NULL, (void*) procesar_conexion, (void*) socket_cliente);
         pthread_detach(hilo);
         return 1;
     }
+    
     return 0;
 }
 

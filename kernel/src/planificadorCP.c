@@ -96,6 +96,7 @@ void planificarConDesalojo() {
         pthread_mutex_unlock(&cola_exec);
     }
 }
+
 int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
     int indiceProc = -1;
     int64_t estMax = -1;
@@ -179,32 +180,32 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
   t_conexionCPU* conexionCPU =  (t_conexionCPU*) arg; 
   while (1) {
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
-      // switch (codigoOperacion) { // TODO: Ir completando.
-      //   case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
-      //     t_list* listaProceso = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
-      //     char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
-      //     int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
-      //     crearProceso(rutaArchivo, tamanio);
-      //     list_destroy_and_destroy_elements(listaProceso, free); // Destruyo la lista y los elementos que contiene
-      //     // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
-      //     break;
-      //   case EXIT: // Nos llega sin parametros.
-      //     t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
-      //     finalizarProceso(proceso); // Finalizo el proceso
-      //     // Esto no se si es asi pero bueno entiendo que funciona asi:
-      //     conexionCPU->libre = true; // La CPU queda libre
-      //     conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
-      //     break;
-      //   case DUMP_MEMORY:
-      //     t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la lista de procesos
-      //     int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
-      //     if(pedirDumpMemoria(pid)) { // Es bloqueante.
-      //       // TODO: Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
-      //     }
-      //     else {
-      //       finalizarProceso(conseguirProcesoPorPID(pid)); // Finalizo el proceso
-      //     }
-      //     break;
+      switch (codigoOperacion) { // TODO: Ir completando.
+        case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
+          t_list* listaProceso = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
+          char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
+          int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
+          crearProceso(rutaArchivo, tamanio);
+          list_destroy_and_destroy_elements(listaProceso, free); // Destruyo la lista y los elementos que contiene
+          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
+          break;
+        case EXIT: // Nos llega sin parametros.
+          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
+          finalizarProceso(proceso); // Finalizo el proceso
+          // Esto no se si es asi pero bueno entiendo que funciona asi:
+          conexionCPU->libre = true; // La CPU queda libre
+          conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
+          break;
+        case DUMP_MEMORY:
+          t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la lista de procesos
+          int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
+          if(pedirDumpMemoria(pid)) { // Es bloqueante.
+            // TODO: Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
+          }
+          else {
+            finalizarProceso(conseguirProcesoPorPID(pid)); // Finalizo el proceso
+          }
+          break;
       //   case IO:
       //     t_list* listaIO = recibir_paquete(conexionCPU->conexion); // Recibo la lista con los datos.
       //     // TODO revisar el orden en el que me llega la info.
@@ -217,15 +218,15 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
       //       queve_push(colaIO, proceso); // TODO: Implementar semáforos. No reconoce bien la funcion.
       //       moverProcesoABloqueado(proceso); // TODO: Implementar. Muevo el proceso a la cola de bloqueados
       //     }
-      //     else {
-      //       log_error(logger, "La IO %s no existe", identificadorIO);
-      //       finalizarProceso(conseguirProcesoPorPID(conexionCPU->pidEjecutando)); // Finalizo el proceso
-      //     }
-      //     break;
-      //   default:
-      //     log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
-      //     break;
-      // }
+          // else {
+          //   log_error(logger, "La IO %s no existe", identificadorIO);
+          //   finalizarProceso(conseguirProcesoPorPID(conexionCPU->pidEjecutando)); // Finalizo el proceso
+          // }
+          // break;
+        default:
+          log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
+          break;
+      }
   }
 }
 
