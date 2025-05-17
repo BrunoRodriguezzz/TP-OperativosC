@@ -4,7 +4,7 @@ void iniciarPlanificacionLargoPlazo() {
     // inicializarTodosLosSemaforos(); //TODO funcion, nose si va aca.
     pthread_t hiloPlanificador;
     pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL);
-    pthread_detach(hiloPlanificador);
+    pthread_join(hiloPlanificador, NULL);
 }
 
 void* planificadorLargoPlazo() {

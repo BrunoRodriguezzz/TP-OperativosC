@@ -14,16 +14,13 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
     
     pthread_t hilo_dispatch;
-    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) "cpu1"); //(void*) argv[0]
-    pthread_detach(hilo_dispatch);
+    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) argv[1]); //
 
     pthread_t hilo_interrupt;
-    pthread_create(&hilo_interrupt, NULL, (void*) conectar_con_kernel_interrupt, (void*) "cpu1");
-    pthread_detach(hilo_interrupt);
-    //pthread_join(hilo_interrupt), (void**)&pcb_resultado);
+    pthread_create(&hilo_interrupt, NULL, (void*) conectar_con_kernel_interrupt, (void*) argv[1]);
 
-   
-    pthread_detach(hilo_mem);
-    
+    pthread_join(hilo_dispatch, NULL);
+    pthread_join(hilo_interrupt, NULL);
+    pthread_join(hilo_mem, NULL);    
     return 0;
 }
