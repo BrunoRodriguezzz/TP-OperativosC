@@ -84,6 +84,12 @@ void enviarInformacionMemoria(t_proceso* proceso) {
     close(conexionMemoria);
 }
 
+void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
+    int tamanioProceso = atoi(tamanio); // Transforma el tamanio a int
+    t_proceso* proceso = crearProceso(archivo_pseudocodigo, tamanioProceso);
+    agregarNew(proceso);
+}
+
 /*
 Pasos planificador LP:
 1. Empieza en STOP y se inicia con un ENTER

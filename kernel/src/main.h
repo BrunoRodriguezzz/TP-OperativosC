@@ -6,6 +6,7 @@
 #include <configKernel.h>
 #include <conexionesKernel.h>
 #include <t_proceso.h>
+#include <planificacionLP.h>
 
 // #include <utils/conexiones.h>
 // #include <utils/envios.h>
