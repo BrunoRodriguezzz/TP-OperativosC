@@ -1,6 +1,8 @@
 #include "configKernel.h"
+// Ahora también incluye el loggerKernel :D
 
 t_config_kernel* configKernel;
+t_log* loggerKernel;
 
 void iniciar_config_kernel() {
     configKernel = malloc(sizeof(t_config_kernel)); // Asumo que es global
@@ -22,6 +24,8 @@ void iniciar_config_kernel() {
     configKernel->estimacionInicial = config_get_int_value(config, "ESTIMACION_INICIAL");
 
     config_destroy(config);
+
+    loggerKernel = log_create("kernel.log", "Kernel", 1, log_level_from_string(configKernel->log_level));
 }
 
 void liberar_config_kernel()
@@ -35,4 +39,6 @@ void liberar_config_kernel()
     free(configKernel->algoritmo_ingreso_a_ready);
     free(configKernel->log_level);
     free(configKernel);
+
+    log_destroy(loggerKernel);
 }

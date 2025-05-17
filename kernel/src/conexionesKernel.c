@@ -53,7 +53,7 @@ void iniciarConexionesKernel() {
     conexionesIO = dictionary_create();
     colasDeIO = dictionary_create();
 
-    log_info(logger, "Servidor listo para recibir conexiones de CPU y IO");
+    log_info(loggerKernel, "Servidor listo para recibir conexiones de CPU y IO");
 
     pthread_t hiloCPUDispatch, hiloCPUInterrupt, hiloIO;
 
@@ -72,7 +72,7 @@ void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay
         int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         char* identificador; // Lo recibo de alguna manera con el handshake
         handshakeKernel(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica TODO
-        log_info(logger, "Se conecto un CPU Dispatch, ID: %s", identificador);
+        log_info(loggerKernel, "Se conecto un CPU Dispatch, ID: %s", identificador);
         // Crear t_conexionCPU y guardarlo en el diccionario
         t_conexionCPU* conexionCPU = malloc(sizeof(t_conexionCPU));
         conexionCPU->conexion = cliente_fd;
@@ -88,7 +88,7 @@ void recibirConexionesInterrupt() {
         int cliente_fd = esperarCliente(server_fd_interrupt); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         char* identificador; // Lo recibo de alguna manera con el handshake
         handshakeKernel(cliente_fd, &identificador);
-        log_info(logger, "Se conecto un CPU Interrupt, ID: %s", identificador); 
+        log_info(loggerKernel, "Se conecto un CPU Interrupt, ID: %s", identificador); 
         int* cliente_fd_ptr = malloc(sizeof(int));
         *cliente_fd_ptr = cliente_fd;
         dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd_ptr); // Agrego al diccionario
@@ -99,7 +99,7 @@ void recibirConexionesInterrupt() {
 void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
-        log_info(logger, "Se conecto un IO");
+        log_info(loggerKernel, "Se conecto un IO");
         char* identificador; // Lo recibo de alguna manera con el handshake
         handshakeKernel(cliente_fd, &identificador); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
@@ -131,7 +131,7 @@ t_conexionIO* crearConexionIO(int cliente_fd) {
 //     while (1) {
 //         int codigoOperacion;
 //         if (recv(cliente_fd, &codigoOperacion, sizeof(int), 0) <= 0) {
-//             log_error(logger, "IO desconectada");
+//             log_error(loggerKernel, "IO desconectada");
 //             close(cliente_fd);
 //             return;
 //         }
@@ -141,7 +141,7 @@ t_conexionIO* crearConexionIO(int cliente_fd) {
 bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
     int conexion = crearConexionMemoria(); // Ya incluyo el hanshake acá
     if (conexion == -1) {
-        log_error(logger, "No se pudo conectar a la memoria");
+        log_error(loggerKernel, "No se pudo conectar a la memoria");
         return false;
     }
 
@@ -156,7 +156,7 @@ bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
     int cod_rta = recibir_operacion(conexion);
     bool memOk = false;
     if (cod_rta != RTAMEMORIAKERNEL) {
-        log_error(logger, "No se pudo asignar memoria");
+        log_error(loggerKernel, "No se pudo asignar memoria");
     }
     else {
         t_list* lista = list_create();
@@ -165,7 +165,7 @@ bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
         memcpy(&rtaMemoria, list_get(lista, 0), sizeof(int));
         list_destroy(lista);
         if(rtaMemoria != 1) {
-            log_error(logger, "No se pudo asignar memoria, rtaMemoria: %d", rtaMemoria);
+            log_error(loggerKernel, "No se pudo asignar memoria, rtaMemoria: %d", rtaMemoria);
         } else {
             memOk = true;
         }
@@ -177,7 +177,7 @@ bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
 int crearConexionMemoria() { // Incluye el handshake
     int conexion = crearConexionCliente(configKernel->ip_memoria, configKernel->puerto_memoria);
     if (conexion == -1) {
-        log_error(logger, "No se pudo conectar a la memoria");
+        log_error(loggerKernel, "No se pudo conectar a la memoria");
         return -1;
     }
     return conexion;
@@ -185,7 +185,7 @@ int crearConexionMemoria() { // Incluye el handshake
     //     return conexion;
     // }
     // else {
-    //     log_error(logger, "Hubo un problema con el handshake");
+    //     log_error(loggerKernel, "Hubo un problema con el handshake");
     //     close(conexion);
     //     return -1;
     // }
@@ -205,8 +205,7 @@ void cerrarConexionesKernel() {
 }
 
 void inicializarKernel() { // TODO: Ir completando.
-    // Inicializar el logger
-    logger = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+    // Inicializar el loggerKernel
     inicializarDiccionarioEstados();
     // Inicializar la configuración
     iniciar_config_kernel();

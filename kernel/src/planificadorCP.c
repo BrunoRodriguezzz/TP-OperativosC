@@ -165,7 +165,7 @@ void enviarProcesoACPU(t_proceso* proceso) {
   // No es necesario chequear si hay CPU libres, ya que el semaforo CPU_disponible ya lo chequeo. Esto es para Sin Desalojo.
   t_conexionCPU* conexionCPU = encontrarCPULibre(); 
   if(conexionCPU == NULL) {
-    log_error(logger, "No hay CPU libres para enviar el proceso %d", proceso->pcb->PID);
+    log_error(loggerKernel, "No hay CPU libres para enviar el proceso %d", proceso->pcb->PID);
   }
   else {
     // TODO quizas haya q usar otra funcion.
@@ -219,12 +219,12 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
       //       moverProcesoABloqueado(proceso); // TODO: Implementar. Muevo el proceso a la cola de bloqueados
       //     }
           // else {
-          //   log_error(logger, "La IO %s no existe", identificadorIO);
+          //   log_error(loggerKernel, "La IO %s no existe", identificadorIO);
           //   finalizarProceso(conseguirProcesoPorPID(conexionCPU->pidEjecutando)); // Finalizo el proceso
           // }
           // break;
         default:
-          log_error(logger, "Operacion no reconocida: %d", codigoOperacion);
+          log_error(loggerKernel, "Operacion no reconocida: %d", codigoOperacion);
           break;
       }
   }
@@ -233,7 +233,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
 bool pedirDumpMemoria(int pid) { // TODO: Implementar
   int conexionMemoria = crearConexionMemoria();
   if(conexionMemoria == -1) {
-    log_error(logger, "No se pudo conectar a la memoria");
+    log_error(loggerKernel, "No se pudo conectar a la memoria");
     return false;
   }
   t_paquete* paquete = crear_paquete();
@@ -245,7 +245,7 @@ bool pedirDumpMemoria(int pid) { // TODO: Implementar
   recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
   liberar_conexion(conexionMemoria); // Libero la conexion
   if (respuesta == -1) {
-    log_error(logger, "No se pudo realizar el dump de memoria: %d", pid);
+    log_error(loggerKernel, "No se pudo realizar el dump de memoria: %d", pid);
     return false; // No se pudo realizar el dump de memoria
   }  
   return true; 
@@ -264,7 +264,7 @@ t_proceso* conseguirProcesoPorPID(int pid) {
     }
   }
   if(proceso == NULL) {
-    log_error(logger, "No se encontro el proceso con PID %d", pid);
+    log_error(loggerKernel, "No se encontro el proceso con PID %d", pid);
     return NULL;
   }
   return proceso; // Devuelvo el proceso

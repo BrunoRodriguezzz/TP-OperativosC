@@ -68,7 +68,7 @@ void enviarInformacionMemoria(t_proceso* proceso) {
     // Envio a memoria
     int conexionMemoria = crearConexionMemoria();
     if (conexionMemoria == -1) {
-        log_error(logger, "No se pudo conectar a la memoria");
+        log_error(loggerKernel, "No se pudo conectar a la memoria");
         return;
     }
 
