@@ -67,11 +67,11 @@ void iniciarConexionesKernel() {
     pthread_detach(hiloIO);
 }
 
-void recibirConexionesDispatch() { // TODO: Como ahora uso el t_conexionCPU, hay q controlar si hay que actualizar otras partes del código.d
+void recibirConexionesDispatch() { 
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
         char* identificador; // Lo recibo de alguna manera con el handshake
-        handshakeKernel(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica TODO
+        handshakeKernel(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica 
         log_info(loggerKernel, "Se conecto un CPU Dispatch, ID: %s", identificador);
         // Crear t_conexionCPU y guardarlo en el diccionario
         t_conexionCPU* conexionCPU = malloc(sizeof(t_conexionCPU));
@@ -139,6 +139,7 @@ t_conexionIO* crearConexionIO(int cliente_fd) {
 // }
 
 bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
+    log_debug(loggerKernel, "Solicitando espacio en memoria: %d", tamanio);
     int conexion = crearConexionMemoria(); // Ya incluyo el hanshake acá
     if (conexion == -1) {
         log_error(loggerKernel, "No se pudo conectar a la memoria");
@@ -180,6 +181,7 @@ int crearConexionMemoria() { // Incluye el handshake
         log_error(loggerKernel, "No se pudo conectar a la memoria");
         return -1;
     }
+    log_debug(loggerKernel, "Estoy conectandome a memoria");
     return conexion;
     // if(client_handshake(conexion)) {
     //     return conexion;
@@ -212,5 +214,5 @@ void inicializarKernel() { // TODO: Ir completando.
     // Inicializar las conexiones
     iniciarConexionesKernel(); // A partir de aca deberia poder recibir todas las conexiones.
     inicializarSemaforos(); // Inicializo todos los semáforos.
-    // TODO: Deberia iniciar el planificador a corto plazo. 
+    planificadorCortoPlazo(); // Inicio el Planificador de corto plazo.
 }

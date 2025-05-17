@@ -141,6 +141,7 @@ void planificarSinDesalojo() {
     sem_wait(&nuevo_proceso_ready); // Espero a que haya un nuevo proceso en READY.
     sem_wait(&CPU_disponible); // Espero a que haya una CPU disponible.
 
+    log_debug(loggerKernel, "Hay un nuevo proceso en READY y una CPU disponible");
     // Si estoy acá es que hay un nuevo proceso en READY y una CPU disponible.
 
     // Saco el primer proceso de la cola de READY
@@ -157,7 +158,7 @@ void planificarSinDesalojo() {
     actualizarMetricas(READY, EXEC, proceso);
 
     // Envio el proceso a la CPU
-    enviarProcesoACPU(proceso); // TODO: Implementar
+    enviarProcesoACPU(proceso); 
   }
 }
 
