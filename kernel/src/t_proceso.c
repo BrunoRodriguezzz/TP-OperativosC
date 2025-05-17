@@ -49,7 +49,7 @@ void agregarNew(t_proceso* proceso) {
         pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
         sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
-    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP")) {
+    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP") == 0) {
         pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
         t_list* colaNew = dictionary_get(diccionarioColasDeEstados, "NEW");
         list_add_sorted(colaNew, proceso, ordenTamanio);

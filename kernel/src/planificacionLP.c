@@ -3,14 +3,13 @@
 void iniciarPlanificacionLargoPlazo() {
     // inicializarTodosLosSemaforos(); //TODO funcion, nose si va aca.
     pthread_t hiloPlanificador;
-    pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL); 
+    pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL);
     pthread_detach(hiloPlanificador);
 }
 
 void* planificadorLargoPlazo() {
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
-        log_info(logger, "Planificador de largo plazo: Se libero espacio o llego un proceso");
         procesarCola("SUSPREADY", &cola_SUSP_READY);
         procesarCola("NEW", &cola_new);
     }
@@ -23,6 +22,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
     t_proceso* proceso;
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
+        log_info(logger, "Estoy pidiendo espacio en memoria para el proceso %d", proceso->pcb->PID);
         if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
             pasarProcesoAReady(proceso);
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
@@ -57,7 +57,6 @@ void terminal() {
 
     } while (strlen(leido) != 0);
     free(leido);
-
     iniciarPlanificacionLargoPlazo();
 }
 
@@ -85,6 +84,7 @@ void enviarInformacionMemoria(t_proceso* proceso) {
 }
 
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
+    log_info(logger, "Creando proceso inicial");
     int tamanioProceso = atoi(tamanio); // Transforma el tamanio a int
     t_proceso* proceso = crearProceso(archivo_pseudocodigo, tamanioProceso);
     agregarNew(proceso);
