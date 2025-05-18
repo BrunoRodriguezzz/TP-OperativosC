@@ -134,6 +134,8 @@ void* planificadorCortoPlazo() {
   else {
     planificarSinDesalojo();
   }
+
+  return NULL;
 }
 
 void planificarSinDesalojo() {
