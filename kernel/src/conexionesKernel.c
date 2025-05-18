@@ -210,5 +210,5 @@ void inicializarKernel() { // TODO: Ir completando.
     // Inicializar las conexiones
     iniciarConexionesKernel(); // A partir de aca deberia poder recibir todas las conexiones.
     inicializarSemaforos(); // Inicializo todos los semáforos.
-    planificadorCortoPlazo(); // Inicio el Planificador de corto plazo.
+    // Inicio el Planificador de corto plazo.
 }

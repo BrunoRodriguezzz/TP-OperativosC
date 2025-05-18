@@ -3,7 +3,12 @@
 void iniciarPlanificacionLargoPlazo() {
     pthread_t hiloPlanificador;
     pthread_create (&hiloPlanificador, NULL, planificadorLargoPlazo, NULL);
+
+    pthread_t hiloPlanificadorCP;
+    pthread_create (&hiloPlanificadorCP, NULL, planificadorCortoPlazo, NULL);
+
     pthread_join(hiloPlanificador, NULL);
+    pthread_join(hiloPlanificadorCP, NULL);
 }
 
 void* planificadorLargoPlazo() {

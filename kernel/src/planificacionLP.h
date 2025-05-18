@@ -10,6 +10,7 @@
 #include <t_proceso.h>
 #include <semaforos.h>
 #include <readline/readline.h>
+#include <planificadorCP.h> // PUEDE TRAER PROBLEMAS EN EL FUTURO SI NECESITAMOS ALGO EN EL PLANIFICADOR CP DE ESTE HEADER --> LO USAMOS INICIAR EL PLANIFICADOR CP
 
 // int informar_a_memoria_creacion_proceso(char* archivo_de_proceso, int pidProc); 
 void iniciarPlanificacionLargoPlazo();
