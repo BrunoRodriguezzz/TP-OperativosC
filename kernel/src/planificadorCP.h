@@ -9,7 +9,7 @@
 
 void enviarProcesoACPU(t_proceso* proceso);
 void planificarSinDesalojo();
-void planificadorCortoPlazo();
+void* planificadorCortoPlazo();
 void planificarConDesalojo();
 int64_t calcularEstimacionRestante(t_proceso* proceso);
 int buscarIndiceConMayorEstimacion(t_list* colaExec);

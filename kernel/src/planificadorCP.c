@@ -127,7 +127,7 @@ void actualizarEstimacion(t_proceso* proceso) {
     }
 }
 
-void planificadorCortoPlazo() {
+void* planificadorCortoPlazo() {
   if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) {
     planificarConDesalojo();
   }
