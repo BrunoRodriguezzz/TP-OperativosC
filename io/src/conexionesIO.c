@@ -8,15 +8,14 @@ void iniciar_conexiones_io(char* identificador) {
         log_error(logger, "No se pudo conectar al Kernel");
         exit(EXIT_FAILURE);
     }
-    // int respuesta = realizarHandshake(identificador);
-    // if (respuesta == 1) {
-    //     log_info(logger, "Handshake exitoso");
-    //     //recibirPeticiones()
-    // }
-    // {
-    //     log_info(logger, "No se pudo realizar el handshake con el Kernel");
-    //     close(socketKernel);
-    // }
+    int respuesta = realizarHandshake(identificador);
+    if (respuesta == 1) {
+    log_info(logger, "Handshake exitoso");
+    esperarPeticionesKernel();
+    } else {
+    log_info(logger, "No se pudo realizar el handshake con el Kernel");
+    close(socketKernel);
+}
     int rta = 1;
     send(socketKernel, &rta, sizeof(int), 0); // Simulando un handshake exitoso
     esperarPeticionesKernel();
@@ -48,7 +47,10 @@ void esperarPeticionesKernel() {
                 if (pedido != NULL) {
                     log_info(logger, "Recibido pedido de IO: PID: %d, Tiempo: %d", pedido->PID, pedido->tiempo);
                     usleep(pedido->tiempo);
-                    log_info(logger, "Fin de IO");
+                    log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pedido->PID, pedido->tiempo);
+                    usleep(pedido->tiempo);
+                    log_info(logger, "## PID: %d - Fin de IO", pedido->PID);
+
                     send(socketKernel, &(pedido->PID), sizeof(int), 0); // Envio el PID de vuelta al kernel, implicando que el IO terminó
                     destruir_pedido_io(pedido);
                 } else {
