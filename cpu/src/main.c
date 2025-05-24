@@ -22,5 +22,7 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_dispatch, NULL);
     pthread_join(hilo_interrupt, NULL);
     pthread_join(hilo_mem, NULL);    
+
+    
     return 0;
 }
