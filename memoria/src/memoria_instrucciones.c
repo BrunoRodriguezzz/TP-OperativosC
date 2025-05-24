@@ -5,37 +5,30 @@
 t_dictionary* diccionario_tabla_de_paginas_porPID;
 t_dictionary* diccionario_de_instrucciones_porPID;
 
-
 void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario de listas con pid como key
+    t_list* datos = recibir_paquete(socket_kernel);
+    
+    if(list_size(datos) < 3) {
+        log_error(logger, "Error: No se recibieron suficientes datos para PID, tamanio y nombre del archivo.");
+        list_destroy(datos);
+        return;
+    }
+
+    int tamanio;
+    memcpy(&tamanio, list_get(datos, 0), sizeof(int));
+
+    char* nombre_archivo = strdup(list_get(datos, 1));
+
     int pid;
-    int pc;
-    int desplazamiento = 0;
-    int size, tam;   
-    void * buffer = recibir_buffer(&size, socket_kernel);
-    diccionario_tabla_de_paginas_porPID = dictionary_create();
-    diccionario_de_instrucciones_porPID = dictionary_create();
+    memcpy(&pid, list_get(datos, 2), sizeof(int));
 
-// recibimos el PID
-    memcpy(&pid, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-//recibimos el PC
-    memcpy(&pc, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
+    log_info(logger, "PID: %d - Tamaño: %d - Archivo: %s", pid, tamanio, nombre_archivo);
 
-    memcpy(&tam, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-
-    // Recibimos el nombre del archivo:
-    char* archivo_path = malloc(tam + 1);
-    memcpy(archivo_path, buffer + desplazamiento, tam);
-    archivo_path[tam] = '\0'; // Añadir el terminador nulo
-    log_info(logger, "Nombre del archivo recibido: %s", archivo_path);
-    free(buffer);
     //creamos el proceso asignado al PID
     crear_proceso(pid);
 
-    char* path = crear_path_instrucciones(archivo_path);
-    free(archivo_path);
+    char* path = crear_path_instrucciones(nombre_archivo);
+    free(nombre_archivo);
 
     FILE *archivo = fopen(path, "r");
 

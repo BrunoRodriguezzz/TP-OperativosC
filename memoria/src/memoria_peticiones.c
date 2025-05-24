@@ -34,7 +34,8 @@ void* procesar_conexion(void* arg) {
 
 	while (1) {
         int cod_op = recibir_operacion(cliente_fd);
-        
+        log_info(logger, "Codigo de operacion recibido: %d", cod_op);
+
         switch (cod_op) {
             case MENSAJE:
                 recibir_mensaje(cliente_fd);
@@ -44,19 +45,23 @@ void* procesar_conexion(void* arg) {
                 log_info(logger, "Me llegaron los siguientes valores:\n");
                 list_iterate(lista, (void*) iterator);
                 break;
-            case LEER_ARCHIVO:
-                sem_wait(&sem_lectura_archivo);          // bloquea el acceso
-                leer_archivo(cliente_fd);                // lee el archivo
-                sem_post(&sem_lectura_archivo);          // libera el acceso
-                break;
             case PEDIDO_INSTRUCCION:
                 pcb* PCB = recibirPCB(cliente_fd); //DEVUELVE PCB
                 int pid = PCB->PID; //obtengo el pid del pcb
                 enviar_instruccion_a_cpu(cliente_fd, pid);
                 break;
             case SOLMEMORIAKERNEL:
+                log_info(logger, "Recibí un pedido de memoria de kernel");
                 int rta = procesar_solicitud_memoria(cliente_fd);
+                log_info(logger, "Codigo de respuesta recibido: %d", rta);
                 enviar_respuesta_a_kernel(cliente_fd, rta);
+                break;
+            case INIT_PROC:
+                log_info(logger, "Iniciando proceso");
+                sem_wait(&sem_lectura_archivo); 
+                leer_archivo(cliente_fd); 
+                sem_post(&sem_lectura_archivo);
+                log_info(logger, "Proceso iniciado correctamente");   
                 break;
             case -1:
                 log_error(logger, "El cliente se desconecto. Terminando servidor");
