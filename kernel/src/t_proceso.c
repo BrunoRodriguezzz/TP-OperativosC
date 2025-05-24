@@ -15,14 +15,14 @@ void inicializarDiccionarioEstados() {
 t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     t_proceso* nuevoProceso = malloc(sizeof(t_proceso));
     if (nuevoProceso == NULL) {
-        log_error(logger, "Error al crear el proceso");
+        log_error(loggerKernel, "Error al crear el proceso");
         return NULL;
     }
     
     nuevoProceso->pcb = crearPCB();
     if (nuevoProceso->pcb == NULL) {
         free(nuevoProceso);
-        log_error(logger, "Error al crear PCB");
+        log_error(loggerKernel, "Error al crear PCB");
         return NULL;
     }
     
@@ -57,7 +57,7 @@ void agregarNew(t_proceso* proceso) {
         sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else {
-        log_error(logger, "Algoritmo inválido en la configuracion: %s", configKernel->algoritmo_ingreso_a_ready);
+        log_error(loggerKernel, "Algoritmo inválido en la configuracion: %s", configKernel->algoritmo_ingreso_a_ready);
     }
 }
 
@@ -80,7 +80,7 @@ void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mut
         sem_post(&nuevo_proceso_ready); 
     }
     
-    log_info(logger, "## %d Pasa del estado NEW al estado READY", proceso->pcb->PID);
+    log_info(loggerKernel, "## %d Pasa del estado NEW al estado READY", proceso->pcb->PID);
 }
 
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
@@ -142,7 +142,7 @@ void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tie
     if(informarFinalizacionProceso(proceso->pcb->PID)) {
         sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 
-        log_info(logger, "## %d - Métricas de estado: NEW %d %" PRId64 ", READY %d %" PRId64 ", EXEC %d %" PRId64 ", BLOCKED %d %" PRId64 ", SUSPBLOCKED %d %" PRId64 ", SUSPREADY %d %" PRId64 ", EXIT %d %" PRId64 "",
+        log_info(loggerKernel, "## %d - Métricas de estado: NEW %d %" PRId64 ", READY %d %" PRId64 ", EXEC %d %" PRId64 ", BLOCKED %d %" PRId64 ", SUSPBLOCKED %d %" PRId64 ", SUSPREADY %d %" PRId64 ", EXIT %d %" PRId64 "",
                 proceso->pcb->PID,
                 proceso->metricas[NEW], proceso->tiempos[NEW],
                 proceso->metricas[READY], proceso->tiempos[READY],
@@ -159,7 +159,7 @@ void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tie
 bool informarFinalizacionProceso(int pid) {
     int conexion = crearConexionMemoria();
     if (conexion == -1) {
-        log_error(logger, "No se pudo conectar a la memoria");
+        log_error(loggerKernel, "No se pudo conectar a la memoria");
         return false;
     }
 
@@ -173,7 +173,7 @@ bool informarFinalizacionProceso(int pid) {
     // Espero la respuesta de memoria
     int cod_rta = recibir_operacion(conexion);
     if (cod_rta != FINPROCESO) {
-        log_error(logger, "No se pudo finalizar el proceso");
+        log_error(loggerKernel, "No se pudo finalizar el proceso");
         return false;
     }
     
@@ -197,6 +197,6 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
 void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {
     char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
 
-    log_info(logger, "##  (<%d>) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+    log_info(loggerKernel, "##  (<%d>) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
 }
 

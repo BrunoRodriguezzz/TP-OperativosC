@@ -11,10 +11,10 @@
 // #include <utils/conexiones.h>
 // #include <utils/envios.h>
 // #include <utils/paquetes.h>
-// #include <utils/logger.h>
+// #include <utils/loggerKernel.h>
 // #include <utils/config.h>
 
 // Declaración de la función terminar_programa
-void terminar_programa(int conexion, t_log* logger, t_config* config);
+void terminar_programa(int conexion, t_log* loggerKernel, t_config* config);
 
 #endif /* UTILS_K_ */

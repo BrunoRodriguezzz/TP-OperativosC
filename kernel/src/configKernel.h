@@ -3,6 +3,7 @@
 
 #include <utils/config.h>
 #include <commons/string.h>
+#include <commons/log.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -24,6 +25,7 @@ typedef struct {
 
 // Config del Kernel Global
 extern t_config_kernel* configKernel;
+extern t_log* loggerKernel;
 
 void iniciar_config_kernel();
 void liberar_config_kernel();
