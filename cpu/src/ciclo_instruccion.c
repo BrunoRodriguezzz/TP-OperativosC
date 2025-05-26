@@ -1,16 +1,36 @@
 #include "ciclo_instruccion.h"
 
 void ciclo_instruccion(int conexion_memoria){
-
-    t_list* instruccion = fetch(conexion_memoria); // HACEMOS EL FETCH DE LA INSTRUCCION
-
-   // [[WRITE], [DIRECCION], [VALOR]] = instruccion pc 1
     
-    ejecutar_instruccion(instruccion); //A HACER (seria la parte de decode-execute)
+    log_debug(logger,"Iniciando ciclo de instrucción");
+    
+    bool continuar_ejecucion = true;
 
-    //PCB_CPU->PC += 1; // (lo aumento despues de ejecutar la instruccion, creo que va a ser mas conveniente por el GOTO, q este cambia el pc)
+    while(continuar_ejecucion){
+    log_info(logger, "--- Ciclo [PC=%d] ---", PCB_CPU->PC);
 
-    list_destroy(instruccion);
+    //1. FETCH
+    t_list* instruccion = fetch(conexion_memoria); 
+    if (!instruccion){
+        log_info(logger, "No se recibió instrucción válida. Finalizando ciclo de instrucción.");
+    } break;
+   // [[WRITE], [DIRECCION], [VALOR]] = instruccion pc 1
+
+   // 2. DECODE + EXECUTE
+    execute(instruccion); 
+
+    // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
+    // (Asumiendo que execute() ya envió el paquete al Kernel)
+    if (((tipo_opcode)list_get(instruccion, 0)) == opcode_EXIT) {
+        continuar_ejecucion = false;
+        log_info(logger, "Proceso finalizado por EXIT");
+    }
+
+    // 4. Liberar recursos
+    list_destroy_and_destroy_elements(instruccion, free);
+    }
+    
+    log_info(logger, "Ciclo de instrucciones finalizado para PID %d", PCB_CPU->PID);
 }
 
 t_list* fetch(int conexion_memoria){
@@ -24,7 +44,7 @@ t_list* fetch(int conexion_memoria){
     return instruccion;
 }
 
-void ejecutar_instruccion(t_list* instruccion){ 
+void execute(t_list* instruccion){ 
 
     tipo_opcode opcode = (tipo_opcode) list_get(instruccion, 0);
 
@@ -32,19 +52,19 @@ void ejecutar_instruccion(t_list* instruccion){
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB_CPU->PID);
             ejecutar_noop();
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
                 PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
             //ejecutar_write(instruccion);
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
                 PCB_CPU->PID, (char*) list_get(instruccion, 1));
             //ejecutar_read(instruccion);
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         case GOTO:
             log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
@@ -55,23 +75,23 @@ void ejecutar_instruccion(t_list* instruccion){
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
                 PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
             ejecutar_io(instruccion);
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
                 PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
             ejecutar_init_proc(instruccion);
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         case opcode_DUMP_MEMORY:
             log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY", PCB_CPU->PID);
             ejecutar_dump_memory(instruccion);
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         case opcode_EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB_CPU->PID);
             ejecutar_exit(instruccion);
-            PCB_CPU->PC += 1;
+            PCB_CPU->PC++;
             break;
         default:
             log_error(logger, "Instrucción desconocida para PID %d", PCB_CPU->PID);

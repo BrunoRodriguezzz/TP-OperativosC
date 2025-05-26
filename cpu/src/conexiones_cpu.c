@@ -30,7 +30,7 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     }
 
     sem_post(&sem_esperar_pcb);
-
+    
     liberar_conexion(conexion_kernel);
 
 }

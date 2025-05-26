@@ -17,13 +17,11 @@ void pedir_instruccion_memoria(int conexion_memoria){
 
 //se encarga de recibir la instrucción de memoria
 t_list* recibir_instruccion(int conexion_memoria){
-    t_list* parametros_instruccion = recibir_paquete(conexion_memoria); // RECIBIMOS EL PAQUETE
-
+    //1. Recibimos el paquete de Memoria
+    t_list* parametros_instruccion = recibir_paquete(conexion_memoria);
     if (parametros_instruccion == NULL) {
         log_error(logger, "Error al recibir instrucción desde Memoria");
         return NULL;
     }
-
-    log_info(logger, "Instrucción recibida desde Memoria (cant. parámetros: %d)", list_size(parametros_instruccion)); 
     return parametros_instruccion; //lista de "parametros" 
 }
