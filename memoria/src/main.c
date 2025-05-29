@@ -12,5 +12,4 @@ int main() {
     while (server_escuchar(fd_memoria));
 
     return 0;
-
 }

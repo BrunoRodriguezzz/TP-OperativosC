@@ -100,6 +100,7 @@ void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
         log_debug(loggerKernel, "Se conecto un IO");
         char* identificador; // Lo recibo de alguna manera con el handshake
         handshakeKernel(cliente_fd, &identificador); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
+        log_debug(loggerKernel, "Se conecto una IO, ID: %s", identificador);
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
             t_IO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO

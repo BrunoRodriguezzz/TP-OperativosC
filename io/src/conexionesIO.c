@@ -22,20 +22,25 @@ void iniciar_conexiones_io(char* identificador) {
 }
 
 int realizarHandshake(char* identificador) { //TODO el kernel recibe cod_op = -1 
-    // Creo el paquete
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = HANDSHAKE;
-    int tamanio = strlen(identificador) + 1;
-    agregar_a_paquete(paquete, identificador, tamanio);
-    // Envio el paquete
-    enviar_paquete(paquete, socketKernel);
-    // Elimino el paquete
-    eliminar_paquete(paquete);
-    // Espero la respuesta
-    int respuesta;
-    recv(socketKernel, &respuesta, sizeof(int), MSG_WAITALL);
-    // Devuelvo la respuesta 1 bien, -1 mal
-    return respuesta;
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = HANDSHAKE;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = strlen(identificador) + 1;
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+	memcpy(paquete->buffer->stream, identificador, paquete->buffer->size);
+
+	int bytes = paquete->buffer->size + 2*sizeof(int);
+
+	void* a_enviar = serializar_paquete(paquete, bytes);
+
+	send(socketKernel, a_enviar, bytes, 0);
+	free(a_enviar);
+	eliminar_paquete(paquete);
+
+	int result;
+	recv(socketKernel, &result, sizeof(int), MSG_WAITALL);
+    return result; // Devuelve 1 si el handshake fue exitoso, -1 si falló
 }
 
 void esperarPeticionesKernel() {
