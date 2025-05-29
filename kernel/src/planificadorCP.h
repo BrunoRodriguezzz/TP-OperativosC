@@ -19,5 +19,7 @@ bool estaLibre(void* conexionCPU);
 void actualizarEstimacion(t_proceso* proceso);
 void* atenderCPU(void* arg);
 bool pedirDumpMemoria(int pid);
+void* atenderIO(void* arg);
+void* destruirIO(void* io);
 
 #endif /* _PLANIFICADORCP_H */

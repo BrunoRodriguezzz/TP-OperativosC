@@ -14,6 +14,8 @@ extern pthread_mutex_t cola_new; // Mutex para proteger el acceso a la cola de p
 extern pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
 extern pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de procesos en READY
 extern pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
+extern pthread_mutex_t cola_exit; // Mutex para proteger el acceso a la cola de procesos en EXIT
+extern pthread_mutex_t conexionesIO; // Mutex para proteger el acceso a las conexiones de IO
 
 void inicializarSemaforos();
 void destruirSemaforos();

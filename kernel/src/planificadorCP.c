@@ -288,3 +288,44 @@ bool estaLibre(void* conexionCPU) {
   t_conexionCPU* conexion = (t_conexionCPU*) conexionCPU; // Cast a la estructura de conexión CPU
   return conexion->libre; // Devuelvo si la conexión está libre
 }
+
+void* atenderIO(void* arg) { // Recibe un socket de IO y lo atiende
+  t_atenderIO* cliente = (t_atenderIO*) arg; // Lo casteo como INT
+
+  //Primero conseguir la IO ---- El chequeo de si tenemos una IO con ese identificador se hace antes de llamar a esta función.
+  t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, cliente->identificador); // Obtengo la lista de conexiones de esa IO
+  t_IO* conexionIO = list_get(listaDeConexionesDeEsaIO, cliente->posicion); // Obtengo la conexion IO de la lista
+
+  int respuesta;
+  if (recv(cliente->cliente_fd, &codigoOperacion, sizeof(int), 0) <= 0) { // Se desconectó la IO
+      log_error(loggerKernel, "IO desconectada");
+      close(cliente->cliente_fd);
+      list_remove_and_destroy_element(listaDeConexionesDeEsaIO, cliente->posicion, destruirIO); // Elimino la conexion de la lista
+      if(list_is_empty(listaDeConexionesDeEsaIO)) { // Si la lista de conexiones de esa IO está vacía, elimino la IO del diccionario
+        pthread_mutex_lock(&conexionesIO); // Bloqueo el mutex para las conexiones IO
+        dictionary_remove(conexionesIO, cliente->identificador);
+        pthread_mutex_unlock(&conexionesIO); // Desbloqueo el mutex
+      }
+
+      log_debug(loggerKernel, "Se elimino la conexion IO con identificador %s y posicion %d", cliente->identificador, cliente->posicion);
+
+      //TODO Revisar si contestaron mi issue.
+      finalizarProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Finalizo el proceso que estaba ejecutando la IO
+  }
+  else { //TODO Implementar
+    conexionIO->libre = true; // La IO queda libre
+    conexionIO->pidEjecutando = -1; // No hay ningun proceso ejecutandose en la IO
+    log_debug(loggerKernel, "IO %s queda libre", cliente->identificador);
+
+    // Hay que mover el proceso de BLOCK a READY o SUSP_BLOCK a SUSP_READY
+    //TODO Implementar
+    desbloquearProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Desbloqueo el proceso que estaba ejecutando la IO
+  }
+}
+
+void* destruirIO(void* io) { // Destruye la conexion IO
+  t_IO* conexionIO = (t_IO*) io;
+  queue_destroy(conexionIO->colaIO); // Destruyo la cola de procesos
+  free(conexionIO); // Libero la memoria de la conexion IO
+  return NULL;
+}

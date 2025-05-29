@@ -99,7 +99,7 @@ void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
         log_debug(loggerKernel, "Se conecto un IO");
         char* identificador; // Lo recibo de alguna manera con el handshake
-        handshakeKernel(cliente_fd, &identificador); // TODO: Funcionaba mal hay que averiguar porque. En la rama de IO.
+        handshakeKernel(cliente_fd, &identificador);
         log_debug(loggerKernel, "Se conecto una IO, ID: %s", identificador);
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
@@ -123,18 +123,6 @@ t_IO* crearConexionIO(int cliente_fd) {
     conexionIO->colaIO = queue_create(); // Creo la cola de procesos para esa IO
     return conexionIO;
 }
-
-// void* atenderIO(void* arg) {
-//     int cliente_fd = (int) arg; // Lo casteo como INT
-//     while (1) {
-//         int codigoOperacion;
-//         if (recv(cliente_fd, &codigoOperacion, sizeof(int), 0) <= 0) {
-//             log_error(loggerKernel, "IO desconectada");
-//             close(cliente_fd);
-//             return;
-//         }
-//     }
-// }
 
 bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
     log_debug(loggerKernel, "Solicitando espacio en memoria: %d", tamanio);

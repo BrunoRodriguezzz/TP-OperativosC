@@ -35,12 +35,17 @@ typedef struct {
     t_queue* colaIO; // Cola de procesos que están esperando por el IO
 } t_IO;
 
+typedef struct { // Estructura para atender IO, tiene la info necesaria para poder eliminar la conexion de IO en caso de que se cierre.
+    char* identificador; // Identificador de la IO
+    int posicion; // Posición en la lista de conexiones
+    int cliente_fd; // Socket del cliente que se está atendiendo
+} t_atenderIO;
+
 int handshakeKernel(int socket_cliente, char** identificador);
 void iniciarConexionesKernel();
 void recibirConexionesDispatch();
 void recibirConexionesInterrupt();
 void recibirConexionesIO();
-// void* atenderIO(void* arg);
 void cerrarConexionesKernel();
 bool solicitarEspacioMemoria(int tamanio);
 int crearConexionMemoria();
