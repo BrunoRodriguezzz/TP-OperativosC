@@ -380,10 +380,19 @@ void bloquearProceso(t_proceso* proceso) { //TODO: Revisar.
     // Métricas y temporizador: EXEC → BLOCKED
     actualizarMetricas(EXEC, BLOCKED, proceso);
     
-    // TODO: Implementar
-    // Al ingresar un proceso al estado BLOCKED se deberá iniciar un timer el cual se encargará de esperar un tiempo determinado por archivo de configuración, al terminar ese tiempo si el proceso continúa en estado BLOCKED, él mismo deberá transicionar al estado SUSP. BLOCKED.
-
-    //iniciarTemporizador();
+    // Manejamos la lógica del temporizador con un hilo, para que no se quede bloqueado el hilo principal mientras esperamos el timeout y el kernel pueda seguir procesando
+    pthread_t hiloTemp;
+    int res = pthread_create(&hiloTemp, NULL, iniciarTemporizador, (void*) proceso);
+    if (res != 0) {
+        log_error(loggerKernel,
+            "Error al crear hilo de temporizador para proceso %d (res=%d)",
+            proceso->pcb->PID, res);
+    } else {
+        pthread_detach(hiloTemp);
+        log_debug(loggerKernel,
+            "Hilo temporizador lanzado para proceso %d, tiempo=%d ms",
+            proceso->pcb->PID, configKernel->tiempo_suspension);
+    }
   } 
   else { // El proceso no estaba en EXEC -> PROBLEMA
     log_error(loggerKernel, "El proceso %d no estaba en la cola de EXEC", proceso->pcb->PID);
@@ -444,8 +453,6 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED",
                  proceso->pcb->PID);
     }
-
-    // Liberamos memoria si habíamos alocado algo para el hilo (en este ejemplo, no asignamos nada extra).
     return NULL;
 }
 
