@@ -42,7 +42,7 @@ void aumentarContadorEnEstado(estado_proceso ESTADO, t_proceso* proceso);
 void inicializarTiempos(int64_t vector[ESTADOS_CANTIDAD]);
 bool ordenTamanio(void* a, void* b);
 void agregarNew(t_proceso* proceso);
-void pasarProcesoAReady(t_proceso* proceso);
+void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior);
 void finalizarProceso(void* arg);
 bool informarFinalizacionProceso(int pid);
 void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo, t_proceso* proceso);

@@ -51,5 +51,6 @@ bool solicitarEspacioMemoria(int tamanio);
 int crearConexionMemoria();
 t_IO* crearConexionIO(int cliente_fd);
 void inicializarKernel();
+void* cerrarConexionIO(void* conexionIO);
 
 #endif /* CONEXIONES_KERNEL_H_ */

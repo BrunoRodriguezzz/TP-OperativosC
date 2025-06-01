@@ -190,7 +190,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
           crearProceso(rutaArchivo, tamanio);
           list_destroy_and_destroy_elements(listaProceso, free); // Destruyo la lista y los elementos que contiene
-          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso).
+          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso). Resolver cuando se implmente en CPU.
           break;
         case EXIT: // Nos llega sin parametros.
           t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
@@ -199,15 +199,18 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
           break;
-        case DUMP_MEMORY:
-          t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la lista de procesos
+        case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
+          t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
+          t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
+          bloquearProceso(procesoDump); // Paso el proceso a BLOCKED 
           if(pedirDumpMemoria(pid)) { // Es bloqueante.
-            // TODO: Caso contrario, se desbloquea normalmente pasando a READY. Que significa esto? paso de una el proceso a READY?
+            desbloquearProceso(procesoDump); // Desbloqueo el proceso que estaba bloqueado por el dump de memoria
           }
           else {
-            finalizarProceso(conseguirProcesoPorPID(pid)); // Finalizo el proceso
+            finalizarProceso(procesoDump); // Finalizo el proceso
           }
+          list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           break;
       //   case IO:
       //     t_list* listaIO = recibir_paquete(conexionCPU->conexion); // Recibo la lista con los datos.
@@ -297,35 +300,93 @@ void* atenderIO(void* arg) { // Recibe un socket de IO y lo atiende
   t_IO* conexionIO = list_get(listaDeConexionesDeEsaIO, cliente->posicion); // Obtengo la conexion IO de la lista
 
   int respuesta;
-  if (recv(cliente->cliente_fd, &codigoOperacion, sizeof(int), 0) <= 0) { // Se desconectó la IO
+  if (recv(cliente->cliente_fd, &respuesta, sizeof(int), 0) <= 0) { // Se desconectó la IO
       log_error(loggerKernel, "IO desconectada");
       close(cliente->cliente_fd);
       list_remove_and_destroy_element(listaDeConexionesDeEsaIO, cliente->posicion, destruirIO); // Elimino la conexion de la lista
       if(list_is_empty(listaDeConexionesDeEsaIO)) { // Si la lista de conexiones de esa IO está vacía, elimino la IO del diccionario
-        pthread_mutex_lock(&conexionesIO); // Bloqueo el mutex para las conexiones IO
+        pthread_mutex_lock(&cola_conexionesIO); // Bloqueo el mutex para las conexiones IO
         dictionary_remove(conexionesIO, cliente->identificador);
-        pthread_mutex_unlock(&conexionesIO); // Desbloqueo el mutex
+        pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
       }
 
       log_debug(loggerKernel, "Se elimino la conexion IO con identificador %s y posicion %d", cliente->identificador, cliente->posicion);
 
-      //TODO Revisar si contestaron mi issue.
+      //Se elimina el proceso que estaba ejecutando en la IO.
       finalizarProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Finalizo el proceso que estaba ejecutando la IO
   }
-  else { //TODO Implementar
+  else {
     conexionIO->libre = true; // La IO queda libre
     conexionIO->pidEjecutando = -1; // No hay ningun proceso ejecutandose en la IO
     log_debug(loggerKernel, "IO %s queda libre", cliente->identificador);
 
     // Hay que mover el proceso de BLOCK a READY o SUSP_BLOCK a SUSP_READY
-    //TODO Implementar
     desbloquearProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Desbloqueo el proceso que estaba ejecutando la IO
   }
+
+  return NULL;
 }
 
-void* destruirIO(void* io) { // Destruye la conexion IO
+void destruirIO(void* io) { // Destruye la conexion IO
   t_IO* conexionIO = (t_IO*) io;
   queue_destroy(conexionIO->colaIO); // Destruyo la cola de procesos
   free(conexionIO); // Libero la memoria de la conexion IO
-  return NULL;
+}
+
+void desbloquearProceso(t_proceso* proceso) {
+  /*
+  Puede ocurrir dos cosas:
+  - El proceso estaba en estado BLOCK (por una IO) y lo paso a READY.
+  - El proceso estaba en estado SUSP_BLOCK (estuvo mucho tiempo en BLOCK) y lo paso a SUSP_READY.
+  */
+
+  pthread_mutex_lock(&cola_block); // Bloqueo el mutex para la cola de BLOCK
+  t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED"); //Obtengo la lista de procesos bloqueados
+  bool result = list_remove_element(colaBloqueados, proceso); // Intento remover de la lista el proceso de la cola de bloqueados
+  pthread_mutex_unlock(&cola_block); // Desbloqueo el mutex
+
+  if(result) { // Estaba en BLOCKED -> Tengo que pasarlo de Blocked a Ready
+    pasarProcesoAReady(proceso, BLOCKED); // Lo paso a READY
+  } 
+  else { // Estaba en SUSP_BLOCKED -> Tengo que pasarlo de SUSP_BLOCKED a SUSP_READY
+    pthread_mutex_lock(&cola_susp_block); // Bloqueo el mutex para la cola de SUSP_BLOCKED
+    t_list* colaSuspBloqueados = dictionary_get(diccionarioColasDeEstados, "SUSPBLOCKED"); // Obtengo la lista de procesos suspendidos bloqueados
+    result = list_remove_element(colaSuspBloqueados, proceso); // Remuevo el proceso de la lista de procesos suspendidos bloqueados
+    pthread_mutex_unlock(&cola_susp_block); // Desbloqueo el mutex
+
+    if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
+      pasarProcesoAReady(proceso, SUSP_BLOCKED); // Lo paso a SUSP_READY
+    }
+    else { // No estaba en ninguna cola de bloqueados -> PROBLEMA
+      log_error(loggerKernel, "El proceso %d no estaba en ninguna cola de bloqueados", proceso->pcb->PID);
+    }
+  }
+}
+
+void bloquearProceso(t_proceso* proceso) { //TODO: Revisar.
+  // Entiendo que siempre que lo bloquea estaba en EXEC.
+
+  pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
+  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
+  bool result = list_remove_element(colaExec, proceso); // Intento remover de la lista el proceso de la cola de EXEC
+  pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+
+  if(result) { // El proceso estaba en EXEC
+    pthread_mutex_lock(&cola_block); // Bloqueo el mutex para la cola de BLOCK
+    t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED"); // Obtengo la lista de procesos bloqueados
+    list_add(colaBloqueados, proceso); // Agrego el proceso a la cola de BLOCKED
+    pthread_mutex_unlock(&cola_block); // Desbloqueo el mutex
+
+    // Métricas y temporizador: EXEC → BLOCKED
+    actualizarMetricas(EXEC, BLOCKED, proceso);
+    
+    // TODO: Implementar
+    // Al ingresar un proceso al estado BLOCKED se deberá iniciar un timer el cual se encargará de esperar un tiempo determinado por archivo de configuración, al terminar ese tiempo si el proceso continúa en estado BLOCKED, él mismo deberá transicionar al estado SUSP. BLOCKED.
+
+    //iniciarTemporizador();
+  } 
+  else { // El proceso no estaba en EXEC -> PROBLEMA
+    log_error(loggerKernel, "El proceso %d no estaba en la cola de EXEC", proceso->pcb->PID);
+  }
+
 }

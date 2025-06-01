@@ -20,6 +20,8 @@ void actualizarEstimacion(t_proceso* proceso);
 void* atenderCPU(void* arg);
 bool pedirDumpMemoria(int pid);
 void* atenderIO(void* arg);
-void* destruirIO(void* io);
+void destruirIO(void* io);
+void desbloquearProceso(t_proceso* proceso);
+void bloquearProceso(t_proceso* proceso);
 
 #endif /* _PLANIFICADORCP_H */

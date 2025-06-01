@@ -27,7 +27,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-            pasarProcesoAReady(proceso);
+            pasarProcesoAReady(proceso, NEW);
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
             list_remove(cola, 0);
             pthread_mutex_unlock(mutex); // Desbloqueo el mutex
@@ -37,18 +37,6 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
         }
     }
 }
-
-// void terminal() {
-//     char* leido = readline("Para iniciar la planificacion de largo plazo, presione ENTER: ");
-//     while(leido != NULL) {
-//         free(leido);
-//         leido = readline("Para iniciar la planificacion de largo plazo, presione unicamente ENTER: ");
-//     }
-//     iniciarPlanificacionLargoPlazo();
-//     free(leido);
-// }
-
-// Cambio la función de terminal porque hasta donde entiendo readline no retorna null sino una cadena vacía al mandarle un enter
 
 void terminal() {
     char* leido;

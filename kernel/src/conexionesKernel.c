@@ -94,13 +94,14 @@ void recibirConexionesInterrupt() {
     }
 }
 
-void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
+void recibirConexionesIO() { 
     while (1) { 
         int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
         log_debug(loggerKernel, "Se conecto un IO");
         char* identificador; // Lo recibo de alguna manera con el handshake
         handshakeKernel(cliente_fd, &identificador);
         log_debug(loggerKernel, "Se conecto una IO, ID: %s", identificador);
+        pthread_mutex_lock(&cola_conexionesIO); // Aseguro que no se modifique el diccionario mientras lo uso
         if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
             t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
             t_IO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
@@ -112,6 +113,7 @@ void recibirConexionesIO() { // TODO: Quizas haya que implementar semáforos.
             list_add(listaDeConexionesDeEsaIO, conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
             dictionary_put(conexionesIO, identificador, listaDeConexionesDeEsaIO); // Agrego al diccionario esa IO que no tenia.
         }
+        pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
     }
 }
 
@@ -188,10 +190,17 @@ void cerrarConexionesKernel() {
     // Cierro los sockets de los clientes
     dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, (void*) close);
     dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
-    //dictionary_destroy_and_destroy_elements(conexionesIO, (void*) close); // TODO: Va a haber que implementar una funcion para cerrar las conexiones de IO.
+    //dictionary_destroy_and_destroy_elements(conexionesIO, cerrarConexionIO); // TODO: No funciona
 }
 
-void inicializarKernel() { // TODO: Ir completando.
+void* cerrarConexionIO(void* conexionIO) {
+    t_IO* io = (t_IO*) conexionIO;
+    close(io->socket);
+    queue_destroy_and_destroy_elements(io->colaIO, (void*) finalizarProceso); // Libero la cola de procesos
+    return NULL;
+}
+
+void inicializarKernel() { // TODO: Como pingo inicio el planificador a corto plazo >:(.
     // Inicializar el loggerKernel
     inicializarDiccionarioEstados();
     // Inicializar la configuración

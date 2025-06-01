@@ -2,7 +2,6 @@
 
 t_dictionary* diccionarioColasDeEstados;
 
-// TODO: Quizas cambiar el diccionario por listas independientes.
 void inicializarDiccionarioEstados() {
     diccionarioColasDeEstados = dictionary_create();
     char* keys[7] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
@@ -61,17 +60,11 @@ void agregarNew(t_proceso* proceso) {
     }
 }
 
-void pasarProcesoAReady(t_proceso* proceso) { // Creo que no es necesario el mutex porq no hay concurrencia.
+void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //Puedo pasar de NEW -> READY o BLOCKED -> READY o SUSP_BLOCKED -> SUSP_READY.
     // Solo pasa a READY, eliminarlo de NEW no es responsabilidad de esta función.
     agregarReadySegunAlgoritmo(proceso);
 
-    //Actualizo la información del proceso
-    aumentarContadorEnEstado(READY, proceso); // Aumento el contador de READY
-
-    // Temporizador, creo q no vale la pena pausarlo.
-    proceso->tiempos[NEW] = temporal_gettime(proceso->temporizador); // Guardo el tiempo que estuvo en NEW
-    temporal_destroy(proceso->temporizador); // Destruyo el temporizador de NEW
-    proceso->temporizador = temporal_create(); // Creo un nuevo temporizador para READY
+    actualizarMetricas(estadoAnterior, READY, proceso); // Actualizo las métricas del proceso
 
     if(strcmp(configKernel->algoritmo_ingreso_a_ready, "SRT") == 0) { // Desbloqueo el semáforo para que el planificador corto plazo pueda actuar.
         sem_post(&habilitar_corto_plazo_desalojo); 
@@ -138,7 +131,6 @@ bool ordenEstimacion(void* a, void* b) {
 
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
     t_proceso* proceso = (t_proceso*) arg;
-    informarFinalizacionProceso(proceso->pcb->PID); // Esto avisa y espera la confirmación
     if(informarFinalizacionProceso(proceso->pcb->PID)) {
         sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 
@@ -199,4 +191,3 @@ void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_
 
     log_info(loggerKernel, "##  (<%d>) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
 }
-

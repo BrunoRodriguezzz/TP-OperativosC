@@ -14,7 +14,9 @@ pthread_mutex_t cola_ready; // Mutex para proteger el acceso a la cola de proces
 pthread_mutex_t cola_SUSP_READY; // Mutex para proteger el acceso a la cola de procesos en SUSP_READY
 pthread_mutex_t cola_exec; // Mutex para proteger el acceso a la cola de procesos en EXEC
 pthread_mutex_t cola_exit; // Mutex para proteger el acceso a la cola de procesos en EXIT
-pthread_mutex_t conexionesIO; // Mutex para proteger el acceso a las conexiones de IO
+pthread_mutex_t cola_block; // Mutex para proteger el acceso a la cola de procesos en BLOCK
+pthread_mutex_t cola_susp_block; // Mutex para proteger el acceso a la cola de procesos en SUSP_BLOCK
+pthread_mutex_t cola_conexionesIO; // Mutex para proteger el acceso a las conexiones de IO
 
 // --------- Funciones ---------
 
@@ -32,7 +34,9 @@ void inicializarSemaforos() { // TODO ir completando
     pthread_mutex_init(&cola_SUSP_READY, NULL);
     pthread_mutex_init(&cola_exec, NULL);
     pthread_mutex_init(&cola_exit, NULL);
-    pthread_mutex_init(&conexionesIO, NULL);
+    pthread_mutex_init(&cola_conexionesIO, NULL);
+    pthread_mutex_init(&cola_block, NULL);
+    pthread_mutex_init(&cola_susp_block, NULL);
 }
 
 void destruirSemaforos() { // TODO ir completando
@@ -47,5 +51,7 @@ void destruirSemaforos() { // TODO ir completando
     pthread_mutex_destroy(&cola_ready);
     pthread_mutex_destroy(&cola_exec);
     pthread_mutex_destroy(&cola_exit);
-    pthread_mutex_destroy(&conexionesIO);
+    pthread_mutex_destroy(&cola_conexionesIO);
+    pthread_mutex_destroy(&cola_block);
+    pthread_mutex_destroy(&cola_susp_block);
 }
