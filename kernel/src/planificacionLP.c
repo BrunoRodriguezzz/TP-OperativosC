@@ -75,7 +75,7 @@ void enviarInformacionMemoria(t_proceso* proceso) {
 }
 
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
-    int tamanioProceso = atoi(tamanio); // Transforma el tamanio a int
+    int tamanioProceso = atoi(tamanio); // Transforma el tamaño a int
     crearProceso(archivo_pseudocodigo, tamanioProceso);
 }
 

@@ -48,9 +48,6 @@ void planificarConDesalojo() {
 
             // — Métricas READY→EXEC
             actualizarMetricas(READY, EXEC, nuevo);
-            // — Reinicio temporizador
-            temporal_destroy(nuevo->temporizador);
-            nuevo->temporizador = temporal_create();
 
             // — Envío directamente a esa CPU
             enviarPCB(cpuLibre->conexion, nuevo->pcb);
@@ -58,14 +55,18 @@ void planificarConDesalojo() {
         }
 
         // 3) Si no hay CPU libre, busco candidato a desalojo
-        pthread_mutex_lock(&cola_exec);
+        pthread_mutex_lock(&cola_exec); // TODO: Quizas haya que mejorar este mutex (la sección crítica)
           t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
 
           // Encuentra el índice del proceso con mayor ráfaga restante real
           int idxMax = buscarIndiceConMayorEstimacion(colaExec);
-          if (idxMax >= 0 && nuevo -> estimacion < idxMax) {
-              
+          if (idxMax >= 0 && nuevo -> estimacion < idxMax) { // TODO: Porque comparo una estimación contra un indice?
+            // TODO: Falta hacer el desalojo en si. Es decir avisarle a la CPU que la desalojamos por dispatch y todo eso.
+              // Tengo un candidato para desalojar.
                 t_proceso* candidato = list_remove(colaExec, idxMax);
+
+              // Actualizo la estimación del candidato
+              candidato->estimacion = calcularEstimacionRestante(candidato);
 
               // Métricas y temporizador: EXEC → READY
               actualizarMetricas(EXEC, READY, candidato);
@@ -77,8 +78,8 @@ void planificarConDesalojo() {
                                 ordenEstimacion);
               pthread_mutex_unlock(&cola_ready);
 
-              // Aviso al scheduler de un ready extra
-              sem_post(&nuevo_proceso_ready);
+              // Aviso al planificador a largo plazo de un ready extra
+              sem_post(&habilitar_largo_plazo); 
 
               // Marco al nuevo como EXEC
               list_add(colaExec, nuevo);
@@ -90,7 +91,7 @@ void planificarConDesalojo() {
               nuevo->temporizador = temporal_create();
 
               // Despacho del nuevo en la misma CPU que liberamos
-              enviarPCB(cpuLibre->conexion, nuevo->pcb);
+              enviarProcesoACPU(nuevo);
               continue;
           }
         pthread_mutex_unlock(&cola_exec);
@@ -171,7 +172,6 @@ void enviarProcesoACPU(t_proceso* proceso) {
     log_error(loggerKernel, "No hay CPU libres para enviar el proceso %d", proceso->pcb->PID);
   }
   else {
-    // TODO quizas haya q usar otra funcion.
     enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
     pthread_t hiloCPU;
     pthread_create(&hiloCPU, NULL, atenderCPU, (void*) conexionCPU); // Creo un hilo para atender la CPU a la que le envio el PCB.
@@ -189,7 +189,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
           crearProceso(rutaArchivo, tamanio);
-          list_destroy_and_destroy_elements(listaProceso, free); // Destruyo la lista y los elementos que contiene
+          list_destroy_and_destroy_elements(listaProceso, free); // ! Puede traernos problemas si se libera el nombre del arhivo.
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso). Resolver cuando se implmente en CPU.
           break;
         case EXIT: // Nos llega sin parametros.
@@ -198,7 +198,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           // Esto no se si es asi pero bueno entiendo que funciona asi:
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
-          break;
+          return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
@@ -212,24 +212,26 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           }
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           break;
-      //   case IO:
-      //     t_list* listaIO = recibir_paquete(conexionCPU->conexion); // Recibo la lista con los datos.
-      //     // TODO revisar el orden en el que me llega la info.
-      //     char* identificadorIO = list_get(listaIO, 0); // Obtengo el identificador de la IO
-      //     int64_t tiempo = atoi(list_get(listaIO, 1)); // Obtengo el tiempo de la IO
+        case IO: // Recibe dos parametros: el identificador de la IO y el tiempo de uso.
+          t_list* listaIO = recibir_paquete(conexionCPU->conexion); // Recibo la lista con los datos.
+          // TODO revisar el orden en el que me llega la info.
+          char* identificadorIO = list_get(listaIO, 0); // Obtengo el identificador de la IO
+          int64_t tiempo = atoi(list_get(listaIO, 1)); // Obtengo el tiempo de la IO
 
-      //     if(dictionary_has_key(conexionesIO, identificadorIO)) { // Esta IO Existe
-      //       t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // Consigo el proceso que se esta ejecutando
-            // t_list* lista = dictionary_get(conexionesIO, identificadorIO); // Consigo la cola de IO
-            // t_queue* colaIO = encontrarIOLibre(lista); // TODO: Implementar. Encuentro la IO libre.
-      //       queve_push(colaIO, proceso); // TODO: Implementar semáforos. No reconoce bien la funcion.
-      //       moverProcesoABloqueado(proceso); // TODO: Implementar. Muevo el proceso a la cola de bloqueados
-      //     }
+          // if(dictionary_has_key(conexionesIO, identificadorIO)) { // Esta IO Existe
+          //   t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // Consigo el proceso que se esta ejecutando
+          //   pthread_mutex_lock(&cola_conexionesIO); // Bloqueo el mutex para las conexiones IO
+          //   t_list* lista = dictionary_get(conexionesIO, identificadorIO); // Consigo la cola de IO
+          //   pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
+          //   t_queue* colaIO = encontrarIOLibre(lista); // TODO: Implementar. Encuentro la IO libre.
+          //   queve_push(colaIO, proceso); // TODO: Implementar semáforos. No reconoce bien la funcion.
+          //   bloquearProceso(proceso); 
+          // }
           // else {
-          //   log_error(loggerKernel, "La IO %s no existe", identificadorIO);
+          //   log_debug(loggerKernel, "La IO: %s no existe", identificadorIO);
           //   finalizarProceso(conseguirProcesoPorPID(conexionCPU->pidEjecutando)); // Finalizo el proceso
           // }
-          // break;
+          break;
         default:
           log_error(loggerKernel, "Operacion no reconocida: %d", codigoOperacion);
           break;
@@ -380,81 +382,13 @@ void bloquearProceso(t_proceso* proceso) { //TODO: Revisar.
     // Métricas y temporizador: EXEC → BLOCKED
     actualizarMetricas(EXEC, BLOCKED, proceso);
     
-    // Manejamos la lógica del temporizador con un hilo, para que no se quede bloqueado el hilo principal mientras esperamos el timeout y el kernel pueda seguir procesando
-    pthread_t hiloTemp;
-    int res = pthread_create(&hiloTemp, NULL, iniciarTemporizador, (void*) proceso);
-    if (res != 0) {
-        log_error(loggerKernel,
-            "Error al crear hilo de temporizador para proceso %d (res=%d)",
-            proceso->pcb->PID, res);
-    } else {
-        pthread_detach(hiloTemp);
-        log_debug(loggerKernel,
-            "Hilo temporizador lanzado para proceso %d, tiempo=%d ms",
-            proceso->pcb->PID, configKernel->tiempo_suspension);
-    }
+    // TODO: Implementar
+    // Al ingresar un proceso al estado BLOCKED se deberá iniciar un timer el cual se encargará de esperar un tiempo determinado por archivo de configuración, al terminar ese tiempo si el proceso continúa en estado BLOCKED, él mismo deberá transicionar al estado SUSP. BLOCKED.
+
+    //iniciarTemporizador();
   } 
   else { // El proceso no estaba en EXEC -> PROBLEMA
     log_error(loggerKernel, "El proceso %d no estaba en la cola de EXEC", proceso->pcb->PID);
   }
 
-void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para que la entienda la pthread
-  t_proceso* proceso = (t_proceso*) arg; // Lo casteo para que lo entienda como un proceso
-    int tiempo_ms = configKernel->tiempo_suspension;  // por ejemplo: 4500 ms
-    
-    
-    if (tiempo_ms > 0) {
-        usleep((useconds_t)tiempo_ms * 1000ULL); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
-    } 
-
-    // Cuando termina hay que ver si el proceso sigue bloqueado, o si pasado ese tiempo ya cambio su estado
-    bool sigueBloqueado = false;
-
-    // 1) bloqueamos la cola de BLOCKED y verificamos si el proceso está o no
-    pthread_mutex_lock(&cola_block);
-      t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED");
-      // Recorremos la lista para ver si está todavía:
-      for (int i = 0; i < list_size(colaBloqueados); i++) {
-          t_proceso* p = list_get(colaBloqueados, i);
-          if (p->pcb->PID == proceso->pcb->PID) {
-              sigueBloqueado = true;
-              break;
-          }
-      }
-    pthread_mutex_unlock(&cola_block);
-
-    if (sigueBloqueado) {
-        // Lo sacamos de BLOCKED y lo agregamos a SUSP_BLOCKED:
-        pthread_mutex_lock(&cola_block);
-          for (int i = 0; i < list_size(colaBloqueados); i++) {
-            t_proceso* p = list_get(colaBloqueados, i);
-            if (p->pcb->PID == proceso->pcb->PID) {
-             // Removemos en la posición i y salimos del loop
-            list_remove(colaBloqueados, i);
-            }
-            break; 
-          }
-        pthread_mutex_unlock(&cola_block);
-
-        // Pasamos a la cola de SUSP_BLOCKED 
-        pthread_mutex_lock(&cola_susp_block);
-          t_list* colaSuspBloqueados = dictionary_get(diccionarioColasDeEstados, "SUSP_BLOCKED");
-          list_add(colaSuspBloqueados, proceso);
-        pthread_mutex_unlock(&cola_susp_block);
-
-        // Actualizamos métricas de estado: BLOCKED → SUSP_BLOCKED
-        actualizarMetricas(BLOCKED, SUSP_BLOCKED, proceso);
-        
-        // Log para debug:
-        log_info(loggerKernel, "Proceso %d: timer expirado, pasó a SUSP_BLOCKED",
-                 proceso->pcb->PID);
-    } else {
-        // Loggeamos si el proceso ya se había despertado antes por I/O
-        log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED",
-                 proceso->pcb->PID);
-    }
-    return NULL;
 }
-
-
-
