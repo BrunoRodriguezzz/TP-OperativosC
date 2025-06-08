@@ -23,6 +23,6 @@ void* atenderIO(void* arg);
 void destruirIO(void* io);
 void desbloquearProceso(t_proceso* proceso);
 void bloquearProceso(t_proceso* proceso);
-void iniciarTemporizador(void arg);
+void iniciarTemporizador(void* arg);
 
 #endif /* _PLANIFICADORCP_H */

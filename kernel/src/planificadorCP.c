@@ -386,7 +386,7 @@ void bloquearProceso(t_proceso* proceso) { //TODO: Revisar.
     pthread_t hiloTemp;
     int res = pthread_create(&hiloTemp, NULL, iniciarTemporizador, (void*) proceso);
     if (res != 0) {
-        log_error(loggerKernel,Add commentMore actions
+        log_error(loggerKernel,
             "Error al crear hilo de temporizador para proceso %d (res=%d)",
             proceso->pcb->PID, res);
     } else {
@@ -459,5 +459,4 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
     }
 
     // Liberamos memoria si habíamos alocado algo para el hilo (en este ejemplo, no asignamos nada extra).
-    return NULL;
 }

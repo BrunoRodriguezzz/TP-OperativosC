@@ -19,7 +19,7 @@ void iniciar_config_kernel() {
 
     // Valores que son Int
 
-    configKernel->alfa = config_get_int_value(config, "ALFA");
+    configKernel->alfa = config_get_double_value(config, "ALFA");
     configKernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
     configKernel->estimacionInicial = config_get_int_value(config, "ESTIMACION_INICIAL");
 
