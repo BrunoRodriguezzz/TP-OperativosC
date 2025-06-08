@@ -1,24 +1,15 @@
 #include "memoria_peticiones.h"
 
-
-
-void inicializar_semaforo(sem_t sem, int param_inicializador) {
-    sem_init(&sem, 0, param_inicializador);
-}
-
 int server_escuchar(int server_socket) {
-    int cliente_socket = esperarCliente(server_socket);
+    int cliente_socket = esperarCliente(server_socket); // Se conecta alguien
     int* socket_cliente = malloc(sizeof(int));
     *socket_cliente = cliente_socket;
 
-    inicializar_semaforo(sem_lectura_archivo, 1);
-
     if (cliente_socket != -1) {
-        
         log_info(logger, "Se conectó un cliente - FD: %d", cliente_socket);
 
         pthread_t hilo;
-        pthread_create(&hilo, NULL, (void*) procesar_conexion, (void*) socket_cliente);
+        pthread_create(&hilo, NULL, procesar_conexion, (void*) socket_cliente);
         pthread_detach(hilo);
         return 1;
     }
@@ -37,31 +28,21 @@ void* procesar_conexion(void* arg) {
         log_info(logger, "Codigo de operacion recibido: %d", cod_op);
 
         switch (cod_op) {
-            case MENSAJE:
-                recibir_mensaje(cliente_fd);
-                break;
-            case PAQUETE:
-                lista = recibir_paquete(cliente_fd);
-                log_info(logger, "Me llegaron los siguientes valores:\n");
-                list_iterate(lista, (void*) iterator);
-                break;
-            case PEDIDO_INSTRUCCION:
+            case PEDIDO_INSTRUCCION: //DESDE CPU
                 pcb* PCB = recibirPCB(cliente_fd); //DEVUELVE PCB
                 int pid = PCB->PID; //obtengo el pid del pcb
                 enviar_instruccion_a_cpu(cliente_fd, pid);
                 break;
-            case SOLMEMORIAKERNEL:
+            case SOLMEMORIAKERNEL: //DESDE KERNEL
                 log_info(logger, "Recibí un pedido de memoria de kernel");
                 int rta = procesar_solicitud_memoria(cliente_fd);
                 log_info(logger, "Codigo de respuesta recibido: %d", rta);
                 enviar_respuesta_a_kernel(cliente_fd, rta);
                 break;
-            case INIT_PROC:
-                log_info(logger, "Iniciando proceso");
-                sem_wait(&sem_lectura_archivo); 
+            case INIT_PROC: //DESDE KERNEL
+                log_debug(logger, "Iniciando proceso");
                 leer_archivo(cliente_fd); 
-                sem_post(&sem_lectura_archivo);
-                log_info(logger, "Proceso iniciado correctamente");   
+                log_debug(logger, "Proceso iniciado correctamente");   
                 break;
             case -1:
                 log_error(logger, "El cliente se desconecto. Terminando servidor");
@@ -89,7 +70,10 @@ int procesar_solicitud_memoria(int cliente_fd){
 
     log_info(logger, "El cliente pidió %d bytes de memoria", tamanio);
 
-    if(config_memoria->tam_memoria >= tamanio){
+    if(memoriaUsuario >= tamanio){
+        pthread_mutex_lock(m_memoriaUsuario);
+        memoriaUsuario -= tamanio;
+        pthread_mutex_unlock(m_memoriaUsuario);
         log_info(logger, "Hay suficiente memoria disponible");
         return 1;
     }

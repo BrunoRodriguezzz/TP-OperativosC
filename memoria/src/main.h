@@ -16,6 +16,7 @@
 #include <utils/logger.h>
 #include <utils/config.h>
 #include <utils/paquetes.h>
+#include <commons/collections/queue.h>
 #include <commons/string.h>
 #include "memoria_peticiones.h"
 #include "globales_memoria.h"
