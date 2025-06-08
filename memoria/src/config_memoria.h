@@ -5,6 +5,7 @@
 #include <commons/config.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct {
     char* puerto_escucha;
@@ -12,7 +13,7 @@ typedef struct {
     int tam_pagina;
     int entradas_por_tabla;
     int cant_niveles;
-    int retardo_respuesta;
+    int retardo_memoria;
     char* path_swap;
     int retardo_swap;
     char* log_level;

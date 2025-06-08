@@ -3,7 +3,11 @@
 
 
 #include "config_memoria.h"
-#include "main.h"
+#include <commons/log.h>
+#include <semaphore.h>
+#include <pthread.h>
+//#include "main.h"
+
 
 // Métricas
 
@@ -20,7 +24,7 @@ typedef struct { //cantidad
 typedef struct {
     int tamanio;
     int PID;
-    t_list* instruccciones;
+    t_list* instrucciones;
 } t_proceso;
 
 // Globales 
@@ -33,5 +37,11 @@ extern pthread_mutex_t m_memoriaUsuario;
 // Diccionarios
 extern t_dictionary* diccionario_de_procesos;
 extern t_dictionary* diccionario_de_metricas;
+
+// loggerMemoria
+extern t_log* loggerMemoria;
+
+// Funciones
+void iniciarMemoria();
 
 #endif

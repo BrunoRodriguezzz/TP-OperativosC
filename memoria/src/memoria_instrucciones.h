@@ -2,6 +2,8 @@
 #define MEMINST_H_
 
 #include "main.h"
+#include "globales_memoria.h"
+//#include <commons/string.h>
 
 void leer_archivo(int socket_kernel);
 void crear_proceso(int pid, int tamanio, t_list* instrucciones);

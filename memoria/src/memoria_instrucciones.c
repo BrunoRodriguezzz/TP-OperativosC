@@ -10,7 +10,7 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
     t_list* datos = recibir_paquete(socket_kernel);
     
     if(list_size(datos) < 3) {
-        log_error(logger, "Error: No se recibieron suficientes datos para PID, tamanio y nombre del archivo.");
+        log_error(loggerMemoria, "Error: No se recibieron suficientes datos para PID, tamanio y nombre del archivo.");
         list_destroy(datos);
         return;
     }
@@ -22,7 +22,7 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
     memcpy(&tamanio, list_get(datos, 0), sizeof(int));
     memcpy(&pid, list_get(datos, 2), sizeof(int));
 
-    log_debug(logger, "PID: %d - Tamaño: %d - Archivo: %s", pid, tamanio, nombre_archivo);
+    log_debug(loggerMemoria, "PID: %d - Tamaño: %d - Archivo: %s", pid, tamanio, nombre_archivo);
 
     list_destroy_and_destroy_elements(datos, free);
 
@@ -41,22 +41,21 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
 t_list* obtener_instrucciones(char* path) {
     FILE* archivo = fopen(path, "r");
 
-    log_debug(logger, "Abriendo archivo: %s", path);
+    log_debug(loggerMemoria, "Abriendo archivo: %s", path);
     //Comprobar si el archivo existe
     if(archivo == NULL){
-        log_error(logger, "Error en la apertura del archivo: Error");
+        log_error(loggerMemoria, "Error en la apertura del archivo: Error");
         free(path);
-        return;
+        return NULL;
     }
 
-    char *cadena = NULL;
+    char** cadena = NULL;
     size_t len = 0;      // Tamaño del buffer
     ssize_t read;        
     t_list* lista_de_instrucciones = list_create();
 
-    while ((read = getline(&cadena, &len, archivo)) != -1) { // Lee una linea del archivo de instrucciones.
-        cadena = string_trim(cadena);  // Quita \n y espacios de extremos
-        list_add(lista_de_instrucciones, strdup(cadena));
+    while ((read = getline(cadena, &len, archivo)) != -1) { // Lee una linea del archivo de instrucciones.
+        string_trim(cadena);  // Quita \n y espacios de extremos 
     }
 
     free(cadena);
@@ -73,7 +72,7 @@ void crear_proceso(int pid, int tamanio, t_list* instrucciones) {
     t_proceso* nuevo_proceso = malloc(sizeof(t_proceso));
     nuevo_proceso->PID = pid;
     nuevo_proceso->tamanio = tamanio;
-    nuevo_proceso->instruccciones = intrucciones;
+    nuevo_proceso->instrucciones = instrucciones;
     dictionary_put(diccionario_de_procesos, pid_string, nuevo_proceso);
 
     // Creamos sus métricas correspondientes
@@ -82,7 +81,7 @@ void crear_proceso(int pid, int tamanio, t_list* instrucciones) {
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
     // free(pid_string);
 
-    log_info(logger, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
+    log_info(loggerMemoria, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
 }
 
 
@@ -96,7 +95,7 @@ char* crear_path_instrucciones(char* archivo_path) {
 void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
     char *pid_en_string = string_itoa(pid);
 
-    //log_warning(logger, "Agregando lista de instrucciones para el PID %s", pid_en_string);
+    //log_warning(loggerMemoria, "Agregando lista de instrucciones para el PID %s", pid_en_string);
     dictionary_put(diccionario_de_instrucciones_porPID, pid_en_string, lista_de_instrucciones);
     free(pid_en_string);
 }
@@ -121,7 +120,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
 
     if (lista_de_instrucciones == NULL) { 
-        log_error(logger, "No se encontró la lista de instrucciones para el PID %i", pid);
+        log_error(loggerMemoria, "No se encontró la lista de instrucciones para el PID %i", pid);
         t_paquete* paquete = crear_paquete();
         paquete->codigo_operacion = INSTRUCCION;
         int error = -1;
@@ -149,20 +148,20 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
     eliminar_paquete(paquete);
 
     free(buffer);
-    log_info(logger, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
+    log_info(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
 t_list* obtener_lista_instrucciones(int pid) {
     char *pid_en_string = string_itoa(pid);
 
     if(!dictionary_has_key(diccionario_de_instrucciones_porPID, pid_en_string)){
-        log_error(logger, "La key no se encuentra en el diccionario %i", pid);
+        log_error(loggerMemoria, "La key no se encuentra en el diccionario %i", pid);
         free(pid_en_string);
         return NULL;        
     }
     t_list* lista_de_instrucciones = dictionary_get(diccionario_de_instrucciones_porPID, pid_en_string);
     free(pid_en_string);
-    //log_warning(logger, "Obteniendo lista de instrucciones para el PID %i", pid);
+    //log_warning(loggerMemoria, "Obteniendo lista de instrucciones para el PID %i", pid);
     return lista_de_instrucciones;
 }
 

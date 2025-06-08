@@ -9,7 +9,7 @@ void inicializar_config(char* pathConfigMEM)
     config_memoria = malloc(sizeof(t_config_memoria));
     config_memoria->puerto_escucha = strdup (config_get_string_value(nuevo_config, "PUERTO_ESCUCHA"));
     config_memoria->tam_memoria = config_get_int_value(nuevo_config, "TAM_MEMORIA");
-    config_memoria->tam_pagina = config__get_int_value(nuevo_confid, "TAM_PAGINA");
+    config_memoria->tam_pagina = config_get_int_value(nuevo_config, "TAM_PAGINA");
     config_memoria->entradas_por_tabla = config_get_int_value(nuevo_config, "ENTRADAS_POR_TABLA");
     config_memoria->cant_niveles = config_get_int_value(nuevo_config, "CANTIDAD_NIVELES");
     config_memoria->retardo_memoria = config_get_int_value(nuevo_config, "RETARDO_MEMORIA");
