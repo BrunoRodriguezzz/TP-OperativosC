@@ -6,8 +6,6 @@
 #include <commons/log.h>
 #include <semaphore.h>
 #include <pthread.h>
-//#include "main.h"
-
 
 // Métricas
 

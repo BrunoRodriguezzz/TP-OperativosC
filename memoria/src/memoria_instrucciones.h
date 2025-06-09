@@ -1,9 +1,14 @@
 #ifndef MEMINST_H_
 #define MEMINST_H_
 
-#include "main.h"
 #include "globales_memoria.h"
-//#include <commons/string.h>
+#include "string.h"
+#include <utils/paquetes.h>
+#include <utils/conexiones.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <commons/string.h>
 
 void leer_archivo(int socket_kernel);
 void crear_proceso(int pid, int tamanio, t_list* instrucciones);
