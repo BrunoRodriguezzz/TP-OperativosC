@@ -31,8 +31,7 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
     
     // Leemos el archivo y lo pasamos a una lista
     t_list* instrucciones = obtener_instrucciones(path);
-
- 
+    
     //creamos el proceso asignado al PID
     crear_proceso(pid, tamanio, instrucciones);
 }
@@ -41,20 +40,21 @@ t_list* obtener_instrucciones(char* path) {
     FILE* archivo = fopen(path, "r");
 
     log_debug(loggerMemoria, "Abriendo archivo: %s", path);
-    //Comprobar si el archivo existe
-    if(archivo == NULL){
+
+    if (archivo == NULL) {
         log_error(loggerMemoria, "Error en la apertura del archivo: Error");
         free(path);
         return NULL;
     }
 
-    char** cadena = NULL;
-    size_t len = 0;      // Tamaño del buffer
-    ssize_t read;        
+    char* cadena = NULL;
+    size_t len = 0;
+    ssize_t read;
     t_list* lista_de_instrucciones = list_create();
 
-    while ((read = getline(cadena, &len, archivo)) != -1) { // Lee una linea del archivo de instrucciones.
-        string_trim(cadena);  // Quita \n y espacios de extremos 
+    while ((read = getline(&cadena, &len, archivo)) != -1) {
+        string_trim(&cadena); // Quita espacios y saltos de línea
+        list_add(lista_de_instrucciones, strdup(cadena));
     }
 
     free(cadena);
@@ -63,6 +63,7 @@ t_list* obtener_instrucciones(char* path) {
 
     return lista_de_instrucciones;
 }
+
 
 void crear_proceso(int pid, int tamanio, t_list* instrucciones) {
     char* pid_string=string_itoa(pid); // Nuestra Key

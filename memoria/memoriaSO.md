@@ -35,7 +35,7 @@
 
 Tenemos multiples conexiones con CPU (porque hay varias CPU).
 
-> Probablemente ahora tengamos que usar un diccionario para saber a que CPU enviar.
+> DONE
 
 ### CPU
 
@@ -59,6 +59,8 @@ typedef struct {
 } t_proceso;
 ```
 
+> DONE
+
 ### Archivos pseudocódigos
 
 Por cada PID del sistema se debe leer su archivo pseudocódigo, por lo tanto al recibir un arhivo pseudocódigo va a ocurrir lo siguiente:
@@ -69,7 +71,7 @@ Por cada PID del sistema se debe leer su archivo pseudocódigo, por lo tanto al 
 4. Agrego esas intrucciones a proceso.
 5. Guardo esto en el diccionario global de procesos.
 
-> Podría usar una lista o una cola, quizas la cola se adapta mejor.
+> DONE
 
 ### Métricas
 
@@ -86,6 +88,8 @@ Se podría hacer de dos formas esto:
 
 1. Agregar las métricas a `t_proceso`.
 2. Tener un `struct` que sea métricas que este separado.
+
+> DONE, se eligio la opción 2
 
 ## Esquema de memoria de usuario
 
