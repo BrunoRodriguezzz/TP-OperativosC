@@ -5,7 +5,6 @@
 
 int main(int argc, char* argv[]) {
     logger = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
-    log_info(logger, "Llego la cabrita!! :3 >:(");
     
     levantar_configuracion("cpu.config");
     
@@ -22,6 +21,5 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_interrupt, NULL);
     pthread_join(hilo_mem, NULL);    
 
-    
     return 0;
 }

@@ -1,22 +1,23 @@
 #include "ciclo_instruccion.h"
 
-void ciclo_instruccion(int conexion_memoria){
+void ciclo_instruccion(){
     
     log_debug(logger,"Iniciando ciclo de instrucción");
     
     bool continuar_ejecucion = true;
 
     while(continuar_ejecucion){
-    log_info(logger, "--- Ciclo [PC=%d] ---", PCB_CPU->PC);
 
     //1. FETCH
-    t_list* instruccion = fetch(conexion_memoria); 
-    if (!instruccion){
+    char* instruccion_raw = fetch(conexion_memoria); 
+    if (!instruccion_raw){
         log_info(logger, "No se recibió instrucción válida. Finalizando ciclo de instrucción.");
     } break;
-   // [[WRITE], [DIRECCION], [VALOR]] = instruccion pc 1
 
-   // 2. DECODE + EXECUTE
+    //2.DECODE
+    t_instruccion* instruccion = decode(instruccion_raw);
+
+    //3.EXECUTE
     execute(instruccion); 
 
     // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
@@ -26,27 +27,67 @@ void ciclo_instruccion(int conexion_memoria){
         log_info(logger, "Proceso finalizado por EXIT");
     }
 
-    // 4. Liberar recursos
     list_destroy_and_destroy_elements(instruccion, free);
     }
     
+    //4. verifica si hay interrupciones
+    if(atomic_load(&interrupt_flag)){
+        log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
+        devolver_proceso_a_kernel();
+        //TODO: liberar_estructuras_proceso(); //(limpiar TLB, CACHE, ETC)
+        continuar_ejecucion = false;
+    }
+
     log_info(logger, "Ciclo de instrucciones finalizado para PID %d", PCB_CPU->PID);
 }
 
-t_list* fetch(int conexion_memoria){
+char* fetch(int conexion_memoria){
 
     pedir_instruccion_memoria(conexion_memoria); // PEDIMOS LA INSTRUCCION A MEMORIA
     
-    t_list* instruccion = recibir_instruccion(conexion_memoria); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write, direccion, valor]
+    char* instruccion = recibir_instruccion(conexion_memoria); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write direccion valor]
 
     log_info(logger, "Fetch Instrucción: ## PID: %d - FETCH - Program Counter: %d", PCB_CPU->PID, PCB_CPU->PC);
 
+    return instruccion; 
+}
+
+t_instruccion* decode(char* instruccion_raw){
+    char** partes = string_split(instruccion_raw, " "); //separo por espacios
+
+    t_instruccion* instruccion = malloc(sizeof(t_instruccion));
+    instruccion->opcode = obtener_opcode(partes[0]);
+
+    //cuento los parametros
+    int i = 0;
+    while(partes[i+1] != NULL) i++;
+
+    instruccion->parametros = malloc(sizeof(char*) * (i + 1)); // +1 para el ultimo parametro "NULL"
+
+    for(int j = 0; j < i; j++){
+        instruccion->parametros[j] = strdup(partes[j+1]);
+    }
+    instruccion->parametros[i] = NULL;
+
+    string_array_destroy(partes);
     return instruccion;
 }
 
-void execute(t_list* instruccion){ 
+tipo_opcode obtener_opcode(char* nombre){
+    if(stricmp(nombre, "NOOP") == 0) return NOOP;
+    if(stricmp(nombre, "WRITE") == 0) return WRITE;
+    if(stricmp(nombre, "READ") == 0) return READ;
+    if(stricmp(nombre, "GOTO") == 0) return GOTO;
+    if(stricmp(nombre, "IO") == 0) return opcode_IO;
+    if(stricmp(nombre, "INIT_PROC") == 0) return opcode_INIT_PROC;
+    if(stricmp(nombre, "DUMP_MEMORY") == 0) return opcode_DUMP_MEMORY;
+    if(stricmp(nombre, "EXIT") == 0) return opcode_EXIT;
+}
 
-    tipo_opcode opcode = (tipo_opcode) list_get(instruccion, 0);
+void execute(t_instruccion* instruccion){ 
+
+    tipo_opcode opcode = instruccion->opcode;
+    char** params = instruccion->parametros;
 
     switch(opcode) {
         case NOOP:
@@ -56,30 +97,30 @@ void execute(t_list* instruccion){
             break;
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
-                PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
+                PCB_CPU->PID, params[0], params[1]);
             //ejecutar_write(instruccion);
             PCB_CPU->PC++;
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
-                PCB_CPU->PID, (char*) list_get(instruccion, 1));
+                PCB_CPU->PID, params[0]);
             //ejecutar_read(instruccion);
             PCB_CPU->PC++;
             break;
         case GOTO:
             log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
-                PCB_CPU->PID, (char*) list_get(instruccion, 1));
+                PCB_CPU->PID, params[0]);
             ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
         case opcode_IO:
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
-                PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
+                PCB_CPU->PID, params[0], params[1]);
             ejecutar_io(instruccion);
             PCB_CPU->PC++;
             break;
         case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
-                PCB_CPU->PID, (char*) list_get(instruccion, 1), (char*) list_get(instruccion, 2));
+                PCB_CPU->PID, params[0], params[1]);
             ejecutar_init_proc(instruccion);
             PCB_CPU->PC++;
             break;
@@ -107,38 +148,32 @@ void ejecutar_noop(){
     usleep(1000 * 1000);  // 1 segundo = 1000000 microsegundos
 }
 
-void ejecutar_goto(t_list* instruccion) {
-    if (list_size(instruccion) < 2) {
+void ejecutar_goto(t_instruccion* instruccion) {
+    char** params = instruccion->parametros;
+    
+    if (params[0] == NULL) {
         log_error(logger, "GOTO: Falta el parámetro de dirección");
         return;
     }
 
-    char* direccion_str = (char*) list_get(instruccion, 1);
-    int nueva_direccion = atoi(direccion_str);
-
+    int nueva_direccion = atoi(params[0]);
     PCB_CPU->PC = nueva_direccion;
-
-    log_info(logger, "GOTO - PID %d - Nuevo PC: %d", PCB_CPU->PID, nueva_direccion);
 }
 
 
 //SYSCALLS
 
-void ejecutar_io(t_list* instruccion){
+void ejecutar_io(t_instruccion* instruccion){
+    char** params = instruccion->parametros;
     // 1) Validar que tenga al menos 3 elementos: ["IO", dispositivo, tiempo]
-    if (list_size(instruccion) < 3) {
+    if (params[0] == NULL || params[1] == NULL) {
         log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
         return;
     }
 
     // 2) Extraer parámetros
-    char* dispositivo = (char*) list_get(instruccion, 1);
-    int tiempo = atoi((char*) list_get(instruccion, 2));
-
-    // 3) Log de la syscall
-    log_info(logger, "## PID: %d - Syscall IO - Dispositivo: %s - Tiempo: %d ms",
-        PCB_CPU->PID, dispositivo, tiempo);
-
+    char* dispositivo = params[0];
+    int tiempo = atoi(params[1]);
 
     enviar_instruccion_io_a_kernel(dispositivo, tiempo); // Enviar la instrucción al Kernel
 }
@@ -158,29 +193,25 @@ void enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
     eliminar_paquete(paquete);
 }
 
-void ejecutar_init_proc(t_list* instruccion) {
+void ejecutar_init_proc(t_instruccion* instruccion){
+    char** params = instruccion->parametros;
     // 1) Validar que tenga al menos 3 elementos: ["INIT_PROC", archivo, tamaño]
-    if (list_size(instruccion) < 3) {
+    if (params[0] = NULL || params[1] == NULL) {
         log_error(logger, "INIT_PROC: faltan parámetros (archivo y tamaño)");
         return;
     }
 
     // 2) Extraer parámetros
-    char* archivo = (char*) list_get(instruccion, 1);
-    int tamanio = atoi((char*) list_get(instruccion, 2));
+    char* archivo = params[0];
+    int tamanio = atoi(params[1]);
 
-    // 3) Log de la syscall
-    log_info(logger, "## PID: %d - Syscall INIT_PROC - Archivo: %s - Tamaño: %d",
-        PCB_CPU->PID, archivo, tamanio);
-
-    // 4) Enviar la instrucción al Kernel
     enviar_instruccion_init_proc_a_kernel(archivo, tamanio);
 }
 
 void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio){
 
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = INIT_PROC;  // Asegurate de tener este código definido
+    paquete->codigo_operacion = INIT_PROC; 
 
     // Agregar archivo como string (incluyendo '\0')
     agregar_a_paquete(paquete, archivo, strlen(archivo) + 1);
@@ -192,30 +223,41 @@ void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio){
     eliminar_paquete(paquete);
 }
 
-void ejecutar_dump_memory(t_list* instruccion) {
-
-    log_info(logger, "## PID: %d - Syscall DUMP_MEMORY", PCB_CPU->PID);
+void ejecutar_dump_memory(t_instruccion* instruccion){
     enviar_instruccion_dump_memory_a_kernel();
 }
 
 void enviar_instruccion_dump_memory_a_kernel() {
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = DUMP_MEMORY;  // Definilo en tu enum de opcodes
+    paquete->codigo_operacion = DUMP_MEMORY;  
 
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 }
 
-void ejecutar_exit(t_list* instruccion) {
-    log_info(logger, "## PID: %d - Syscall EXIT", PCB_CPU->PID);
+void ejecutar_exit(t_instruccion* instruccion) {
     enviar_instruccion_exit_a_kernel();
 }
 
 void enviar_instruccion_exit_a_kernel() {
 
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = EXIT;  // Asegurate que esté en tu enum
+    paquete->codigo_operacion = EXIT; 
 
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
+}
+
+
+void devolver_proceso_a_kernel(){
+    //TODO
+        //Armar paquete con PID y PC actual
+        //t_paquete* paquete = crear_paquete();
+       //paquete->codigo_operacion = INTERRUPCION;
+
+        //agregar_a_paquete(paquete, &(PCB_CPU->PID), size(int));
+        //agregar_a_paquete(paquete, &(PCB_CPU->PC), size(int));
+
+        //enviar_paquete(paquete, conexion_kernel_interrupt);
+        //eliminar_paquete(paquete);
 }

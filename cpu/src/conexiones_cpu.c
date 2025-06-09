@@ -57,7 +57,17 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
         exit(1);
     }
 
-    liberar_conexion(conexion_kernel);
+    while(1){
+        int mensaje;
+        int bytes = recv(conexion_kernel_interrupt, &mensaje, sizeof(int), MSG_DONTWAIT);
+
+        if(bytes > 0){
+            log_info(logger, "## Llega interrupcion al puerto Interrupt");
+            atomic_store(&interrupt_flag, 1);
+        }
+
+        return NULL;
+    }
 
 }
 
@@ -66,7 +76,6 @@ void conectar_con_memoria() {
     char* ip_memoria = config_get_string_value(config_cpu, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
 
-    log_info(logger, "Entré a conectar_con_memoria");
 
     // Conexión a Memoria
     conexion_memoria = crearConexionCliente(ip_memoria, puerto_memoria);
@@ -79,6 +88,7 @@ void conectar_con_memoria() {
 
     sem_wait(&sem_esperar_pcb);
 
+    log_info (logger, "entre al semaforo");
     enviarPCB_a_memoria(PCB_CPU, conexion_memoria);
     
     ciclo_instruccion(conexion_memoria);

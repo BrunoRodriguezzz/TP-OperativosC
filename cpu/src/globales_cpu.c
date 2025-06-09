@@ -1,7 +1,14 @@
 #include "globales_cpu.h"
 
 pcb* PCB_CPU; //GLOBAL PCB
-int conexion_memoria; //GLOBAL CONEXION MEMORIA
-int conexion_kernel_dispatch; //GLOBAL CONEXION KERNEL DISPATCH
 
+//variable atomica para asegurar el acceso entre hilos sin necesitar un mutex
+atomic_int interrupt_flag = ATOMIC_VAR_INIT(0);
+
+// conexiones grobales
+int conexion_memoria;
+int conexion_kernel_dispatch;
+int conexion_kernel_interrupt;
+
+// semaforos 
 sem_t sem_esperar_pcb;

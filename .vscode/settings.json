@@ -1,5 +1,6 @@
 {
     "files.associations": {
-        "ciclo_instruccion.h": "c"
+        "ciclo_instruccion.h": "c",
+        "main.h": "c"
     }
 }
