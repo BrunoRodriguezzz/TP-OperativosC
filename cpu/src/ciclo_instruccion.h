@@ -12,6 +12,7 @@
 #include "main.h"
 #include <utils/paquetes.h>
 #include "conexiones_cpu.h"
+#include "mmu.h"
 
 typedef enum {
     NOOP,

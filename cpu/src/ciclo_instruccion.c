@@ -160,6 +160,26 @@ void ejecutar_goto(t_instruccion* instruccion) {
     PCB_CPU->PC = nueva_direccion;
 }
 
+void ejecutar_write(t_instruccion* instruccion){
+    char** params = instruccion->parametros;
+
+    if(params[0] == NULL || params[1] == NULL){
+        log_error(logger, "WRITE: Faltan parametros (dirreccion y datos)");
+        return;
+    }
+
+    uint32_t dir_logica = atoi(params[0]);
+    char* dato = params[1];
+
+    uint32_t dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
+
+    escribir_en_memoria(PCB_CPU->PID, dir_fisica, dato, strlen(dato) + 1);
+
+    log_debug(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %u - Valor: %s",
+    PCB_CPU->PID, dir_fisica, dato);
+
+}
+
 
 //SYSCALLS
 
@@ -261,3 +281,5 @@ void devolver_proceso_a_kernel(){
         //enviar_paquete(paquete, conexion_kernel_interrupt);
         //eliminar_paquete(paquete);
 }
+
+
