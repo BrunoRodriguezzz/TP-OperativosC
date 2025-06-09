@@ -60,10 +60,16 @@ void planificarConDesalojo() {
 
           // Encuentra el índice del proceso con mayor ráfaga restante real
           int idxMax = buscarIndiceConMayorEstimacion(colaExec);
-          if (idxMax >= 0 && nuevo -> estimacion < idxMax) { // TODO: Porque comparo una estimación contra un indice?
-            // TODO: Falta hacer el desalojo en si. Es decir avisarle a la CPU que la desalojamos por dispatch y todo eso.
+          if (idxMax > = 0) {
+            t_proceso* candidato = list_get(colaExec, idxMax);
+            int64_t restoCandidato = calcularEstimacionRestante(candidato)
+          }
+          if (nuevo -> estimacion < restoCAndidato) { // TODO: Porque comparo una estimación contra un indice?
               // Tengo un candidato para desalojar.
-                t_proceso* candidato = list_remove(colaExec, idxMax);
+                list_remove(colaExec, idxMax);
+
+                t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
+                enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT);
 
               // Actualizo la estimación del candidato
               candidato->estimacion = calcularEstimacionRestante(candidato);
@@ -111,6 +117,22 @@ int buscarIndiceConMayorEstimacion(t_list* colaExec) {
         }
     }
     return indiceProc;
+}
+
+void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
+    if (cpu->conexion_interrupt < 0) {
+        log_error(loggerKernel,
+                  "[Interrupt] No se puede interrumpir CPU %d: canal invalid (fd=%d)",
+                  cpu->id, cpu->conexion_interrupt);
+        return;
+    }
+
+    // 3) Intento enviar el motivo
+    if (send(cpu->conexion_interrupt, &motivo, sizeof(motivo), 0) <= 0) {
+        log_error(loggerKernel,
+                  "[Interrupt] Error al enviar motivo=%d a CPU %d (fd=%d)",
+                  motivo, cpu->id, cpu->conexion_interrupt);
+    }
 }
 
 int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
