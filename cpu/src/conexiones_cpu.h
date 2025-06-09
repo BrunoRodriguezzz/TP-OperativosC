@@ -3,6 +3,6 @@
 
 #include "main.h"
 
-void ciclo_instruccion(int conexion_memoria);
+void ciclo_instruccion();
 
 #endif

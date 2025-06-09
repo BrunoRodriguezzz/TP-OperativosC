@@ -5,6 +5,6 @@
 #include "main.h"
 
 void pedir_instruccion_memoria(int conexion_memoria);
-t_list* recibir_instruccion(int socket_memoria);
+char* recibir_instruccion(int socket_memoria);
 
 #endif

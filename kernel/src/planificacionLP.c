@@ -27,11 +27,11 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
+            enviarInformacionMemoria(proceso); // Envio la info a memoria
             pasarProcesoAReady(proceso, NEW);
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
             list_remove(cola, 0);
             pthread_mutex_unlock(mutex); // Desbloqueo el mutex
-            enviarInformacionMemoria(proceso); // Envio la info a memoria
         } else {
             break;
         }
@@ -71,6 +71,7 @@ void enviarInformacionMemoria(t_proceso* proceso) {
     agregar_a_paquete(paquete, &pid, sizeof(int));
     enviar_paquete(paquete, conexionMemoria);
     eliminar_paquete(paquete);
+    log_debug(loggerKernel, "Enviado a memoria: Tamanio: %d, Archivo: %s, PID: %d", tamanio, rutaArchivo, pid);
     close(conexionMemoria);
 }
 

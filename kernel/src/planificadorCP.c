@@ -129,6 +129,7 @@ void actualizarEstimacion(t_proceso* proceso) {
 }
 
 void* planificadorCortoPlazo() {
+  log_debug(loggerKernel, "Iniciando planificador de corto plazo, con algoritmo: %s", configKernel->algoritmo_corto_plazo);
   if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) {
     planificarConDesalojo();
   }
@@ -172,6 +173,8 @@ void enviarProcesoACPU(t_proceso* proceso) {
     log_error(loggerKernel, "No hay CPU libres para enviar el proceso %d", proceso->pcb->PID);
   }
   else {
+    conexionCPU->libre = false; // La CPU ya no esta libre, porque le voy a enviar un proceso.
+    log_debug(loggerKernel, "Enviando proceso %d a la CPU %d", proceso->pcb->PID, conexionCPU->conexion);
     enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
     pthread_t hiloCPU;
     pthread_create(&hiloCPU, NULL, atenderCPU, (void*) conexionCPU); // Creo un hilo para atender la CPU a la que le envio el PCB.
@@ -233,7 +236,6 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           // }
           break;
         default:
-          log_error(loggerKernel, "Operacion no reconocida: %d", codigoOperacion);
           break;
       }
   }
@@ -282,6 +284,7 @@ t_proceso* conseguirProcesoPorPID(int pid) {
 t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
+  log_debug(loggerKernel, "Encontre una CPU libre: %d", conexionCPU->conexion);
   list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   if(conexionCPU == NULL) {
     return NULL; // No hay CPU libres

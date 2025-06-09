@@ -16,18 +16,20 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     // Enviar el ID del CPU al Kernel
     if(enviar_identificador_a_kernel(id_cpu, conexion_kernel)){ //buen handshake
         log_info(logger, "Handshake enviado al Kernel con ID: %s", id_cpu);
+        log_debug(logger, "Antes de recibir pcb");
     }
     else{ // mal
         log_error(logger, "Fallo al enviar el ID del CPU al Kernel");
         exit(1);
     }
-
-    PCB_CPU = recibirPCB(conexion_kernel);  // el PCB es global
     
     if (PCB_CPU == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
         exit(1);
     }
+    
+    PCB_CPU = recibirPCB(conexion_kernel);  // el PCB es global
+    log_info(logger, "PCB recibido del Kernel: PID=%d, PC=%d", PCB_CPU->PID, PCB_CPU->PC);
 
     sem_post(&sem_esperar_pcb);
     
@@ -50,7 +52,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
 
     // Enviar el ID del CPU al Kernel
     if(enviar_identificador_a_kernel(id_cpu, conexion_kernel)){ //buen handshake
-        log_info(logger, "Handshake enviado al Kernel con ID: %s", id_cpu);
+        log_info(logger, "Handshake enviado al Kernel (Interrupt) con ID: %s", id_cpu);
     }
     else{ // mal
         log_error(logger, "Fallo al enviar el ID del CPU al Kernel");
@@ -66,9 +68,10 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
             atomic_store(&interrupt_flag, 1);
         }
 
-        return NULL;
+        usleep(1000); 
     }
-
+    
+    return NULL;
 }
 
 void conectar_con_memoria() {

@@ -2,6 +2,6 @@
 #define MMU_CPU_H_
 
 
-#include <cstdint>
+//#include <cstdint>
 
 #endif

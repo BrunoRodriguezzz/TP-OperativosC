@@ -15,10 +15,10 @@ que hacemos aca?
 
 */
 
-uint32_t traducir_a_fisica(int pid, uint32_t dir_logica){
+//uint32_t traducir_a_fisica(int pid, uint32_t dir_logica){
     
-    uint32_t nro_pagina = 
+//    uint32_t nro_pagina = 
 
 
 
-}
+//}

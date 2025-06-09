@@ -22,12 +22,11 @@ void ciclo_instruccion(){
 
     // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
     // (Asumiendo que execute() ya envió el paquete al Kernel)
-    if (((tipo_opcode)list_get(instruccion, 0)) == opcode_EXIT) {
+    if ((instruccion->opcode) == opcode_EXIT) {
         continuar_ejecucion = false;
         log_info(logger, "Proceso finalizado por EXIT");
     }
 
-    list_destroy_and_destroy_elements(instruccion, free);
     }
     
     //4. verifica si hay interrupciones
@@ -74,14 +73,15 @@ t_instruccion* decode(char* instruccion_raw){
 }
 
 tipo_opcode obtener_opcode(char* nombre){
-    if(stricmp(nombre, "NOOP") == 0) return NOOP;
-    if(stricmp(nombre, "WRITE") == 0) return WRITE;
-    if(stricmp(nombre, "READ") == 0) return READ;
-    if(stricmp(nombre, "GOTO") == 0) return GOTO;
-    if(stricmp(nombre, "IO") == 0) return opcode_IO;
-    if(stricmp(nombre, "INIT_PROC") == 0) return opcode_INIT_PROC;
-    if(stricmp(nombre, "DUMP_MEMORY") == 0) return opcode_DUMP_MEMORY;
-    if(stricmp(nombre, "EXIT") == 0) return opcode_EXIT;
+    if(strcmp(nombre, "NOOP") == 0) return NOOP;
+    if(strcmp(nombre, "WRITE") == 0) return WRITE;
+    if(strcmp(nombre, "READ") == 0) return READ;
+    if(strcmp(nombre, "GOTO") == 0) return GOTO;
+    if(strcmp(nombre, "IO") == 0) return opcode_IO;
+    if(strcmp(nombre, "INIT_PROC") == 0) return opcode_INIT_PROC;
+    if(strcmp(nombre, "DUMP_MEMORY") == 0) return opcode_DUMP_MEMORY;
+    if(strcmp(nombre, "EXIT") == 0) return opcode_EXIT;
+    return -1;
 }
 
 void execute(t_instruccion* instruccion){ 
@@ -138,8 +138,6 @@ void execute(t_instruccion* instruccion){
             log_error(logger, "Instrucción desconocida para PID %d", PCB_CPU->PID);
             break;
     }
-
-    list_destroy(instruccion); // Liberar memoria de los parámetros
 }
 
 // INSTRUCCIONES :D
@@ -168,15 +166,15 @@ void ejecutar_write(t_instruccion* instruccion){
         return;
     }
 
-    uint32_t dir_logica = atoi(params[0]);
+    //uint32_t dir_logica = atoi(params[0]);
     char* dato = params[1];
 
-    uint32_t dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
+   // uint32_t dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
 
-    escribir_en_memoria(PCB_CPU->PID, dir_fisica, dato, strlen(dato) + 1);
+   //TODO escribir_en_memoria(PCB_CPU->PID, dir_fisica, dato, strlen(dato) + 1);
 
-    log_debug(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %u - Valor: %s",
-    PCB_CPU->PID, dir_fisica, dato);
+    //log_debug(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %u - Valor: %s",
+    //PCB_CPU->PID, dir_fisica, dato);
 
 }
 
@@ -216,7 +214,7 @@ void enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
 void ejecutar_init_proc(t_instruccion* instruccion){
     char** params = instruccion->parametros;
     // 1) Validar que tenga al menos 3 elementos: ["INIT_PROC", archivo, tamaño]
-    if (params[0] = NULL || params[1] == NULL) {
+    if (params[0] == NULL || params[1] == NULL) {
         log_error(logger, "INIT_PROC: faltan parámetros (archivo y tamaño)");
         return;
     }

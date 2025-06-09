@@ -72,8 +72,6 @@ void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //P
     else {
         sem_post(&nuevo_proceso_ready); 
     }
-    
-    log_info(loggerKernel, "## %d Pasa del estado NEW al estado READY", proceso->pcb->PID);
 }
 
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {

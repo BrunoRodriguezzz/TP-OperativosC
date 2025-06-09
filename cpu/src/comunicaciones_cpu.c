@@ -18,11 +18,15 @@ void pedir_instruccion_memoria(int conexion_memoria){
 //se encarga de recibir la instrucción de memoria
 char* recibir_instruccion(int conexion_memoria){
     
-    char* instruccion = recibir_paquete(conexion_memoria);
+    t_list* lista = recibir_paquete(conexion_memoria);
+
+    char* instruccion = list_get(lista, 0); // Obtengo la instrucción de la lista
 
     if (instruccion == NULL) {
         log_error(logger, "Error al recibir instrucción desde Memoria");
+        list_destroy(lista);
         return NULL;
     }
     return instruccion; 
 }
+

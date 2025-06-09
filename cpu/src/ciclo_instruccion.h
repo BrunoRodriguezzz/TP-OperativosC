@@ -32,8 +32,9 @@ typedef struct{
 
 char* fetch(int conexion_memoria);
 t_instruccion* decode(char* instruccion);
+void execute(t_instruccion* instruccion);
 void ejecutar_instruccion(t_list* instruccion);
-tipo_opcode opcode_data(t_list* instruccion);
+tipo_opcode obtener_opcode(char* nombre);
 void ejecutar_noop();
 void ejecutar_goto(t_instruccion* instruccion);
 void ejecutar_io(t_instruccion* instruccion);
