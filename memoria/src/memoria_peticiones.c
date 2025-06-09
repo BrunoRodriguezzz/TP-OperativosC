@@ -29,12 +29,13 @@ void* procesar_conexion(void* arg) {
                 enviar_instruccion_a_cpu(cliente_fd, pid);
                 break;
             case SOLMEMORIAKERNEL: //DESDE KERNEL
-                log_info(loggerMemoria, "Recibí un pedido de memoria de kernel");
+                log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
+                log_debug(loggerMemoria, "Recibí un pedido de memoria de kernel");
                 int rta = procesar_solicitud_memoria(cliente_fd);
-                log_info(loggerMemoria, "Codigo de respuesta recibido: %d", rta);
                 enviar_respuesta_a_kernel(cliente_fd, rta);
                 break;
             case INIT_PROC: //DESDE KERNEL
+                log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
                 log_debug(loggerMemoria, "Iniciando proceso");
                 leer_archivo(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
@@ -55,7 +56,6 @@ void* procesar_conexion(void* arg) {
 
 
 int procesar_solicitud_memoria(int cliente_fd){
-    log_info(loggerMemoria, "Recibí un pedido de espacio de memoria");
 
     t_list* lista = recibir_paquete(cliente_fd);
     //int tamanio = *(int*) list_get(lista, 0);    OTRA FORMA DE HACERLO
@@ -63,13 +63,11 @@ int procesar_solicitud_memoria(int cliente_fd){
     memcpy(&tamanio, list_get(lista, 0), sizeof(int));
     list_destroy(lista);
 
-    log_info(loggerMemoria, "El cliente pidió %d bytes de memoria", tamanio);
-
     if(memoriaUsuario >= tamanio){
         pthread_mutex_lock(&m_memoriaUsuario);
         memoriaUsuario -= tamanio;
         pthread_mutex_unlock(&m_memoriaUsuario);
-        log_info(loggerMemoria, "Hay suficiente memoria disponible");
+        log_debug(loggerMemoria, "Hay suficiente memoria disponible");
         return 1;
     }
     else{

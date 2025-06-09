@@ -2,7 +2,6 @@
 
 //funcion que recibe PID Y PC
 
-// t_dictionary* diccionario_tabla_de_paginas_porPID; esto va
 t_dictionary* diccionario_de_instrucciones_porPID;
 
 
@@ -106,15 +105,12 @@ void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones
 
 void enviar_instruccion_a_cpu(int socket_cpu, int pid) { 
     int program_counter;
-    int desplazamiento = 0;
     int size;
-
     void* buffer = recibir_buffer(&size, socket_cpu);
+    free(buffer);
 
     //recibo el program_counter
-    memcpy(&program_counter, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-
+    memcpy(&program_counter, buffer, sizeof(int));
 
     //lista de instrucciones del proceso
     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
@@ -130,25 +126,22 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
         return;
     }
 
-    t_list* parametros = list_get(lista_de_instrucciones, program_counter);
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = INSTRUCCION;
-
-    // Agregamos cada parámetro de la instrucción al paquete
-    for (int i = 0; i < list_size(parametros); i++) {
-        char* parametro = list_get(parametros, i);
-
-        int tam_instruccion = strlen(parametro) + 1; 
-        
-        agregar_a_paquete(paquete, (void*)&tam_instruccion , sizeof(int)); // Agregar tamanio cada instrucción al paquete
-        agregar_a_paquete(paquete, parametro, tam_instruccion); // Agregar instrucion cada instrucción al paquete
+    if(program_counter >= list_size(lista_de_instrucciones)){
+        log_error(loggerMemoria, "PC %d fuera de rango para el PID %d", program_counter, pid);
+        return;
     }
 
+    char* instruccion = list_get(lista_de_instrucciones, program_counter);
+    int tam_instruccion = strlen(instruccion) + 1; //por el /0 del final
+
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = INSTRUCCION;
+    agregar_a_paquete(paquete, (void*)&tam_instruccion, sizeof(int));
+    agregar_a_paquete(paquete, instruccion, tam_instruccion);
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 
-    free(buffer);
-    log_info(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
+    log_debug(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
 t_list* obtener_lista_instrucciones(int pid) {
