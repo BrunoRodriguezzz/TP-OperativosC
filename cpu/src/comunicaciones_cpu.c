@@ -3,10 +3,19 @@
 //esto es para el FETCH
 // Se encarga de pedir la instrucción a memoria
 void pedir_instruccion_memoria(int conexion_memoria){
+    
+    log_info(logger, "mando pedido de instruccion");
+   
     int pid = PCB_CPU->PID;
     int pc  = PCB_CPU->PC;
 
-    enviarPCB(conexion_memoria, PCB_CPU);
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = PEDIDO_INSTRUCCION;
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
 
 }
 

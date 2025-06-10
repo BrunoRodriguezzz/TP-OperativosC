@@ -12,7 +12,7 @@
 
 void leer_archivo(int socket_kernel);
 void crear_proceso(int pid, int tamanio, t_list* instrucciones);
-void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones);
+//void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones);
 char* crear_path_instrucciones(char* archivo_path);
 //void crear_diccionario_tabla_de_paginas_porPID();
 t_list* obtener_lista_instrucciones(int pid);

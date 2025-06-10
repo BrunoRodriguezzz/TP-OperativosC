@@ -35,9 +35,10 @@ void* procesar_conexion(void* arg) {
                 leer_archivo(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
                 break;
-            case PCB: //DESDE CPU
-                log_debug(loggerMemoria, "Entre al case de PCB");
-                pcb* PCB = recibirPCB(cliente_fd); //DEVUELVE PCB
+            case PEDIDO_INSTRUCCION: //DESDE CPU
+                log_debug(loggerMemoria, "CPU me pidio una intruccion");
+                pcb* PCB = recibirPCB(cliente_fd);
+                log_debug(loggerMemoria, "recibi pcb, PID: %d PC: %d", PCB->PID, PCB->PC);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
                 break;
             case -1:
