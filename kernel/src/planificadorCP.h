@@ -24,5 +24,7 @@ void destruirIO(void* io);
 void desbloquearProceso(t_proceso* proceso);
 void bloquearProceso(t_proceso* proceso);
 void iniciarTemporizador(void* arg);
+t_conexionCPU* encontrarCpuPorPid(t_proceso* proceso);
+void enviarInterruptCPU(t_conexionCPU* cpu, int motivo);
 
 #endif /* _PLANIFICADORCP_H */

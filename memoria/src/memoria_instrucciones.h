@@ -16,7 +16,7 @@ void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones
 char* crear_path_instrucciones(char* archivo_path);
 //void crear_diccionario_tabla_de_paginas_porPID();
 t_list* obtener_lista_instrucciones(int pid);
-void enviar_instruccion_a_cpu(int socket_cpu, int pid);
+void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB);
 t_list* obtener_instrucciones(char* path);
 void inicializar_metricas(t_metricas* metricas);
 

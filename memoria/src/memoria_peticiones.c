@@ -23,11 +23,6 @@ void* procesar_conexion(void* arg) {
         int cod_op = recibir_operacion(cliente_fd);
 
         switch (cod_op) {
-            case PEDIDO_INSTRUCCION: //DESDE CPU
-                pcb* PCB = recibirPCB(cliente_fd); //DEVUELVE PCB
-                int pid = PCB->PID; //obtengo el pid del pcb
-                enviar_instruccion_a_cpu(cliente_fd, pid);
-                break;
             case SOLMEMORIAKERNEL: //DESDE KERNEL
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
                 log_debug(loggerMemoria, "Recibí un pedido de memoria de kernel");
@@ -39,6 +34,11 @@ void* procesar_conexion(void* arg) {
                 log_debug(loggerMemoria, "Iniciando proceso");
                 leer_archivo(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
+                break;
+            case PCB: //DESDE CPU
+                log_debug(loggerMemoria, "Entre al case de PCB");
+                pcb* PCB = recibirPCB(cliente_fd); //DEVUELVE PCB
+                enviar_instruccion_a_cpu(cliente_fd, PCB);
                 break;
             case -1:
                 log_error(loggerMemoria, "El cliente se desconecto. Terminando servidor");

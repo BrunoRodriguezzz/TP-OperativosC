@@ -97,7 +97,6 @@ void conectar_con_memoria() {
     sem_wait(&sem_esperar_pcb);
 
     log_info (logger, "entre al semaforo");
-    enviarPCB_a_memoria(PCB_CPU, conexion_memoria);
     
     ciclo_instruccion(conexion_memoria);
 

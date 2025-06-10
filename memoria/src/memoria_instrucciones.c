@@ -104,14 +104,9 @@ void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones
 //     diccionario_tabla_de_paginas_porPID = dictionary_create();
 // }
 
-void enviar_instruccion_a_cpu(int socket_cpu, int pid) { 
-    int program_counter;
-    int size;
-    void* buffer = recibir_buffer(&size, socket_cpu);
-    free(buffer);
-
-    //recibo el program_counter
-    memcpy(&program_counter, buffer, sizeof(int));
+void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) { 
+    int program_counter = PCB->PC;
+    int pid = PCB->PID;
 
     //lista de instrucciones del proceso
     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);

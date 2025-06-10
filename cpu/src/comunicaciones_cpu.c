@@ -6,13 +6,8 @@ void pedir_instruccion_memoria(int conexion_memoria){
     int pid = PCB_CPU->PID;
     int pc  = PCB_CPU->PC;
 
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = PEDIDO_INSTRUCCION;
+    enviarPCB(conexion_memoria, PCB_CPU);
 
-    agregar_a_paquete(paquete, &pid, sizeof(int));
-    agregar_a_paquete(paquete, &pc, sizeof(int));
-    enviar_paquete(paquete, conexion_memoria);
-    eliminar_paquete(paquete);
 }
 
 //se encarga de recibir la instrucción de memoria
