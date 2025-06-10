@@ -34,6 +34,8 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     }
 
     log_info(logger, "PCB recibido del Kernel");
+
+    ciclo_instruccion();
     
     sem_post(&sem_esperar_pcb);
     
