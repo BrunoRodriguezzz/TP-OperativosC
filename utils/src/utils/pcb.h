@@ -20,6 +20,5 @@ pcb* crearPCB();
 void enviarPCB(int conexion, pcb* pcb);
 pcb* recibirPCB(int conexion);
 void destruirPCB(pcb* PCB);
-void enviarPCB_a_memoria(pcb* pcb_resultado, int socket_memoria);
 
 #endif

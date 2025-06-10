@@ -2,7 +2,7 @@
 
 //funcion que recibe PID Y PC
 
-t_dictionary* diccionario_de_instrucciones_porPID;
+//t_dictionary* diccionario_de_instrucciones_porPID;
 
 
 void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario de listas con pid como key
@@ -50,6 +50,7 @@ t_list* obtener_instrucciones(char* path) {
     char* cadena = NULL;
     size_t len = 0;
     ssize_t read;
+
     t_list* lista_de_instrucciones = list_create();
 
     while ((read = getline(&cadena, &len, archivo)) != -1) {
@@ -73,13 +74,13 @@ void crear_proceso(int pid, int tamanio, t_list* instrucciones) {
     nuevo_proceso->PID = pid;
     nuevo_proceso->tamanio = tamanio;
     nuevo_proceso->instrucciones = instrucciones;
+
     dictionary_put(diccionario_de_procesos, pid_string, nuevo_proceso);
 
     // Creamos sus métricas correspondientes
     t_metricas* nuevas_metricas = malloc(sizeof(t_metricas));
     inicializar_metricas(nuevas_metricas);
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
-    // free(pid_string);
 
     log_info(loggerMemoria, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
 }
@@ -92,27 +93,20 @@ char* crear_path_instrucciones(char* archivo_path) {
     return path;
 }
 
-void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
-    char *pid_en_string = string_itoa(pid);
+// void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
+//     char *pid_en_string = string_itoa(pid);
 
-    //log_warning(loggerMemoria, "Agregando lista de instrucciones para el PID %s", pid_en_string);
-    dictionary_put(diccionario_de_instrucciones_porPID, pid_en_string, lista_de_instrucciones);
-    free(pid_en_string);
-}
-
-// void crear_diccionario_tabla_de_paginas_porPID(){
-//     diccionario_tabla_de_paginas_porPID = dictionary_create();
+//     //log_warning(loggerMemoria, "Agregando lista de instrucciones para el PID %s", pid_en_string);
+//     dictionary_put(diccionario_de_instrucciones_porPID, pid_en_string, lista_de_instrucciones);
+//     free(pid_en_string);
 // }
 
-void enviar_instruccion_a_cpu(int socket_cpu, int pid) { 
-    int program_counter;
-    int size;
-    void* buffer = recibir_buffer(&size, socket_cpu);
-    free(buffer);
 
-    //recibo el program_counter
-    memcpy(&program_counter, buffer, sizeof(int));
+void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) { 
+    int program_counter = PCB->PC;
+    int pid = PCB->PID;
 
+    log_debug(loggerMemoria, "Buscando instruccion");
     //lista de instrucciones del proceso
     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
 
@@ -127,12 +121,18 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
         return;
     }
 
-    if(program_counter >= list_size(lista_de_instrucciones)){
+    if(program_counter < 0 || program_counter >= list_size(lista_de_instrucciones)){
         log_error(loggerMemoria, "PC %d fuera de rango para el PID %d", program_counter, pid);
         return;
     }
 
     char* instruccion = list_get(lista_de_instrucciones, program_counter);
+
+    if(instruccion == NULL){
+        log_error(loggerMemoria, "Instruccion en PC %d del PID %d es NULL", program_counter, pid);
+        
+    }
+
     int tam_instruccion = strlen(instruccion) + 1; //por el /0 del final
 
     t_paquete* paquete = crear_paquete();
@@ -148,15 +148,15 @@ void enviar_instruccion_a_cpu(int socket_cpu, int pid) {
 t_list* obtener_lista_instrucciones(int pid) {
     char *pid_en_string = string_itoa(pid);
 
-    if(!dictionary_has_key(diccionario_de_instrucciones_porPID, pid_en_string)){
+    if(!dictionary_has_key(diccionario_de_procesos, pid_en_string)){
         log_error(loggerMemoria, "La key no se encuentra en el diccionario %i", pid);
-        free(pid_en_string);
         return NULL;        
     }
-    t_list* lista_de_instrucciones = dictionary_get(diccionario_de_instrucciones_porPID, pid_en_string);
-    free(pid_en_string);
-    //log_warning(loggerMemoria, "Obteniendo lista de instrucciones para el PID %i", pid);
-    return lista_de_instrucciones;
+    
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_en_string);
+
+    //t_list* lista_de_instrucciones = dictionary_get(diccionario_de_instrucciones_porPID, pid_en_string);
+   return proceso->instrucciones;
 }
 
 void inicializar_metricas(t_metricas* metricas) {

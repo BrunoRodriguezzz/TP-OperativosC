@@ -2,19 +2,18 @@
 
 void conectar_con_kernel_dispatch(void* id_cpu_) {
     char* id_cpu = (char*) id_cpu_;
-    int conexion_kernel;
     char* ip_kernel = config_get_string_value(config_cpu, "IP_KERNEL");
     char* puerto_kernel = config_get_string_value(config_cpu, "PUERTO_KERNEL_DISPATCH");
 
     // Conexión a Kernel
-    conexion_kernel = crearConexionCliente(ip_kernel, puerto_kernel);
-    if (conexion_kernel == -1) {
+    conexion_kernel_dispatch = crearConexionCliente(ip_kernel, puerto_kernel);
+    if (conexion_kernel_dispatch == -1) {
         log_error(logger, "Fallo al conectar con Kernel");
         exit(1);
     }
 
     // Enviar el ID del CPU al Kernel
-    if(enviar_identificador_a_kernel(id_cpu, conexion_kernel)){ //buen handshake
+    if(enviar_identificador_a_kernel(id_cpu, conexion_kernel_dispatch)){ //buen handshake
         log_info(logger, "Handshake enviado al Kernel con ID: %s", id_cpu);
     }
     else{ // mal
@@ -22,11 +21,11 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         exit(1);
     }
 
-    op_code codigo_operacion = recibir_operacion(conexion_kernel);
+    op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
 
     log_info(logger, "Esperando PCB del Kernel");
     
-    PCB_CPU = recibirPCB(conexion_kernel);  // el PCB es global
+    PCB_CPU = recibirPCB(conexion_kernel_dispatch);  // el PCB es global
     
     if (PCB_CPU == NULL) {
         log_error(logger, "Fallo al recibir el PCB del Kernel");
@@ -34,27 +33,27 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     }
 
     log_info(logger, "PCB recibido del Kernel");
-    
     sem_post(&sem_esperar_pcb);
+
+    ciclo_instruccion();
     
-    liberar_conexion(conexion_kernel);
+    liberar_conexion(conexion_kernel_dispatch);
 }
 
 void conectar_con_kernel_interrupt(void* id_cpu_) {
     char* id_cpu = (char*) id_cpu_;
-    int conexion_kernel;
     char* ip_kernel = config_get_string_value(config_cpu, "IP_KERNEL");
     char* puerto_kernel = config_get_string_value(config_cpu, "PUERTO_KERNEL_INTERRUPT");
 
     // Conexión a Kernel
-    conexion_kernel = crearConexionCliente(ip_kernel, puerto_kernel);
-    if (conexion_kernel == -1) {
+    conexion_kernel_interrupt = crearConexionCliente(ip_kernel, puerto_kernel);
+    if (conexion_kernel_interrupt == -1) {
         log_error(logger, "Fallo al conectar con Kernel");
         exit(1);
     }
 
     // Enviar el ID del CPU al Kernel
-    if(enviar_identificador_a_kernel(id_cpu, conexion_kernel)){ //buen handshake
+    if(enviar_identificador_a_kernel(id_cpu, conexion_kernel_interrupt)){ //buen handshake
         log_info(logger, "Handshake enviado al Kernel (Interrupt) con ID: %s", id_cpu);
     }
     else{ // mal
@@ -78,7 +77,6 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
 }
 
 void conectar_con_memoria() {
-    int conexion_memoria;
     char* ip_memoria = config_get_string_value(config_cpu, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
 
@@ -94,12 +92,6 @@ void conectar_con_memoria() {
 
     sem_wait(&sem_esperar_pcb);
 
-    log_info (logger, "entre al semaforo");
-    enviarPCB_a_memoria(PCB_CPU, conexion_memoria);
-    
-    ciclo_instruccion(conexion_memoria);
-
-    liberar_conexion(conexion_memoria);
-
+//    liberar_conexion(conexion_memoria);
 }
 
