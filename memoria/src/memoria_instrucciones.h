@@ -11,12 +11,12 @@
 #include <commons/string.h>
 #include "tabla_paginas.h"
 
-void leer_archivo(int socket_kernel);
+void iniciar_proceso(int socket_kernel); // Inicia el proceso creandolo dentro de memoria (incluye su tabla de página) y actualiza el tamaño disponible
 t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones);
 //void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones);
 char* crear_path_instrucciones(char* archivo_path);
 //void crear_diccionario_tabla_de_paginas_porPID();
-t_list* obtener_lista_instrucciones(int pid);
+t_list* obtener_lista_instrucciones(int pid); // Crea la lista de instrucciones correspondientes al leer el archivo
 void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB);
 t_list* obtener_instrucciones(char* path);
 void inicializar_metricas(t_metricas* metricas);

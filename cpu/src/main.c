@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
     
     pthread_t hilo_dispatch;
-    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) argv[1]); //
+    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) argv[1]);
 
     pthread_t hilo_interrupt;
     pthread_create(&hilo_interrupt, NULL, (void*) conectar_con_kernel_interrupt, (void*) argv[1]);

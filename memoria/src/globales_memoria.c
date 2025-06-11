@@ -6,6 +6,7 @@ t_log* loggerMemoria;
 // CACA general
 t_config_memoria* config_memoria;
 t_list* bit_map; // Lista de booleanos que representa la disponibilidad de marcos en memoria
+void* memoriaUsuario;
 
 int paginasDisponibles; // Cantidad de páginas libres en memoria
 
@@ -13,6 +14,7 @@ int paginasDisponibles; // Cantidad de páginas libres en memoria
 t_dictionary* diccionario_de_procesos;
 t_dictionary* diccionario_de_metricas;
 t_dictionary* diccionario_de_paginas_por_proceso;
+t_dictionary* diccionario_de_registro_de_swap;
 
 // Semáforos
 pthread_mutex_t m_paginasDisponibles;
@@ -33,6 +35,7 @@ void iniciarMemoria() {
     diccionario_de_metricas = dictionary_create();
     diccionario_de_procesos = dictionary_create();
     diccionario_de_paginas_por_proceso = dictionary_create();
+    diccionario_de_registro_de_swap = dictionary_create();
 
     // Config
     inicializar_config("memoria.config");
@@ -45,6 +48,7 @@ void iniciarMemoria() {
 
     // Inicializar memoria de usuario
     paginasDisponibles = config_memoria->tam_memoria / config_memoria->tam_pagina;
+    memoriaUsuario = malloc(config_memoria->tam_memoria);
 }
 
 void inicializar_bit_map() {

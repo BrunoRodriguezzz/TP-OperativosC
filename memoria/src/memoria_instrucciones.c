@@ -4,11 +4,10 @@
 
 //t_dictionary* diccionario_de_instrucciones_porPID;
 
-
-void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario de listas con pid como key
+void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro de memoria (incluye su tabla de página) y actualiza el tamaño disponible
     t_list* datos = recibir_paquete(socket_kernel);
     
-    if(list_size(datos) < 3) {
+    if(list_size(datos) < 3) { // Son tres datos necesarios: tamaño, PID y la ruta al archivo
         log_error(loggerMemoria, "Error: No se recibieron suficientes datos para PID, tamanio y nombre del archivo.");
         list_destroy(datos);
         return;
@@ -37,14 +36,18 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
     // Leemos el archivo y lo pasamos a una lista
     t_list* instrucciones = obtener_instrucciones(path);
     
-    //creamos el proceso asignado al PID
+    // Creamos el proceso asignado al PID
     t_proceso* proceso = crear_proceso(pid, tamanio, instrucciones);
 
     // Creamos la tabla de páginas para el proceso
     tabla_paginas_crear(proceso);
+
+    // Avisamos a Kernel que terminamos
+    int rta = 1;
+    send(socket_kernel, &rta, sizeof(int), 0);
 }
 
-t_list* obtener_instrucciones(char* path) {
+t_list* obtener_instrucciones(char* path) { // Crea la lista de instrucciones correspondientes al leer el archivo
     FILE* archivo = fopen(path, "r");
 
     log_debug(loggerMemoria, "Abriendo archivo: %s", path);
@@ -74,7 +77,7 @@ t_list* obtener_instrucciones(char* path) {
 }
 
 
-t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) {
+t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) { // Crea el proceso
     char* pid_string=string_itoa(pid); // Nuestra Key
 
     // Creamos el proceso
@@ -102,15 +105,6 @@ char* crear_path_instrucciones(char* archivo_path) {
     string_append(&path, archivo_path);
     return path;
 }
-
-// void agregar_a_diccionario_instrucciones(int pid, t_list *lista_de_instrucciones) {
-//     char *pid_en_string = string_itoa(pid);
-
-//     //log_warning(loggerMemoria, "Agregando lista de instrucciones para el PID %s", pid_en_string);
-//     dictionary_put(diccionario_de_instrucciones_porPID, pid_en_string, lista_de_instrucciones);
-//     free(pid_en_string);
-// }
-
 
 void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) { 
     int program_counter = PCB->PC;
@@ -152,6 +146,14 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 
+    // Actualizo las métricas -> hubo un pedido de intrucción
+
+    // Consigo las métricas del proceso:
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, string_itoa(pcb->PID));
+    metricas_del_proceso->instrucciones_solicitadas += 1;
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+
     log_debug(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
@@ -165,7 +167,6 @@ t_list* obtener_lista_instrucciones(int pid) {
     
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_en_string);
 
-    //t_list* lista_de_instrucciones = dictionary_get(diccionario_de_instrucciones_porPID, pid_en_string);
    return proceso->instrucciones;
 }
 

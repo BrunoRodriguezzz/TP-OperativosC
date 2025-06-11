@@ -24,30 +24,28 @@ void* procesar_conexion(void* arg) {
 
         switch (cod_op) {
             case SOLMEMORIAKERNEL: //DESDE KERNEL
+                usleep(config_memoria->retardo_memoria); // Siempre antes de responder 
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
                 log_debug(loggerMemoria, "Recibí un pedido de memoria de kernel");
                 int rta = procesar_solicitud_memoria(cliente_fd);
                 enviar_respuesta_a_kernel(cliente_fd, rta);
                 break;
             case INIT_PROC: //DESDE KERNEL
+                usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
                 log_debug(loggerMemoria, "Iniciando proceso");
-                leer_archivo(cliente_fd); 
+                iniciar_proceso(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
                 break;
             case PEDIDO_INSTRUCCION: //DESDE CPU
+                usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 log_debug(loggerMemoria, "CPU me pidio una intruccion");
                 pcb* PCB = recibirPCB(cliente_fd);
                 log_debug(loggerMemoria, "recibi pcb, PID: %d PC: %d", PCB->PID, PCB->PC);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
                 break;
-            case -1:
-                log_error(loggerMemoria, "El cliente se desconecto. Terminando servidor");
-                pthread_exit((void*)EXIT_FAILURE);
-                break;
             default:
                 log_warning(loggerMemoria, "Operacion desconocida.");
-                pthread_exit((void*)EXIT_FAILURE);
                 break;
             }
         }

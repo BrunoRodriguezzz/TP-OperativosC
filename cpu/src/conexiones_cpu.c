@@ -20,24 +20,28 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         log_error(logger, "Fallo al enviar el ID del CPU al Kernel");
         exit(1);
     }
-
-    op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
-
-    log_info(logger, "Esperando PCB del Kernel");
     
-    PCB_CPU = recibirPCB(conexion_kernel_dispatch);  // el PCB es global
+    while(1) { // si cpu es la encargada de terminar la conexion, entonces hay que poner una condicion para que salga. Se me ocurre usar algo tipo: atomic_store(&cpu_terminada, true);
+        op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
+        log_info(logger, "Esperando PCB del Kernel");
+        
+        PCB_CPU = recibirPCB(conexion_kernel_dispatch);  // el PCB es global
+        
+        if (PCB_CPU == NULL) {
+            log_error(logger, "Fallo al recibir el PCB del Kernel");
+            exit(1);
+        }
     
-    if (PCB_CPU == NULL) {
-        log_error(logger, "Fallo al recibir el PCB del Kernel");
-        exit(1);
+        log_info(logger, "PCB recibido del Kernel");
+        sem_post(&sem_esperar_pcb);
+    
+        ciclo_instruccion();
     }
 
-    log_info(logger, "PCB recibido del Kernel");
-    sem_post(&sem_esperar_pcb);
-
-    ciclo_instruccion();
     
-    liberar_conexion(conexion_kernel_dispatch);
+    //liberar_conexion(conexion_kernel_dispatch);
+    // HAY Q VER CUANDO LIBERAR LA CONEXION
+    // Kernel nos podria mandar una operacion especial tipo OP_FINALIZAR o mismo que Kernel directamente cierre la conexión cuando no hay más procesos
 }
 
 void conectar_con_kernel_interrupt(void* id_cpu_) {

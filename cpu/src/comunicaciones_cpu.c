@@ -22,6 +22,7 @@ void pedir_instruccion_memoria(int conexion_memoria){
 //se encarga de recibir la instrucción de memoria
 char* recibir_instruccion(int conexion_memoria){
     
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
     t_list* lista = recibir_paquete(conexion_memoria);
 
     char* instruccion = list_get(lista, 0); // Obtengo la instrucción de la lista

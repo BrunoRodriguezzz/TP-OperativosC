@@ -28,6 +28,7 @@ typedef enum {
 typedef struct{
     tipo_opcode opcode;
     char** parametros; //lista dinamica, depende de la cant de parametros
+    bool requiere_traduccion; // si la instruccion requiere traduccion fisica (MMU)
 } t_instruccion;
 
 char* fetch(int conexion_memoria);

@@ -99,10 +99,18 @@ Vamos a usar una paginación jerárquica multinivel:
 - La cantidad de entradas es la misma para cada nivel y está definida en el archivo de configuración.
 - El nivel está también definido en el archivo de configuración.
 
+> DONE, se implemento con una paginación multinivel por proceso y el uso de un bit map para saber que páginas están ocupadas.
+
 ### Estructuras
 
 1. Espacio contiguo de memoria (void*). Representará el espacio de usuario de la misma, donde los procesos podrán leer y/o escribir. ESTO NO LO ENTENDI
+
+> Básicamente en las globales hay un void* espacio que es un `malloc` de la cantidad de memoria que tenemos. Para movernos y trabajarlo lo vamos a dejar como un char* (porque cada char ocupa un byte).
+
 2. Las tablas de páginas, que representarán el espacio de Kernel.
+
+> DONE, son únicas por proceso.
+
 3. Un archivo de SWAP denominado `swapfile.bin`.
 4. Listado de métricas. -> Están separados del proceso.
 
@@ -118,6 +126,8 @@ Esto lo dividimos en dos:
 
 Primero el kernel nos pregunta si tenemos espacio. (SOLMEMORIAKERNEL)
 
+> DONE, implementado para preguntar si quedan páginas suficientes para iniciar ese proceso.
+
 #### Crear proceso
 
 1. Ya me pregunto si tengo espacio por lo que tengo que crearlo (igual puedo verificar nuevamente).
@@ -125,10 +135,13 @@ Primero el kernel nos pregunta si tenemos espacio. (SOLMEMORIAKERNEL)
 3. Si las métricas están a parte tengo crear esa estructura.
 4. Tengo que guardar ese `t_proceso` en el diccionario global y quizás las métricas también.
 5. ACTUALIZAR EL TAMAÑO DISPONIBLE
-   1. Investigar.
-6. Envío un 1. (es lo que espera Kernel creo).
+   1. Consiste en restar el número de páginas que fueron usadas.
+6. Creo la tabla de páginas de ese proceso.
+7. Envío un 1. (es lo que espera Kernel creo).
 
 En caso de que no haya espacio devuelvo un -1 (cualquier número menos el 1).
+
+>DONE, es la función `iniciar_proceso`.
 
 ### Suspensión de proceso
 

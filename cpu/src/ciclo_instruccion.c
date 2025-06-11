@@ -7,35 +7,34 @@ void ciclo_instruccion(){
     bool continuar_ejecucion = true;
 
     while(continuar_ejecucion){
+        //1. FETCH
+        char* instruccion_raw = fetch(conexion_memoria);
+        if (!instruccion_raw){
+            log_info(logger, "No se recibió instrucción válida. Finalizando ciclo de instrucción.");
+        } break;
 
-    //1. FETCH
-    char* instruccion_raw = fetch(conexion_memoria); 
-    if (!instruccion_raw){
-        log_info(logger, "No se recibió instrucción válida. Finalizando ciclo de instrucción.");
-    } break;
+        //2.DECODE
+        t_instruccion* instruccion = decode(instruccion_raw);
 
-    //2.DECODE
-    t_instruccion* instruccion = decode(instruccion_raw);
+        //3.EXECUTE
+        execute(instruccion); 
 
-    //3.EXECUTE
-    execute(instruccion); 
+        // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
+        // (Asumiendo que execute() ya envió el paquete al Kernel)
+        if ((instruccion->opcode) == opcode_EXIT) {
+            continuar_ejecucion = false;
+            log_info(logger, "Proceso finalizado por EXIT");
+        }
 
-    // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
-    // (Asumiendo que execute() ya envió el paquete al Kernel)
-    if ((instruccion->opcode) == opcode_EXIT) {
-        continuar_ejecucion = false;
-        log_info(logger, "Proceso finalizado por EXIT");
-    }
-
+        //4. verifica si hay interrupciones
+        if(atomic_load(&interrupt_flag)){
+            log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
+            devolver_proceso_a_kernel();
+            //TODO: liberar_estructuras_proceso(); //(limpiar TLB, CACHE, ETC)
+            continuar_ejecucion = false;
+        }
     }
     
-    //4. verifica si hay interrupciones
-    if(atomic_load(&interrupt_flag)){
-        log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
-        devolver_proceso_a_kernel();
-        //TODO: liberar_estructuras_proceso(); //(limpiar TLB, CACHE, ETC)
-        continuar_ejecucion = false;
-    }
 
     log_info(logger, "Ciclo de instrucciones finalizado para PID %d", PCB_CPU->PID);
 }
@@ -56,6 +55,7 @@ t_instruccion* decode(char* instruccion_raw){
 
     t_instruccion* instruccion = malloc(sizeof(t_instruccion));
     instruccion->opcode = obtener_opcode(partes[0]);
+    instruccion->requiere_traduccion = requiere_traduccion(instruccion->opcode);
 
     //cuento los parametros
     int i = 0;
@@ -70,6 +70,23 @@ t_instruccion* decode(char* instruccion_raw){
 
     string_array_destroy(partes);
     return instruccion;
+}
+
+bool requiere_traduccion(tipo_opcode opcode) {
+    switch(opcode) { // me fijo cuales manejan direcciones de memoria
+        case WRITE:
+            return true;
+            break;
+        case READ:
+            return true;
+            break;
+        case GOTO:
+            return true;
+            break;
+        default:
+            return false;
+            break;
+    }
 }
 
 tipo_opcode obtener_opcode(char* nombre){
@@ -161,21 +178,56 @@ void ejecutar_goto(t_instruccion* instruccion) {
 void ejecutar_write(t_instruccion* instruccion){
     char** params = instruccion->parametros;
 
-    if(params[0] == NULL || params[1] == NULL){
-        log_error(logger, "WRITE: Faltan parametros (dirreccion y datos)");
+    if (params[0] == NULL || params[1] == NULL) {
+        log_error(logger, "WRITE: Faltan parámetros (dirección y datos)");
         return;
     }
 
-    //uint32_t dir_logica = atoi(params[0]);
+    int dir_logica = atoi(params[0]);
     char* dato = params[1];
 
-   // uint32_t dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
+    int dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
 
-   //TODO escribir_en_memoria(PCB_CPU->PID, dir_fisica, dato, strlen(dato) + 1);
+    if (dir_fisica == -1) {
+        log_error(logger, "WRITE: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
+        return;
+    }
 
-    //log_debug(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %u - Valor: %s",
-    //PCB_CPU->PID, dir_fisica, dato);
+    escribir_en_memoria(PCB_CPU->PID, dir_fisica, dato, strlen(dato) + 1); // TODO
 
+    log_info(logger, "PID: %d - Acción: WRITE - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, dato);
+
+}
+
+void ejecutar_read(t_instruccion* instruccion) {
+    char** params = instruccion->parametros;
+
+    if (params[0] == NULL || params[1] == NULL) {
+        log_error(logger, "READ: Faltan parámetros (dirección y tamaño)");
+        return;
+    }
+
+    int dir_logica = atoi(params[0]); 
+    int tamanio = atoi(params[1]);
+
+    int dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
+
+    if (dir_fisica == -1) {
+        log_error(logger, "READ: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
+        return;
+    }
+
+    char* datos = leer_de_memoria(PCB_CPU->PID, dir_fisica, tamanio); // TODO
+
+    if (datos == NULL) {
+        log_error(logger, "READ: Error al leer memoria en dirección física %u para PID %d", dir_fisica, PCB_CPU->PID);
+        return;
+    }
+
+    log_info(logger, "PID: %d - Acción: READ - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, datos);
+    printf("READ: Dirección física: %u - Valor: %s\n", dir_fisica, datos);
+
+    free(datos);
 }
 
 

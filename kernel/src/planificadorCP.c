@@ -54,53 +54,68 @@ void planificarConDesalojo() {
             continue;
         }
 
-        // // 3) Si no hay CPU libre, busco candidato a desalojo
-        // pthread_mutex_lock(&cola_exec); // TODO: Quizas haya que mejorar este mutex (la sección crítica)
-        //   t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
+        // 3) Si no hay CPU libre, busco candidato a desalojo
+        pthread_mutex_lock(&cola_exec); 
+          t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
 
-        //   // Encuentra el índice del proceso con mayor ráfaga restante real
-        //   int idxMax = buscarIndiceConMayorEstimacion(colaExec);
-        //   if (idxMax >= 0) {
-        //     t_proceso* candidato = list_get(colaExec, idxMax);
-        //     int64_t restoCandidato = calcularEstimacionRestante(candidato);
-        //   }
-        //   if (nuevo -> estimacion < restoCandidato) { // TODO: Porque comparo una estimación contra un indice?
-        //       // Tengo un candidato para desalojar.
-        //         list_remove(colaExec, idxMax);
-
-        //         t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
-        //         enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT);
-
-        //       // Actualizo la estimación del candidato
-        //       candidato->estimacion = calcularEstimacionRestante(candidato);
-
-        //       // Métricas y temporizador: EXEC → READY
-        //       actualizarMetricas(EXEC, READY, candidato);
-
-        //       // Reencolo al candidato en READY (manteniendo SJF)
-        //       pthread_mutex_lock(&cola_ready);
-        //         list_add_sorted(colaReady,
-        //                         candidato,
-        //                         ordenEstimacion);
-        //       pthread_mutex_unlock(&cola_ready);
-
-        //       // Aviso al planificador a largo plazo de un ready extra
-        //       sem_post(&habilitar_largo_plazo); 
-
-        //       // Marco al nuevo como EXEC
-        //       list_add(colaExec, nuevo);
-        //       pthread_mutex_unlock(&cola_exec);
-
-        //       // READY→EXEC
-        //       actualizarMetricas(READY, EXEC, nuevo);
-        //       temporal_destroy(nuevo->temporizador);
-        //       nuevo->temporizador = temporal_create();
-
-        //       // Despacho del nuevo en la misma CPU que liberamos
-        //       enviarProcesoACPU(nuevo);
-        //       continue;
-        //   }
+          // Encuentra el índice del proceso con mayor ráfaga restante real
+          int idxMax = buscarIndiceConMayorEstimacion(colaExec);
+          t_proceso* candidato = NULL;
+          if (idxMax >= 0) {
+            candidato = list_get(colaExec, idxMax);
+            list_remove(colaExec, idxMax);
+          }
         pthread_mutex_unlock(&cola_exec);
+
+        if (idxMax >= 0) {
+          int64_t restoCandidato = calcularEstimacionRestante(candidato);
+          if (nuevo->estimacion < restoCandidato) {
+            // Tengo un candidato para desalojar.
+              t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
+              enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT);
+
+            // Actualizo la estimación del candidato
+            candidato->estimacion = restoCandidato;
+
+            // Métricas y temporizador: EXEC → READY
+            actualizarMetricas(EXEC, READY, candidato);
+
+            // Reencolo al candidato en READY (manteniendo SJF)
+            pthread_mutex_lock(&cola_ready);
+              list_add_sorted(colaReady,
+                              candidato,
+                              ordenEstimacion);
+            pthread_mutex_unlock(&cola_ready);
+
+            // Aviso al planificador a largo plazo de un ready extra
+            sem_post(&habilitar_largo_plazo); 
+
+            // Marco al nuevo como EXEC
+            pthread_mutex_lock(&cola_exec);
+              t_list* colaExec2 = dictionary_get(diccionarioColasDeEstados, "EXEC");
+              list_add(colaExec2, nuevo);
+            pthread_mutex_unlock(&cola_exec);
+
+            // READY→EXEC
+            actualizarMetricas(READY, EXEC, nuevo);
+            temporal_destroy(nuevo->temporizador);
+            nuevo->temporizador = temporal_create();
+
+            // Despacho del nuevo en la misma CPU que liberamos
+            enviarProcesoACPU(nuevo);
+            continue;
+          } else {
+            // No se preemite: devuelvo candidato a EXEC y reencolo nuevo en READY
+            pthread_mutex_lock(&cola_exec);
+              list_add(colaExec, candidato);
+            pthread_mutex_unlock(&cola_exec);
+            pthread_mutex_lock(&cola_ready);
+              list_add_sorted(colaReady,
+                              nuevo,
+                              ordenEstimacion);
+            pthread_mutex_unlock(&cola_ready);
+          }
+        }
     }
 }
 
@@ -119,21 +134,24 @@ int buscarIndiceConMayorEstimacion(t_list* colaExec) {
     return indiceProc;
 }
 
-// void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
-//     if (cpu->conexion_interrupt < 0) {
-//         log_error(loggerKernel,
-//                   "[Interrupt] No se puede interrumpir CPU %d: canal invalid (fd=%d)",
-//                   cpu->id, cpu->conexion_interrupt);
-//         return;
-//     }
-
-//     // 3) Intento enviar el motivo
-//     if (send(cpu->conexion_interrupt, &motivo, sizeof(motivo), 0) <= 0) {
-//         log_error(loggerKernel,
-//                   "[Interrupt] Error al enviar motivo=%d a CPU %d (fd=%d)",
-//                   motivo, cpu->id, cpu->conexion_interrupt);
-//     }
-// }
+void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
+    if (cpu == NULL) {
+        log_error(loggerKernel,
+                  "[Interrupt] cpu es NULL, no se puede interrumpir");
+        return;
+    }
+    if (cpu->conexion_interrupt < 0) {
+        log_error(loggerKernel,
+                  "[Interrupt] No se puede interrumpir CPU %d: canal inválido (fd=%d)",
+                  cpu->id, cpu->conexion_interrupt);
+        return;
+    }
+    if (send(cpu->conexion_interrupt, &motivo, sizeof(motivo), 0) <= 0) {
+        log_error(loggerKernel,
+                  "[Interrupt] Error al enviar motivo=%d a CPU %d (fd=%d)",
+                  motivo, cpu->id, cpu->conexion_interrupt);
+    }
+}
 
 int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
     int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);

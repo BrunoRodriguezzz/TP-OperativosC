@@ -72,6 +72,10 @@ void enviarInformacionMemoria(t_proceso* proceso) {
     enviar_paquete(paquete, conexionMemoria);
     eliminar_paquete(paquete);
     log_debug(loggerKernel, "Enviado a memoria: Tamanio: %d, Archivo: %s, PID: %d", tamanio, rutaArchivo, pid);
+
+    int respuesta;
+    recv(conexionMemoria, &respuesta, sizeof(int), 0); // De esta forma espero a que memoria termine de crear el proceso.
+
     close(conexionMemoria);
 }
 
