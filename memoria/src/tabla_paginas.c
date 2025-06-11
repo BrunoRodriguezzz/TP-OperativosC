@@ -11,6 +11,7 @@ void tabla_paginas_crear(t_proceso* proceso) {
         log_error(loggerMemoria, "Error al crear la tabla de páginas para el PID: %d", proceso->PID);
         return; // Manejo de error
     }
+    log_debug(loggerMemoria, "Tabla de páginas creada para el PID: %d con %d páginas", proceso->PID, paginas);
     dictionary_put(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID), raiz);
 }
 

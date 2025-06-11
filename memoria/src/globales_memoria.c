@@ -42,9 +42,7 @@ void inicializar_bit_map() {
     int cantidad_marcos = config_memoria->tam_memoria / config_memoria->tam_pagina;
     bit_map = list_create();
     for (int i = 0; i < cantidad_marcos; i++) {
-        bool* marco_libre = malloc(sizeof(bool));
-        *marco_libre = false;
-        list_add(bit_map, marco_libre); // Inicializar todos los marcos como libres
+        list_add(bit_map, (void*) false); // Inicializar todos los marcos como libres
     }
     log_debug(loggerMemoria, "Bit map inicializado con %d marcos", cantidad_marcos);
 }

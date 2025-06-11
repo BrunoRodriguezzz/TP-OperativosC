@@ -37,8 +37,6 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
 
     // Creamos la tabla de páginas para el proceso
     tabla_paginas_crear(proceso);
-
-    log_debug(loggerMemoria, "Tabla de páginas creada para el PID: %d", pid);
 }
 
 t_list* obtener_instrucciones(char* path) {
