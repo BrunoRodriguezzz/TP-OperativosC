@@ -25,6 +25,11 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
 
     list_destroy_and_destroy_elements(datos, free);
 
+    // Reduzco el tamaño de páginas disponibles
+    pthread_mutex_lock(&m_paginasDisponibles);
+    paginasDisponibles -= calcular_numero_paginas(tamanio);
+    pthread_mutex_unlock(&m_paginasDisponibles);
+
     // Obtengo instrucciones
     char* path = crear_path_instrucciones(nombre_archivo);
     free(nombre_archivo);

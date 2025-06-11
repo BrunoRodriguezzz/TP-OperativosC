@@ -64,10 +64,7 @@ int procesar_solicitud_memoria(int cliente_fd){
     memcpy(&tamanio, list_get(lista, 0), sizeof(int));
     list_destroy(lista);
 
-    if(memoriaUsuario >= tamanio){
-        pthread_mutex_lock(&m_memoriaUsuario);
-        memoriaUsuario -= tamanio;
-        pthread_mutex_unlock(&m_memoriaUsuario);
+    if(paginasDisponibles >= calcular_numero_paginas(tamanio)){
         log_debug(loggerMemoria, "Hay suficiente memoria disponible");
         return 1;
     }

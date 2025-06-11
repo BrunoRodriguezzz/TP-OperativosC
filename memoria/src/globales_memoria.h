@@ -28,12 +28,15 @@ typedef struct {
 
 // Globales 
 extern t_config_memoria* config_memoria;
-extern int memoriaUsuario;
+extern int paginasDisponibles;
 extern t_list* bit_map; // Bitmap TRUE -> Ocupado, FALSE -> Libre
 
 // Semáforos
-extern pthread_mutex_t m_memoriaUsuario;
+extern pthread_mutex_t m_paginasDisponibles;
 extern pthread_mutex_t m_bit_map;
+extern pthread_mutex_t m_diccionario_de_procesos;
+extern pthread_mutex_t m_diccionario_de_metricas;
+extern pthread_mutex_t m_diccionario_de_paginas_por_proceso;
 
 // Diccionarios
 extern t_dictionary* diccionario_de_procesos;

@@ -12,7 +12,10 @@ void tabla_paginas_crear(t_proceso* proceso) {
         return; // Manejo de error
     }
     log_debug(loggerMemoria, "Tabla de páginas creada para el PID: %d con %d páginas", proceso->PID, paginas);
+    pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
+    // Aseguramos que el diccionario esté bloqueado para evitar condiciones de carrera
     dictionary_put(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID), raiz);
+    pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
 }
 
 
@@ -145,7 +148,9 @@ void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre) {
 
 void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
     //Obtengo la tabla de páginas del proceso
+    pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID));
+    pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
     if (tabla == NULL) {
         log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID: %d", proceso->PID);
         return; // Manejo de error

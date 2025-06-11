@@ -19,8 +19,6 @@ void inicializar_config(char* pathConfigMEM)
     config_memoria->dump_path = strdup(config_get_string_value(nuevo_config, "DUMP_PATH"));
     config_memoria->path_instrucciones = strdup(config_get_string_value(nuevo_config, "PATH_INSTRUCCIONES"));
 
-    memoriaUsuario = config_memoria->tam_memoria;
-
     config_destroy(nuevo_config);
 }
 
