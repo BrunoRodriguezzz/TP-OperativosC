@@ -33,4 +33,8 @@ void destruir_tabla(t_tabla* tabla);
 int conseguir_marco_libre();
 char* int_to_string(int numero);
 
+// Debugging
+void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre);
+void tabla_paginas_imprimir(t_proceso* proceso);
+
 #endif /* TABLA_PAGINAS_H_ */

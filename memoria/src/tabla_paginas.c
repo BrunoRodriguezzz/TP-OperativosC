@@ -121,3 +121,39 @@ char* int_to_string(int numero) {
     snprintf(str, 12, "%d", numero); // Convierte el entero a string
     return str;
 }
+
+// Función auxiliar recursiva
+void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre) {
+    if (!tabla) return;
+    
+    for (int i = 0; i < list_size(tabla->entradas); i++) {
+        t_entrada* ent = list_get(tabla->entradas, i);
+        
+        // Sangría según nivel
+        for (int j = 0; j < nivel_actual; j++) printf("│   ");
+        
+        if (ent->tipo == ENTRADA_TABLA) {
+            printf("├── [Nivel %d] Entrada %d → Subtabla (hija)\n", 
+                   nivel_actual, i);
+            imprimir_tabla_rec(ent->ptr.tabla, nivel_actual + 1, i);
+        } else {
+            printf("├── [Nivel %d] Entrada %d → Marco Físico: %d\n", 
+                   nivel_actual, i, ent->ptr.marco);
+        }
+    }
+}
+
+void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
+    //Obtengo la tabla de páginas del proceso
+    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID));
+    if (tabla == NULL) {
+        log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID: %d", proceso->PID);
+        return; // Manejo de error
+    }
+
+    // Imprimo la tabla de páginas
+    printf("\nESTRUCTURA TABLA DE PÁGINAS - Proceso %d:\n", proceso->PID);
+    printf("├── [Raíz] Nivel 0\n");
+    imprimir_tabla_rec(tabla, 1, 0);
+    printf("\n");
+}
