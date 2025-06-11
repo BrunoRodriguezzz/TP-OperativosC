@@ -33,7 +33,12 @@ void leer_archivo(int socket_kernel){  // lee el archivo y crea un diccionario d
     t_list* instrucciones = obtener_instrucciones(path);
     
     //creamos el proceso asignado al PID
-    crear_proceso(pid, tamanio, instrucciones);
+    t_proceso* proceso = crear_proceso(pid, tamanio, instrucciones);
+
+    // Creamos la tabla de páginas para el proceso
+    tabla_paginas_crear(proceso);
+
+    log_debug(loggerMemoria, "Tabla de páginas creada para el PID: %d", pid);
 }
 
 t_list* obtener_instrucciones(char* path) {
@@ -66,7 +71,7 @@ t_list* obtener_instrucciones(char* path) {
 }
 
 
-void crear_proceso(int pid, int tamanio, t_list* instrucciones) {
+t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) {
     char* pid_string=string_itoa(pid); // Nuestra Key
 
     // Creamos el proceso
@@ -83,6 +88,8 @@ void crear_proceso(int pid, int tamanio, t_list* instrucciones) {
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
 
     log_info(loggerMemoria, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
+
+    return nuevo_proceso;
 }
 
 

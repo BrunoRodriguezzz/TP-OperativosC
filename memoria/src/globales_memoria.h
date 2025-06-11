@@ -7,8 +7,9 @@
 #include <semaphore.h>
 #include <pthread.h>
 
-// Métricas
 
+
+// Métricas
 typedef struct { //cantidad
     int accesos_a_tablas;
     int instrucciones_solicitadas;
@@ -28,18 +29,22 @@ typedef struct {
 // Globales 
 extern t_config_memoria* config_memoria;
 extern int memoriaUsuario;
+extern t_list* bit_map; // Bitmap TRUE -> Ocupado, FALSE -> Libre
 
 // Semáforos
 extern pthread_mutex_t m_memoriaUsuario;
+extern pthread_mutex_t m_bit_map;
 
 // Diccionarios
 extern t_dictionary* diccionario_de_procesos;
 extern t_dictionary* diccionario_de_metricas;
+extern t_dictionary* diccionario_de_paginas_por_proceso;
 
 // loggerMemoria
 extern t_log* loggerMemoria;
 
 // Funciones
 void iniciarMemoria();
+void inicializar_bit_map();
 
 #endif

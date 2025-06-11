@@ -8,6 +8,5 @@
 #include "memoria_peticiones.h"
 
 void inicializar_config(char* pathConfigMEM);
-int server_escuchar();
 
 #endif
