@@ -89,7 +89,7 @@ error: // No entiendo como funciona el goto, pero es una forma de manejar errore
     return NULL;
 }
 
-void destruir_tabla(t_tabla* tabla) {
+void destruir_tabla(t_tabla* tabla) { // TODO: Remover del diccionario
     if (!tabla) return;
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada* ent = list_get(tabla->entradas, i);
