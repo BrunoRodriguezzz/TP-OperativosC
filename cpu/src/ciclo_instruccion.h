@@ -47,4 +47,7 @@ void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio);
 void ejecutar_init_proc(t_instruccion* instruccion);
 void enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo);
 void devolver_proceso_a_kernel();
+bool requiere_traduccion(tipo_opcode opcode);
+void escribir_en_memoria(int pid, int dir_fisica, char* dato, int tam);
+char* leer_de_memoria(int pid, int dir_fisica, int tamanio);
 #endif

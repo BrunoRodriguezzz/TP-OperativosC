@@ -76,8 +76,6 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
 
         usleep(1000); 
     }
-    
-    return NULL;
 }
 
 void conectar_con_memoria() {

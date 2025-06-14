@@ -27,7 +27,7 @@ que hacemos aca?
 
 #include "mmu.h"
 
-int traducir_a_fisica(int pid, int direccion_logica, int conexion_memoria) {
+int traducir_a_fisica(int pid, int direccion_logica) {
 
     int nro_pagina = direccion_logica / tamanio_pagina(); // elimino el desplazamiento de la direccion lógica
 
@@ -66,7 +66,7 @@ int tamanio_pagina() {
     return TAM_PAGINA;
 }
 
-int obtener_tabla_nivel_1(int pid, int conexion_memoria) {
+int obtener_tabla_nivel_1(int pid) {
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = OP_PEDIR_TABLA_NIVEL_1; // TODO: agregar el op_code
 
@@ -88,7 +88,7 @@ int obtener_tabla_nivel_1(int pid, int conexion_memoria) {
     return tabla_nivel_1;
 }
 
-int obtener_tabla_siguiente(int tabla_actual, int entrada, int conexion_memoria) {
+int obtener_tabla_siguiente(int tabla_actual, int entrada) {
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = OP_PEDIR_TABLA_SIGUIENTE; // TODO: agregar el op_code
     
