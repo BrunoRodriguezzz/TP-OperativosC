@@ -6,5 +6,6 @@
 #include "tabla_paginas.h"
 
 void swapear(t_proceso* proceso);
+void crear_r_swap(int pid, int cant_pag, int SEEK);
 
 #endif

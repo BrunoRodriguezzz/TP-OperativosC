@@ -150,7 +150,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
 
     // Consigo las métricas del proceso:
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, string_itoa(pcb->PID));
+    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, string_itoa(PCB->PID));
     metricas_del_proceso->instrucciones_solicitadas += 1;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
 

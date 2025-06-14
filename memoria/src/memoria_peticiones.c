@@ -44,9 +44,8 @@ void* procesar_conexion(void* arg) {
                 log_debug(loggerMemoria, "recibi pcb, PID: %d PC: %d", PCB->PID, PCB->PC);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
                 break;
-            default:
-                log_warning(loggerMemoria, "Operacion desconocida.");
-                break;
+            default: // Se desconcto --> Return
+                return NULL;
             }
         }
 	return 0;

@@ -5,6 +5,7 @@
 #include "globales_memoria.h"
 #include <math.h>
 #include <stdlib.h>
+#include <stdint.h> // For intptr_t
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
@@ -32,6 +33,10 @@ t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir);
 void destruir_tabla(t_tabla* tabla);
 int conseguir_marco_libre();
 char* int_to_string(int numero);
+t_list* obtenerPaginasProceso(t_proceso* proceso);
+void obtenerPaginas(t_list* paginas, t_tabla* tabla);
+t_list* obtenerContenido(t_list* paginas);
+void marcar_como_libre_bitmap(t_list* paginas);
 
 // Debugging
 void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre);
