@@ -76,8 +76,9 @@ void recibirConexionesDispatch() {
         conexionCPU->conexion = cliente_fd;
         conexionCPU->libre = true; // Inicialmente está libre
         conexionCPU->pidEjecutando = -1; // No hay proceso ejecutándose al principio
-        sem_post(&CPU_disponible); // Aumento el semáforo de CPU disponibles
+        conexionCPU->identificador = identificador; // Guardamos el identificador recibido
         dictionary_put(conexionesCPUDispatch, identificador, conexionCPU); // Agrego al diccionario
+        sem_post(&CPU_disponible); // Aumento el semáforo de CPU disponibles
     }
 }
 

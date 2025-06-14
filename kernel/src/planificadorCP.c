@@ -27,97 +27,113 @@ Cosas por hacer:
     - Alguna funcion que me permita saber si hay cpu libres
 */
 
-// void planificarConDesalojo() {
-//     while (1) {
-//         // Espero que llegue al menos un proceso a READY
-//         sem_wait(&nuevo_proceso_ready);
+void planificarConDesalojo() {
+    while (1) {
+        // Espero que llegue al menos un proceso a READY
+        sem_wait(&nuevo_proceso_ready);
 
-//         // 1) Extraigo el proceso de menor estimación de READY
-//         pthread_mutex_lock(&cola_ready);
-//           t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
-//           t_proceso* nuevo = list_remove(colaReady, 0);
-//         pthread_mutex_unlock(&cola_ready);
+        // 1) Extraigo el proceso de menor estimación de READY
+        pthread_mutex_lock(&cola_ready);
+          t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
+          t_proceso* nuevo = list_remove(colaReady, 0);
+        pthread_mutex_unlock(&cola_ready);
 
-//         // 2) Me fijo si hay una CPU libre para hacer sin desalojo
-//         t_conexionCPU* cpuLibre = encontrarCPULibre();
-//         if (cpuLibre->conexion >= 0) {
-//             pthread_mutex_lock(&cola_exec);
-//               t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
-//               list_add(colaExec, nuevo);
-//             pthread_mutex_unlock(&cola_exec);
+        // 2) Me fijo si hay una CPU libre para hacer sin desalojo
+        t_conexionCPU* cpuLibre = encontrarCPULibre();
+        if (cpuLibre->conexion >= 0) {
+            pthread_mutex_lock(&cola_exec);
+              t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
+              list_add(colaExec, nuevo);
+            pthread_mutex_unlock(&cola_exec);
 
-//             // — Métricas READY→EXEC
-//             actualizarMetricas(READY, EXEC, nuevo);
+            // — Métricas READY→EXEC
+            actualizarMetricas(READY, EXEC, nuevo);
 
-//             // — Envío directamente a esa CPU
-//             enviarPCB(cpuLibre->conexion, nuevo->pcb);
-//             continue;
-//         }
+            // — Envío directamente a esa CPU
+            enviarPCB(cpuLibre->conexion, nuevo->pcb);
+            continue;
+        }
 
-//         // 3) Si no hay CPU libre, busco candidato a desalojo
-//         pthread_mutex_lock(&cola_exec); 
-//           t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
+        // 3) Si no hay CPU libre, busco candidato a desalojo
+        pthread_mutex_lock(&cola_exec); 
+          t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
 
-//           // Encuentra el índice del proceso con mayor ráfaga restante real
-//           int idxMax = buscarIndiceConMayorEstimacion(colaExec);
-//           t_proceso* candidato = NULL;
-//           if (idxMax >= 0) {
-//             candidato = list_get(colaExec, idxMax);
-//             list_remove(colaExec, idxMax);
-//           }
-//         pthread_mutex_unlock(&cola_exec);
+          // Encuentra el índice del proceso con mayor ráfaga restante real
+          int idxMax = buscarIndiceConMayorEstimacion(colaExec);
+          t_proceso* candidato = NULL;
+          if (idxMax >= 0) {
+            candidato = list_get(colaExec, idxMax);
+            list_remove(colaExec, idxMax);
+          }
+        pthread_mutex_unlock(&cola_exec);
 
-//         if (idxMax >= 0) {
-//           int64_t restoCandidato = calcularEstimacionRestante(candidato);
-//           if (nuevo->estimacion < restoCandidato) {
-//             // Tengo un candidato para desalojar.
-//               t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
-//               enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT);
+        if (idxMax >= 0) {
+          int64_t restoCandidato = calcularEstimacionRestante(candidato);
+          if (nuevo->estimacion < restoCandidato) {
+            // Tengo un candidato para desalojar.
+              t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
+              //enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT); No funciona porque no sabe que es el MOTIVO_INTERRUP
 
-//             // Actualizo la estimación del candidato
-//             candidato->estimacion = restoCandidato;
+            // Actualizo la estimación del candidato
+            candidato->estimacion = restoCandidato;
 
-//             // Métricas y temporizador: EXEC → READY
-//             actualizarMetricas(EXEC, READY, candidato);
+            // Métricas y temporizador: EXEC → READY
+            actualizarMetricas(EXEC, READY, candidato);
 
-//             // Reencolo al candidato en READY (manteniendo SJF)
-//             pthread_mutex_lock(&cola_ready);
-//               list_add_sorted(colaReady,
-//                               candidato,
-//                               ordenEstimacion);
-//             pthread_mutex_unlock(&cola_ready);
+            // Reencolo al candidato en READY (manteniendo SJF)
+            pthread_mutex_lock(&cola_ready);
+              list_add_sorted(colaReady,
+                              candidato,
+                              ordenEstimacion);
+            pthread_mutex_unlock(&cola_ready);
 
-//             // Aviso al planificador a largo plazo de un ready extra
-//             sem_post(&habilitar_largo_plazo); 
+            // Aviso al planificador a largo plazo de un ready extra
+            sem_post(&habilitar_largo_plazo); 
 
-//             // Marco al nuevo como EXEC
-//             pthread_mutex_lock(&cola_exec);
-//               t_list* colaExec2 = dictionary_get(diccionarioColasDeEstados, "EXEC");
-//               list_add(colaExec2, nuevo);
-//             pthread_mutex_unlock(&cola_exec);
+            // Marco al nuevo como EXEC
+            pthread_mutex_lock(&cola_exec);
+              t_list* colaExec2 = dictionary_get(diccionarioColasDeEstados, "EXEC");
+              list_add(colaExec2, nuevo);
+            pthread_mutex_unlock(&cola_exec);
 
-//             // READY→EXEC
-//             actualizarMetricas(READY, EXEC, nuevo);
-//             temporal_destroy(nuevo->temporizador);
-//             nuevo->temporizador = temporal_create();
+            // READY→EXEC
+            actualizarMetricas(READY, EXEC, nuevo);
+            temporal_destroy(nuevo->temporizador);
+            nuevo->temporizador = temporal_create();
 
-//             // Despacho del nuevo en la misma CPU que liberamos
-//             enviarProcesoACPU(nuevo);
-//             continue;
-//           } else {
-//             // No se preemite: devuelvo candidato a EXEC y reencolo nuevo en READY
-//             pthread_mutex_lock(&cola_exec);
-//               list_add(colaExec, candidato);
-//             pthread_mutex_unlock(&cola_exec);
-//             pthread_mutex_lock(&cola_ready);
-//               list_add_sorted(colaReady,
-//                               nuevo,
-//                               ordenEstimacion);
-//             pthread_mutex_unlock(&cola_ready);
-//           }
-//         }
-//     }
-// }
+            // Despacho del nuevo en la misma CPU que liberamos
+            enviarProcesoACPU(nuevo);
+            continue;
+          } else {
+            // No se preemite: devuelvo candidato a EXEC y reencolo nuevo en READY
+            pthread_mutex_lock(&cola_exec);
+              list_add(colaExec, candidato);
+            pthread_mutex_unlock(&cola_exec);
+            pthread_mutex_lock(&cola_ready);
+              list_add_sorted(colaReady,
+                              nuevo,
+                              ordenEstimacion);
+            pthread_mutex_unlock(&cola_ready);
+          }
+        }
+    }
+}
+
+t_conexionCPU* encontrarCpuPorPid(int PID) {
+  t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todas las conexiones de CPU
+  
+  for(int i = 0; i < list_size(listaCPUs); i++) {
+      t_conexionCPU* conexionCPU = list_get(listaCPUs, i); // Obtengo la conexion de la CPU
+      if(conexionCPU->pidEjecutando == PID) { // Si el PID coincide, lo devuelvo
+          list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
+          return conexionCPU; // Devuelvo la conexion de la CPU encontrada
+      }
+  }
+
+  list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
+  log_error(loggerKernel, "No se encontro la CPU con PID %d", PID);
+  return NULL; // No se encontro la CPU
+}
 
 int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
     int indiceProc = -1;
@@ -134,24 +150,17 @@ int buscarIndiceConMayorEstimacion(t_list* colaExec) {
     return indiceProc;
 }
 
-// void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
-//     if (cpu == NULL) {
-//         log_error(loggerKernel,
-//                   "[Interrupt] cpu es NULL, no se puede interrumpir");
-//         return;
-//     }
-//     if (cpu->conexion_interrupt < 0) {
-//         log_error(loggerKernel,
-//                   "[Interrupt] No se puede interrumpir CPU %d: canal inválido (fd=%d)",
-//                   cpu->id, cpu->conexion_interrupt);
-//         return;
-//     }
-//     if (send(cpu->conexion_interrupt, &motivo, sizeof(motivo), 0) <= 0) {
-//         log_error(loggerKernel,
-//                   "[Interrupt] Error al enviar motivo=%d a CPU %d (fd=%d)",
-//                   motivo, cpu->id, cpu->conexion_interrupt);
-//     }
-// }
+void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
+    if (cpu == NULL) {
+        log_error(loggerKernel,
+                  "[Interrupt] cpu es NULL, no se puede interrumpir");
+        return;
+    }
+
+    // Busco la conexion de interrupt de esa CPU
+    int conexionInterrupt = (int)(intptr_t)dictionary_get(conexionesCPUInterrupt, cpu->identificador);
+    send(conexionInterrupt, &motivo, sizeof(motivo), 0);
+}
 
 int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
     int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
@@ -171,7 +180,7 @@ void actualizarEstimacion(t_proceso* proceso) {
 void* planificadorCortoPlazo() {
   log_debug(loggerKernel, "Iniciando planificador de corto plazo, con algoritmo: %s", configKernel->algoritmo_corto_plazo);
   if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) {
-    // planificarConDesalojo();
+    planificarConDesalojo();
   }
   else {
     planificarSinDesalojo();

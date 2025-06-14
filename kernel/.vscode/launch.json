@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": [],
+      "args": ["pepe.txt", "5"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

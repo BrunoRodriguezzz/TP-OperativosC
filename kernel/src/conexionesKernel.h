@@ -14,6 +14,7 @@ typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no.
     int conexion;
     bool libre;
     int pidEjecutando; // PID del proceso que está ejecutando
+    char* identificador; // Identificador de la CPU --> Sirve para después a través de este struct encontrar la conexión interrupt.
 } t_conexionCPU;
 
 // Conexiones Cliente, son los que se conectan al kernel
