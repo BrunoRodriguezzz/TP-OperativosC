@@ -9,6 +9,8 @@ extern atomic_int interrupt_flag;
 extern int conexion_memoria; //GLOBAL CONEXION MEMORIA
 extern int conexion_kernel_dispatch; //GLOBAL CONEXION KERNEL DISPATCH
 extern int conexion_kernel_interrupt;
+extern int CANT_ENTRADAS_TABLA;
+extern int TAM_PAGINA;
 
 extern sem_t sem_esperar_pcb;
 

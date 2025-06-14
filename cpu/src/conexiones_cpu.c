@@ -84,7 +84,6 @@ void conectar_con_memoria() {
     char* ip_memoria = config_get_string_value(config_cpu, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(config_cpu, "PUERTO_MEMORIA");
 
-
     // Conexión a Memoria
     conexion_memoria = crearConexionCliente(ip_memoria, puerto_memoria);
     if (conexion_memoria == -1) {
@@ -94,8 +93,29 @@ void conectar_con_memoria() {
 
     log_info(logger, "conectado a memoria");
 
+    obtener_entradas_a_tabla(conexion_memoria);
+    
     sem_wait(&sem_esperar_pcb);
-
-//    liberar_conexion(conexion_memoria);
+    
+    //    liberar_conexion(conexion_memoria);
 }
 
+void obtener_entradas_a_tabla(int conexion_memoria) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = PEDIDO_CANT_ENTRADAS_A_TABLA; // TODO: agregar el op_code
+
+    int envio = 1;
+
+    agregar_a_paquete(paquete, &envio, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    int offset = 0;
+
+    t_buffer* buffer = recibir_buffer(conexion_memoria); // IMPORTANTE: Hay que mandar en memoria en ese orden
+    memcpy(&CANT_ENTRADAS_TABLA, buffer->stream + offset, sizeof(int)); // es global CANT_ENTRADAS_TABLA
+    offset += sizeof(int);
+    memcpy(&TAM_PAGINA, buffer->stream + offset, sizeof(int)); // es global TAM_PAGINA
+
+    eliminar_buffer(buffer);
+}

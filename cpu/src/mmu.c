@@ -23,22 +23,22 @@ que hacemos aca?
 
 //}
 
+// la dirección lógica no es simplemente un número
 
 #include "mmu.h"
 
-int traducir_a_fisica(int pid, int direccion_logica) {
+int traducir_a_fisica(int pid, int direccion_logica, int conexion_memoria) {
 
-    int nro_pagina = direccion_logica / tamanio_pagina();
+    int nro_pagina = direccion_logica / tamanio_pagina(); // elimino el desplazamiento de la direccion lógica
 
     int desplazamiento = direccion_logica % tamanio_pagina();
 
-    int entrada_actual = nro_pagina;
-    int tabla_actual = obtener_tabla_nivel_1(pid); // TODO
+    int tabla_actual = obtener_tabla_nivel_1(pid, conexion_memoria); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
 
-    int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO
+    int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
 
-    for (int nivel = 1; nivel <= cantidad_niveles; nivel++) {
-        int entrada_nivel = floor(entrada_actual / pow(cant_entradas_tabla, cantidad_niveles - nivel)) % cant_entradas_tabla;
+    for (int nivel = 1; nivel <= cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
+        int entrada_nivel = floor(nro_pagina / pow(cant_entradas_tabla, cantidad_niveles - nivel)) % cant_entradas_tabla; // obtengo la parte de la direccion lógica que corresponde a ese nivel
 
         tabla_actual = obtener_tabla_siguiente(tabla_actual, entrada_nivel, conexion_memoria);
 
@@ -48,7 +48,9 @@ int traducir_a_fisica(int pid, int direccion_logica) {
         }
     }
 
-    int dir_fisica = obtener_direccion_fisica(tabla_actual, entrada_actual % cant_entradas_tabla, conexion_memoria);
+    int ultima_entrada = nro_pagina % cant_entradas_tabla;
+
+    int dir_fisica = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
 
     if (dir_fisica == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
@@ -61,6 +63,77 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 }
 
 int tamanio_pagina() {
-        // pedir tam pagina a memoria
-    return tam_pagina;
+    return TAM_PAGINA;
+}
+
+int obtener_tabla_nivel_1(int pid, int conexion_memoria) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_PEDIR_TABLA_NIVEL_1; // TODO: agregar el op_code
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+    
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (cod_op != OP_RESPUESTA_TABLA_NIVEL_1) { // TODO: no tengo idea cual es el codigo de operacion de esta respuesta
+        log_error(logger, "Operacion inesperada al pedir tabla de nivel 1");
+        return -1;
+    }
+    
+    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    int tabla_nivel_1;
+    memcpy(&tabla_nivel_1, buffer->stream, sizeof(int));
+    eliminar_buffer(buffer);
+
+    return tabla_nivel_1;
+}
+
+int obtener_tabla_siguiente(int tabla_actual, int entrada, int conexion_memoria) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_PEDIR_TABLA_SIGUIENTE; // TODO: agregar el op_code
+    
+    agregar_a_paquete(paquete, &tabla_actual, sizeof(int));
+    agregar_a_paquete(paquete, &entrada, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (cod_op != OP_RESPUESTA_TABLA_SIGUIENTE) {
+        log_error(logger, "Operacion inesperada al pedir tabla siguiente");
+        return -1;
+    }
+
+    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    int siguiente_tabla;
+    memcpy(&siguiente_tabla, buffer->stream, sizeof(int));
+    eliminar_buffer(buffer);
+
+    return siguiente_tabla;
+}
+
+int obtener_direccion_fisica(int tabla_final, int entrada, int socconexion_memoriaet_memoria) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_PEDIR_TABLA_SIGUIENTE; // Pienso que se podria usar el mismo op_code
+
+    agregar_a_paquete(paquete, &tabla_final, sizeof(int));
+    agregar_a_paquete(paquete, &entrada, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (cod_op != OP_RESPUESTA_FRAME) {
+        log_error(logger, "Operacion inesperada al pedir marco");
+        return -1;
+    }
+
+    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    int frame;
+    memcpy(&frame, buffer->stream, sizeof(int));
+    eliminar_buffer(buffer);
+
+    return frame * tamanio_pagina();  // Multiplicás por tamaño de página para obtener base física
+}
+
+int obtener_cantidad_entradas_tabla() {
+    return CANT_ENTRADAS_TABLA;
 }

@@ -9,6 +9,8 @@ atomic_int interrupt_flag = ATOMIC_VAR_INIT(0);
 int conexion_memoria;
 int conexion_kernel_dispatch;
 int conexion_kernel_interrupt;
+int CANT_ENTRADAS_TABLA;
+int TAM_PAGINA;
 
 // semaforos 
 sem_t sem_esperar_pcb;
