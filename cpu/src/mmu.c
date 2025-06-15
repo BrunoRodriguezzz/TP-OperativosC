@@ -75,7 +75,7 @@ int obtener_tabla_nivel_1(int pid) {
     eliminar_paquete(paquete);
     
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
-    if (cod_op != OP_RESPUESTA_TABLA_NIVEL_1) { // TODO: no tengo idea cual es el codigo de operacion de esta respuesta
+    if (codigo_operacion != OP_RESPUESTA_TABLA_NIVEL_1) { // TODO: no tengo idea cual es el codigo de operacion de esta respuesta
         log_error(logger, "Operacion inesperada al pedir tabla de nivel 1");
         return -1;
     }
@@ -98,7 +98,7 @@ int obtener_tabla_siguiente(int tabla_actual, int entrada) {
     eliminar_paquete(paquete);
 
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
-    if (cod_op != OP_RESPUESTA_TABLA_SIGUIENTE) {
+    if (codigo_operacion != OP_RESPUESTA_TABLA_SIGUIENTE) {
         log_error(logger, "Operacion inesperada al pedir tabla siguiente");
         return -1;
     }
@@ -121,7 +121,7 @@ int obtener_direccion_fisica(int tabla_final, int entrada, int socconexion_memor
     eliminar_paquete(paquete);
 
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
-    if (cod_op != OP_RESPUESTA_FRAME) {
+    if (codigo_operacion != OP_RESPUESTA_FRAME) {
         log_error(logger, "Operacion inesperada al pedir marco");
         return -1;
     }

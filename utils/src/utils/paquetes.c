@@ -108,6 +108,13 @@ void crear_buffer(t_paquete* paquete)
 	paquete->buffer->stream = NULL;
 }
 
+void eliminar_buffer(t_buffer* buffer) {
+    if (buffer != NULL) {
+        free(buffer->stream);
+        free(buffer);
+    }
+}
+
 void iterator(char* value) {
 	log_info(logger,"%s", value);
 }

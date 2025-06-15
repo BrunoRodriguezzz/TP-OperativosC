@@ -115,13 +115,13 @@ void execute(t_instruccion* instruccion){
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            //ejecutar_write(instruccion);
+            ejecutar_write(instruccion);
             PCB_CPU->PC++;
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
                 PCB_CPU->PID, params[0]);
-            //ejecutar_read(instruccion);
+            ejecutar_read(instruccion);
             PCB_CPU->PC++;
             break;
         case GOTO:
@@ -317,19 +317,62 @@ void enviar_instruccion_exit_a_kernel() {
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 }
-
-
 void devolver_proceso_a_kernel(){
-    //TODO
-        //Armar paquete con PID y PC actual
-        //t_paquete* paquete = crear_paquete();
-       //paquete->codigo_operacion = INTERRUPCION;
 
-        //agregar_a_paquete(paquete, &(PCB_CPU->PID), size(int));
-        //agregar_a_paquete(paquete, &(PCB_CPU->PC), size(int));
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = INTERRUPCION;
 
-        //enviar_paquete(paquete, conexion_kernel_interrupt);
-        //eliminar_paquete(paquete);
+    // Agregamos PID y PC actualizados
+    agregar_a_paquete(paquete, &(PCB_CPU->PID), sizeof(int));
+    agregar_a_paquete(paquete, &(PCB_CPU->PC), sizeof(int));
+
+    enviar_paquete(paquete, conexion_kernel_interrupt);
+    eliminar_paquete(paquete);
 }
 
+void escribir_en_memoria(int pid, int dir_fisica, char* dato, int tam){
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_WRITE_MEMORIA;
 
+    agregar_a_paquete(paquete,&pid, sizeof(int));
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(int));
+    agregar_a_paquete(paquete, &tam, sizeof(int));
+    agregar_a_paquete(paquete, dato, tam);
+
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    op_code respuesta = recibir_operacion(conexion_memoria);
+
+    if (respuesta != OP_RTA_WRITE) {
+        log_error(logger, "Error al escribir en memoria para PID %d", pid);
+    } else {
+        log_info(logger, "PID: %d - Escritura confirmada en Memoria", pid);
+    }
+
+}
+
+char* leer_de_memoria(int pid, int direccion_fisica, int tamanio) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_READ_MEMORIA;
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &direccion_fisica, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    op_code respuesta = recibir_operacion(conexion_memoria);
+    if (respuesta != OP_RTA_READ) {
+        log_error(logger, "Error al leer memoria física en PID %d", pid);
+        return NULL;
+    }
+
+    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    char* datos = malloc(buffer->size);
+    memcpy(datos, buffer->stream, buffer->size);
+    eliminar_buffer(buffer);
+
+    return datos;
+}

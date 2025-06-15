@@ -23,11 +23,29 @@ typedef enum
 	PEDIDO_INSTRUCCION,
 	PEDIDO_IO,
 	FINPROCESO,
+
+	// === CPU ↔ KERNEL ===
 	IO,
 	INIT_PROC,
 	DUMP_MEMORY,
-	EXIT
+	EXIT,
+	INTERRUPCION,
+
+	// === CPU ↔ MEMORIA ===
+	OP_PEDIR_TABLA_NIVEL_1,
+	OP_RESPUESTA_TABLA_NIVEL_1,
+	OP_PEDIR_TABLA_SIGUIENTE,
+	OP_RESPUESTA_TABLA_SIGUIENTE,
+	OP_PEDIR_FRAME,
+	OP_RESPUESTA_FRAME,
+	OP_WRITE_MEMORIA,
+	OP_RTA_WRITE,
+	OP_READ_MEMORIA,
+	OP_RTA_READ
+
 }op_code;
+
+
 typedef struct
 {
 	int size;
@@ -48,6 +66,7 @@ t_list* recibir_paquete(int socket_cliente);
 void* serializar_paquete(t_paquete* paquete, int bytes);
 void* recibir_buffer(int* size, int socket_cliente);
 void crear_buffer(t_paquete* paquete);
+void eliminar_buffer(t_buffer* buffer);
 void iterator(char* value);
 
 #endif
