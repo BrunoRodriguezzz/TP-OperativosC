@@ -50,4 +50,6 @@ void devolver_proceso_a_kernel();
 bool requiere_traduccion(tipo_opcode opcode);
 void escribir_en_memoria(int pid, int dir_fisica, char* dato, int tam);
 char* leer_de_memoria(int pid, int dir_fisica, int tamanio);
+void ejecutar_write(t_instruccion* instruccion);
+void ejecutar_read(t_instruccion* instruccion);
 #endif

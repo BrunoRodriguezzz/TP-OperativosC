@@ -7,7 +7,12 @@
 
 extern int cantidad_niveles;
 extern int cant_entradas_tabla;
-extern int tamanio_pagina;
-extern int conexion_memoria;
+//extern int tamanio_pagina;
+//extern int conexion_memoria;
+int tamanio_pagina(void);
+int obtener_cantidad_entradas_tabla();
+int obtener_direccion_fisica(int tabla_final, int entrada, int socconexion_memoriaet_memoria);
+int obtener_tabla_nivel_1(int pid);
+int obtener_tabla_siguiente(int tabla_actual, int entrada);
 
 #endif

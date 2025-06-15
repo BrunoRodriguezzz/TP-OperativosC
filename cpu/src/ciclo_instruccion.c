@@ -369,9 +369,11 @@ char* leer_de_memoria(int pid, int direccion_fisica, int tamanio) {
         return NULL;
     }
 
-    t_buffer* buffer = recibir_buffer(conexion_memoria);
-    char* datos = malloc(buffer->size);
-    memcpy(datos, buffer->stream, buffer->size);
+    int size;
+    void* buffer = recibir_buffer(&size, conexion_memoria);
+
+    char* datos = malloc(size);
+    memcpy(datos, buffer, size);
     eliminar_buffer(buffer);
 
     return datos;

@@ -108,12 +108,15 @@ void obtener_entradas_a_tabla(int conexion_memoria) {
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
+    int size;
+    void* buffer = recibir_buffer(&size, conexion_memoria);
+
     int offset = 0;
 
-    t_buffer* buffer = recibir_buffer(conexion_memoria); // IMPORTANTE: Hay que mandar en memoria en ese orden
-    memcpy(&CANT_ENTRADAS_TABLA, buffer->stream + offset, sizeof(int)); // es global CANT_ENTRADAS_TABLA
+    //t_buffer* buffer = recibir_buffer(conexion_memoria); IMPORTANTE: Hay que mandar en memoria en ese orden
+    memcpy(&CANT_ENTRADAS_TABLA, buffer + offset, sizeof(int)); // es global CANT_ENTRADAS_TABLA
     offset += sizeof(int);
-    memcpy(&TAM_PAGINA, buffer->stream + offset, sizeof(int)); // es global TAM_PAGINA
+    memcpy(&TAM_PAGINA, buffer + offset, sizeof(int)); // es global TAM_PAGINA
 
     eliminar_buffer(buffer);
 }

@@ -33,14 +33,17 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     int desplazamiento = direccion_logica % tamanio_pagina();
 
-    int tabla_actual = obtener_tabla_nivel_1(pid, conexion_memoria); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
+    int tabla_actual = obtener_tabla_nivel_1(pid); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
 
     int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
 
     for (int nivel = 1; nivel <= cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
-        int entrada_nivel = floor(nro_pagina / pow(cant_entradas_tabla, cantidad_niveles - nivel)) % cant_entradas_tabla; // obtengo la parte de la direccion lógica que corresponde a ese nivel
+        int divisor = (int)pow(cant_entradas_tabla, cantidad_niveles - nivel);
+        int cociente =(int)floor(nro_pagina / divisor);
 
-        tabla_actual = obtener_tabla_siguiente(tabla_actual, entrada_nivel, conexion_memoria);
+        int entrada_nivel = cociente % cant_entradas_tabla; // obtengo la parte de la direccion lógica que corresponde a ese nivel
+
+        tabla_actual = obtener_tabla_siguiente(tabla_actual, entrada_nivel);
 
         if (tabla_actual == -1) {
             log_error(logger, "Error al obtener tabla de nivel %d para PID %d", nivel, pid);
@@ -80,9 +83,11 @@ int obtener_tabla_nivel_1(int pid) {
         return -1;
     }
     
-    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    int size;
+    void* buffer = recibir_buffer(&size, conexion_memoria);
+
     int tabla_nivel_1;
-    memcpy(&tabla_nivel_1, buffer->stream, sizeof(int));
+    memcpy(&tabla_nivel_1, buffer, sizeof(int));
     eliminar_buffer(buffer);
 
     return tabla_nivel_1;
@@ -103,7 +108,14 @@ int obtener_tabla_siguiente(int tabla_actual, int entrada) {
         return -1;
     }
 
-    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    int size;
+    void* stream = recibir_buffer(&size, conexion_memoria);
+
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = size;
+    buffer->stream = stream;
+
+
     int siguiente_tabla;
     memcpy(&siguiente_tabla, buffer->stream, sizeof(int));
     eliminar_buffer(buffer);
@@ -126,9 +138,11 @@ int obtener_direccion_fisica(int tabla_final, int entrada, int socconexion_memor
         return -1;
     }
 
-    t_buffer* buffer = recibir_buffer(conexion_memoria);
+    int size;
+    void* buffer = recibir_buffer(&size, conexion_memoria);
+
     int frame;
-    memcpy(&frame, buffer->stream, sizeof(int));
+    memcpy(&frame, buffer, sizeof(int));
     eliminar_buffer(buffer);
 
     return frame * tamanio_pagina();  // Multiplicás por tamaño de página para obtener base física
