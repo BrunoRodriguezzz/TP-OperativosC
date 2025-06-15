@@ -13,7 +13,6 @@ void tabla_paginas_crear(t_proceso* proceso) {
     }
     log_debug(loggerMemoria, "Tabla de páginas creada para el PID: %d con %d páginas", proceso->PID, paginas);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    // Aseguramos que el diccionario esté bloqueado para evitar condiciones de carrera
     dictionary_put(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID), raiz);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
 }
@@ -193,6 +192,39 @@ void marcar_como_libre_bitmap(t_list* paginas) {
         list_replace(bit_map, marco, (void*)false); // Marcar como libre
     }
     pthread_mutex_unlock(&m_bit_map);
+}
+
+void marcar_paginas_ocupadas(t_tabla* tabla) { // Marco las páginas ocupadas en el bitmap
+    if (tabla == NULL) return; // Caso base
+
+    t_list* paginas = list_create(); // Lista para almacenar los marcos ocupados
+    obtenerPaginas(paginas, tabla); // Llenar la lista con los marcos físicos
+    if (paginas == NULL) {
+        log_error(loggerMemoria, "Error al obtener las páginas del proceso");
+        return; // Manejo de error
+    }
+    pthread_mutex_lock(&m_bit_map);
+    for (int i = 0; i < list_size(paginas); i++) { // Itero según las páginas que haya.
+        int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físico
+        if (marco >= 0 && marco < list_size(bit_map)) { // Verifico que el marco esté dentro del rango
+            list_replace(bit_map, marco, (void*)true); // Marcar como ocupado
+        } else {
+            log_error(loggerMemoria, "Marco %d fuera de rango en el bitmap", marco);
+        }
+    }
+    pthread_mutex_unlock(&m_bit_map);
+    list_destroy(paginas); // Liberar la lista de marcos ocupados
+}
+
+void cargar_pagina_en_memoria(void* pagina, int marco, int PID) {
+    if (pagina == NULL || marco < 0 || marco >= list_size(bit_map)) {
+        log_error(loggerMemoria, "Error al cargar la página en memoria: Parámetros inválidos");
+        return; // Manejo de error
+    }
+    int direccion_fisica = marco * config_memoria->tam_pagina; // Calcular dirección física
+    // Copiar el contenido de la página a la memoria de usuario
+    memcpy(memoriaUsuario + direccion_fisica, pagina, config_memoria->tam_pagina);
+    log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", PID, direccion_fisica, config_memoria->tam_pagina);
 }
 
 // Función auxiliar recursiva
