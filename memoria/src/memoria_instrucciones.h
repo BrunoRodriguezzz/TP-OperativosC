@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <commons/string.h>
 #include "tabla_paginas.h"
+#include "swap.h"
 
 void iniciar_proceso(int socket_kernel); // Inicia el proceso creandolo dentro de memoria (incluye su tabla de página) y actualiza el tamaño disponible
 t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones);
@@ -20,5 +21,6 @@ t_list* obtener_lista_instrucciones(int pid); // Crea la lista de instrucciones 
 void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB);
 t_list* obtener_instrucciones(char* path);
 void inicializar_metricas(t_metricas* metricas);
+int memory_dump(int pid);
 
 #endif

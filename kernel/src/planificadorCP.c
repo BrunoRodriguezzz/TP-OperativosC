@@ -387,7 +387,7 @@ void destruirIO(void* io) { // Destruye la conexion IO
   free(conexionIO); // Libero la memoria de la conexion IO
 }
 
-void desbloquearProceso(t_proceso* proceso) {
+void desbloquearProceso(t_proceso* proceso) { 
   /*
   Puede ocurrir dos cosas:
   - El proceso estaba en estado BLOCK (por una IO) y lo paso a READY.
@@ -409,12 +409,14 @@ void desbloquearProceso(t_proceso* proceso) {
     pthread_mutex_unlock(&cola_susp_block); // Desbloqueo el mutex
 
     if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
-      pasarProcesoAReady(proceso, SUSP_BLOCKED); // Lo paso a SUSP_READY
+      pasarProcesoAReady(proceso, SUSP_BLOCKED); // TODO: Está mal tiene que pasar a SUSP_READY
     }
     else { // No estaba en ninguna cola de bloqueados -> PROBLEMA
       log_error(loggerKernel, "El proceso %d no estaba en ninguna cola de bloqueados", proceso->pcb->PID);
     }
   }
+
+  //solicitarDebloqueoMemoria(proceso); // TODO: Implementar.
 }
 
 void bloquearProceso(t_proceso* proceso) { //TODO: Revisar.
@@ -504,6 +506,10 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         // Log para debug:
         log_info(loggerKernel, "Proceso %d: timer expirado, pasó a SUSP_BLOCKED",
                  proceso->pcb->PID);
+
+        // Le avisamos a memoria que tiene que swapear el proceso
+        pedirDumpMemoria(proceso->pcb->PID); // --> hay más espacio en memoria entonces hay que replanificar 
+        sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
     } else {
         // Loggeamos si el proceso ya se había despertado antes por I/O
         log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED",

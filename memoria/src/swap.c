@@ -2,7 +2,7 @@
 
 // Hay que definir como vamos a guardar información sobre donde están guardados la información en la archivo.
 
-void swap_in(t_proceso* proceso) {
+int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo bien.
     /*
     Swapear el proceso implica:
 
@@ -52,6 +52,7 @@ void swap_in(t_proceso* proceso) {
     }
     else { // No había páginas -> No hay información -> PROBLEMA
         log_error(loggerMemoria, "El proceso no tenia páginas");
+        return -1; // Error al intentar hacer swap_in
     }
 
     // Libero los elementos que ya no vayan a ser usados.
@@ -67,6 +68,8 @@ void swap_in(t_proceso* proceso) {
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, string_itoa(proceso->PID));
 
     destruir_tabla(tabla);
+
+    return 1; // Salio bien.
 }
 
 void crear_r_swap(int pid, int cant_pag, int SEEK) { // Crea el registo
@@ -145,7 +148,7 @@ void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     for (int i = 0; i < registro->numero_paginas; i++) { // Paso 6 --> Cargar en la memoria de usuario la información que se leyó del swap
         void* pagina = malloc(config_memoria->tam_pagina);
         fread(pagina, config_memoria->tam_pagina, 1, archivo);
-        cargar_pagina_en_memoria(pagina, list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
+        cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
     }
 
     fclose(archivo); // Cierro el archivo

@@ -37,6 +37,16 @@ void* procesar_conexion(void* arg) {
                 iniciar_proceso(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
                 break;
+            case DUMP_MEMORY: //DESDE KERNEL
+                usleep(config_memoria->retardo_swap); // En este caso como hacemos el dump, usamos el retardo de swap
+                // Recibo unicamente el PID.
+                t_list* lista = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
+                int pid = *(int*) list_get(lista, 0); // Obtengo el PID del paquete
+                log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid); // LOG OBLIGATORIO
+                list_destroy(lista); // Destruyo la lista de paquete
+                int rtaDump = memory_dump(pid); // Realizo el dump de memoria
+                send(cliente_fd, &rtaDump, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                break;
             case PEDIDO_INSTRUCCION: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 log_debug(loggerMemoria, "CPU me pidio una intruccion");

@@ -178,3 +178,14 @@ void inicializar_metricas(t_metricas* metricas) {
     metricas->lecturas_mem = 0;
     metricas->escrituras_mem = 0;
 }
+
+int memory_dump(int pid) {
+    // Primero consigo el proceso por PID
+    pthread_mutex_lock(&m_diccionario_de_procesos);
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    int rta = swap_in(proceso); // Realizamos el swap del proceso.
+
+    return rta; // Retorna 1 si salio bien, -1 si hubo error.
+}

@@ -16,8 +16,9 @@
 void iniciarPlanificacionLargoPlazo();
 void* planificadorLargoPlazo();
 void terminal();
-void procesarCola(char* estado, pthread_mutex_t* mutex);
+void procesarCola(char* estado, pthread_mutex_t* mutex, void (*accion)(t_proceso*));
 void enviarInformacionMemoria(t_proceso* proceso);
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio);
+void solicitarSwapOut(t_proceso* proceso);
 
 #endif /* UTILS_H_ */

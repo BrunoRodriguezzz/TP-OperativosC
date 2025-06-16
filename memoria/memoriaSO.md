@@ -114,6 +114,8 @@ Vamos a usar una paginación jerárquica multinivel:
 3. Un archivo de SWAP denominado `swapfile.bin`.
 4. Listado de métricas. -> Están separados del proceso.
 
+> DONE, se guardan en un diccionario por el pid del proceso
+
 ## Pedidos
 
 ---
@@ -141,7 +143,7 @@ Primero el kernel nos pregunta si tenemos espacio. (SOLMEMORIAKERNEL)
 
 En caso de que no haya espacio devuelvo un -1 (cualquier número menos el 1).
 
->DONE, es la función `iniciar_proceso`.
+> DONE, es la función `iniciar_proceso`.
 
 ### Suspensión de proceso
 
@@ -151,7 +153,13 @@ Ocurre cuando un proceso es suspendido. Por lo tanto debemos liberar su espacio 
    1. Por información necesaria entiendo el `t_proceso` unicamente.
    2. Esto implica borrar el `t_proceso` que tenemos?
 
+> El `t_proceso` nunca se elimina, lo único que se escribe en el archivo es el contenido de las páginas.
+
 ¿Cómo sabemos donde queda ese proceso en el `swapfile.bin`? Para después poder recuperarlo.
+
+> Para solucionar esto se implemento un `t_registro_swap` que guarda la información necesaria para volver a leer el contendo.
+
+> DONE, es la petición `dump_memory`
 
 ### Des-suspensión de proceso
 
@@ -159,14 +167,13 @@ En este caso queremos traer un proceso del archivo:
 
 1. Comprobamos que tenemos el tamaño necesario. (supongo que tengo).
 2. Leo el contenido del SWAP correspondiente al proceso que quiero. Se puede hacer de dos formas:
-   1. Leer el archivo hasta encontrar el proceso que busco. (Supongo que haremos este).
-   2. Saber donde buscar.
+   1. Leer el archivo hasta encontrar el proceso que busco. 
+   2. Saber donde buscar. --> Optamos por esta con el `t_registro_swap`
 3. Escribirlo en los marcos asignados
-   1. Como se los marcos asignados ;-;
-4. Liberar el espacio de SWAP.
-5. Agregar el `t_proceso` al diccionario.
-6. Actualizar métricas.
-7. Enviar un 1.
+   1. Como se los marcos asignados --> Al crear la nueva tabla automáticamente se le asignan los marcos con el bit map.
+4. Liberar el espacio de SWAP. --> No hay espacio en el SWAP file, simplemente escribimos ahi, nunca borramos.
+5. Actualizar métricas.
+6. Enviar un 1.
    1. Revisar implementación en KERNEL.
 
 ### Finalización de proceso

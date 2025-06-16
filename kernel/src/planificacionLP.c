@@ -14,12 +14,12 @@ void iniciarPlanificacionLargoPlazo() {
 void* planificadorLargoPlazo() {
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
-        procesarCola("SUSPREADY", &cola_SUSP_READY);
-        procesarCola("NEW", &cola_new);
+        procesarCola("SUSPREADY", &cola_SUSP_READY, solicitarSwapOut);
+        procesarCola("NEW", &cola_new, enviarInformacionMemoria);
     }
 }
 
-void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
+void procesarCola(char* estado, pthread_mutex_t* mutex, void (*accion)(t_proceso*)) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
     pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
     t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
     pthread_mutex_unlock(mutex); // Desbloqueo el mutex
@@ -27,7 +27,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex) { // Orden del paquete I
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-            enviarInformacionMemoria(proceso); // Envio la info a memoria
+            accion(proceso); // Llamo a la función pasada como parámetro
             pasarProcesoAReady(proceso, NEW);
             pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
             list_remove(cola, 0);
@@ -75,6 +75,26 @@ void enviarInformacionMemoria(t_proceso* proceso) {
 
     int respuesta;
     recv(conexionMemoria, &respuesta, sizeof(int), 0); // De esta forma espero a que memoria termine de crear el proceso.
+
+    close(conexionMemoria);
+}
+
+void solicitarSwapOut(t_proceso* proceso) {
+    // Enviar a memoria el pedido de swap out
+    int conexionMemoria = crearConexionMemoria();
+    if (conexionMemoria == -1) {
+        log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar swap out");
+        return;
+    }
+
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = SWAP_OUT;
+    agregar_a_paquete(paquete, &proceso->pcb->PID, sizeof(int));
+    enviar_paquete(paquete, conexionMemoria);
+    eliminar_paquete(paquete);
+
+    int respuesta;
+    recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
 
     close(conexionMemoria);
 }

@@ -23,6 +23,7 @@ typedef enum
 	PEDIDO_INSTRUCCION,
 	PEDIDO_IO,
 	FINPROCESO,
+	SWAP_OUT,
 
 	// === CPU ↔ KERNEL ===
 	IO,
