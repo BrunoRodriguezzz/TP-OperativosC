@@ -11,10 +11,12 @@ void ciclo_instruccion(){
         char* instruccion_raw = fetch(conexion_memoria);
         if (!instruccion_raw){
             log_info(logger, "No se recibió instrucción válida. Finalizando ciclo de instrucción.");
-        } break;
+            break;
+        } 
 
         //2.DECODE
         t_instruccion* instruccion = decode(instruccion_raw);
+        free(instruccion_raw);
 
         //3.EXECUTE
         execute(instruccion); 
@@ -24,19 +26,33 @@ void ciclo_instruccion(){
         if ((instruccion->opcode) == opcode_EXIT) {
             continuar_ejecucion = false;
             log_info(logger, "Proceso finalizado por EXIT");
+            limpiar_proceso_actual();
         }
 
         //4. verifica si hay interrupciones
         if(atomic_load(&interrupt_flag)){
-            log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
-            devolver_proceso_a_kernel();
-            //TODO: liberar_estructuras_proceso(); //(limpiar TLB, CACHE, ETC)
+            if (PCB_CPU == NULL) {
+                log_error(logger, "No hay proceso cargado al momento de la interrupción");
+            } else {
+                log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
+                devolver_proceso_a_kernel();
+                limpiar_proceso_actual();
+            }
             continuar_ejecucion = false;
         }
+        destruir_instruccion(instruccion);
     }
     
 
     log_info(logger, "Ciclo de instrucciones finalizado para PID %d", PCB_CPU->PID);
+}
+
+void limpiar_proceso_actual() {
+    if (PCB_CPU != NULL) {
+        eliminar_tlb_de_pid(PCB_CPU->PID);
+        free(PCB_CPU);
+        PCB_CPU = NULL;
+    }
 }
 
 char* fetch(int conexion_memoria){
@@ -68,26 +84,32 @@ t_instruccion* decode(char* instruccion_raw){
     }
     instruccion->parametros[i] = NULL;
 
+    instruccion->num_parametros = i;
+
     string_array_destroy(partes);
     return instruccion;
 }
 
-bool requiere_traduccion(tipo_opcode opcode) {
-    switch(opcode) { // me fijo cuales manejan direcciones de memoria
-        case WRITE:
-            return true;
-            break;
-        case READ:
-            return true;
-            break;
-        case GOTO:
-            return true;
-            break;
-        default:
-            return false;
-            break;
-    }
+bool requiere_traduccion(tipo_opcode opcode) { // GOTO en realidad no requiere traduccion porque no hace acceso a memoria
+    return opcode == WRITE || opcode == READ;
 }
+
+// bool requiere_traduccion(tipo_opcode opcode) {
+//     switch(opcode) { // me fijo cuales manejan direcciones de memoria
+//         case WRITE:
+//             return true;
+//             break;
+//         case READ:
+//             return true;
+//             break;
+//         case GOTO:
+//             return true;
+//             break;
+//         default:
+//             return false;
+//             break;
+//     }
+// }
 
 tipo_opcode obtener_opcode(char* nombre){
     if(strcmp(nombre, "NOOP") == 0) return NOOP;
@@ -105,80 +127,82 @@ void execute(t_instruccion* instruccion){
 
     tipo_opcode opcode = instruccion->opcode;
     char** params = instruccion->parametros;
+    int modifico_pc = 0;
 
     switch(opcode) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB_CPU->PID);
-            ejecutar_noop();
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_noop();
             break;
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            ejecutar_write(instruccion);
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_write(instruccion); // TODO: hay validaciones repetidas, se podria haer una funcion validacion para no ir repitiendo --> bool validar_parametros(char** params, int esperados, char* nombre_instr);
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
                 PCB_CPU->PID, params[0]);
-            ejecutar_read(instruccion);
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_read(instruccion);
             break;
         case GOTO:
             log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
                 PCB_CPU->PID, params[0]);
-            ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
+            modifico_pc = ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
         case opcode_IO:
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            ejecutar_io(instruccion);
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_io(instruccion);
             break;
         case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            ejecutar_init_proc(instruccion);
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_init_proc(instruccion);
             break;
         case opcode_DUMP_MEMORY:
             log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY", PCB_CPU->PID);
-            ejecutar_dump_memory(instruccion);
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_dump_memory(instruccion);
             break;
         case opcode_EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB_CPU->PID);
-            ejecutar_exit(instruccion);
-            PCB_CPU->PC++;
+            modifico_pc = ejecutar_exit(instruccion);
             break;
         default:
             log_error(logger, "Instrucción desconocida para PID %d", PCB_CPU->PID);
             break;
     }
+
+    if (!modifico_pc) {
+        PCB_CPU->PC++;
+    }
 }
 
 // INSTRUCCIONES :D
 
-void ejecutar_noop(){
+int ejecutar_noop(){
     usleep(1000 * 1000);  // 1 segundo = 1000000 microsegundos
+
+    return 0;
 }
 
-void ejecutar_goto(t_instruccion* instruccion) {
+int ejecutar_goto(t_instruccion* instruccion) {
     char** params = instruccion->parametros;
     
-    if (params[0] == NULL) {
+    if (instruccion->num_parametros < 1) {
         log_error(logger, "GOTO: Falta el parámetro de dirección");
         return;
     }
 
     int nueva_direccion = atoi(params[0]);
     PCB_CPU->PC = nueva_direccion;
+
+    return 1;
 }
 
-void ejecutar_write(t_instruccion* instruccion){
+int ejecutar_write(t_instruccion* instruccion){
     char** params = instruccion->parametros;
 
-    if (params[0] == NULL || params[1] == NULL) {
+    if (instruccion->num_parametros < 2) { // estaba esto --> params[0] == NULL || params[1] == NULL  ||||||  creo q con este nuevo parametro que agregue (num_parametros) nos podemos ahorrar muchos condicionales largos
         log_error(logger, "WRITE: Faltan parámetros (dirección y datos)");
         return;
     }
@@ -197,12 +221,13 @@ void ejecutar_write(t_instruccion* instruccion){
 
     log_info(logger, "PID: %d - Acción: WRITE - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, dato);
 
+    return 0;
 }
 
-void ejecutar_read(t_instruccion* instruccion) {
+int ejecutar_read(t_instruccion* instruccion) {
     char** params = instruccion->parametros;
 
-    if (params[0] == NULL || params[1] == NULL) {
+    if (instruccion->num_parametros < 2) {
         log_error(logger, "READ: Faltan parámetros (dirección y tamaño)");
         return;
     }
@@ -225,18 +250,20 @@ void ejecutar_read(t_instruccion* instruccion) {
     }
 
     log_info(logger, "PID: %d - Acción: READ - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, datos);
-    printf("READ: Dirección física: %u - Valor: %s\n", dir_fisica, datos);
+    log_info(logger, "READ: Dirección física: %u - Valor: %s", dir_fisica, datos);
 
     free(datos);
+
+    return 0;
 }
 
 
 //SYSCALLS
 
-void ejecutar_io(t_instruccion* instruccion){
+int ejecutar_io(t_instruccion* instruccion){
     char** params = instruccion->parametros;
     // 1) Validar que tenga al menos 3 elementos: ["IO", dispositivo, tiempo]
-    if (params[0] == NULL || params[1] == NULL) {
+    if (instruccion->num_parametros < 2) {
         log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
         return;
     }
@@ -246,9 +273,11 @@ void ejecutar_io(t_instruccion* instruccion){
     int tiempo = atoi(params[1]);
 
     enviar_instruccion_io_a_kernel(dispositivo, tiempo); // Enviar la instrucción al Kernel
+
+    return 0;
 }
 
-void enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
+int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
     // 4) Armar y enviar el paquete al Kernel
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = IO;  // el opcode definido para la syscall IO
@@ -261,12 +290,14 @@ void enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
 
     enviar_paquete(paquete, conexion_kernel_dispatch); //GLOBAL (esta en conexiones)
     eliminar_paquete(paquete);
+
+    return 0;
 }
 
-void ejecutar_init_proc(t_instruccion* instruccion){
+int ejecutar_init_proc(t_instruccion* instruccion){
     char** params = instruccion->parametros;
     // 1) Validar que tenga al menos 3 elementos: ["INIT_PROC", archivo, tamaño]
-    if (params[0] == NULL || params[1] == NULL) {
+    if (instruccion->num_parametros < 2) {
         log_error(logger, "INIT_PROC: faltan parámetros (archivo y tamaño)");
         return;
     }
@@ -276,6 +307,8 @@ void ejecutar_init_proc(t_instruccion* instruccion){
     int tamanio = atoi(params[1]);
 
     enviar_instruccion_init_proc_a_kernel(archivo, tamanio);
+
+    return 0;
 }
 
 void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio){
@@ -293,8 +326,10 @@ void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio){
     eliminar_paquete(paquete);
 }
 
-void ejecutar_dump_memory(t_instruccion* instruccion){
+int ejecutar_dump_memory(t_instruccion* instruccion){
     enviar_instruccion_dump_memory_a_kernel();
+
+    return 0;
 }
 
 void enviar_instruccion_dump_memory_a_kernel() {
@@ -305,8 +340,10 @@ void enviar_instruccion_dump_memory_a_kernel() {
     eliminar_paquete(paquete);
 }
 
-void ejecutar_exit(t_instruccion* instruccion) {
+int ejecutar_exit(t_instruccion* instruccion) {
     enviar_instruccion_exit_a_kernel();
+
+    return 0;
 }
 
 void enviar_instruccion_exit_a_kernel() {
@@ -377,4 +414,19 @@ char* leer_de_memoria(int pid, int direccion_fisica, int tamanio) {
     eliminar_buffer(buffer);
 
     return datos;
+}
+
+void destruir_instruccion(t_instruccion* instruccion) {
+    if (instruccion == NULL) {
+        return;
+    }
+
+    if (instruccion->parametros != NULL) {
+        for (int i = 0; instruccion->parametros[i] != NULL; i++) {
+            free(instruccion->parametros[i]);
+        }
+        free(instruccion->parametros);
+    }
+
+    free(instruccion);
 }

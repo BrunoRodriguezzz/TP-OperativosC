@@ -13,4 +13,9 @@ typedef struct {
 
 extern entrada_tlb* tlb;
 
+int obtener_timestamp();
+int buscar_en_tlb(int pid, int pagina);
+void agregar_a_tlb(int pid, int pagina, int marco);
+void eliminar_tlb_de_pid(int pid);
+
 #endif
