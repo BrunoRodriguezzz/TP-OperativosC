@@ -88,19 +88,6 @@ error: // No entiendo como funciona el goto, pero es una forma de manejar errore
     return NULL;
 }
 
-void destruir_tabla(t_tabla* tabla) { // TODO: Remover del diccionario
-    if (!tabla) return;
-    for (int i = 0; i < list_size(tabla->entradas); i++) {
-        t_entrada* ent = list_get(tabla->entradas, i);
-        if (ent->tipo == ENTRADA_TABLA) {
-            destruir_tabla(ent->ptr.tabla);
-        }
-        free(ent);
-    }
-    list_destroy(tabla->entradas);
-    free(tabla);
-}
-
 int conseguir_marco_libre() {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < (config_memoria->tam_memoria / config_memoria->tam_pagina); i++) {

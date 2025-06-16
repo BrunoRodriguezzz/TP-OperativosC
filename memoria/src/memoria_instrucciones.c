@@ -189,3 +189,79 @@ int memory_dump(int pid) {
 
     return rta; // Retorna 1 si salio bien, -1 si hubo error.
 }
+
+int terminar_proceso(int pid) {
+    // Consigo el proceso por PID
+    pthread_mutex_lock(&m_diccionario_de_procesos);
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    destruir_proceso(proceso); // Destruyo el proceso
+    return 1;
+}
+
+void manejar_write_memoria(int socket_cliente) {
+    t_list* parametros = recibir_paquete(socket_cliente);
+    int pid = *(int*) list_get(parametros, 0);
+    int direccion_fisica = *(int*) list_get(parametros, 1);
+    int tamanio = *(int*) list_get(parametros, 2);
+    char* datos = list_get(parametros, 3);
+
+    if(direccion_fisica < 0 || tamanio > config_memoria->tam_pagina) { // Validación de parámetros
+        log_error(loggerMemoria, "Error: Dirección física %d o tamaño %d inválidos para PID %d", direccion_fisica, tamanio, pid);
+        int error = -1; // Error de escritura
+        send(socket_cliente, &error, sizeof(int), 0);
+        list_destroy_and_destroy_elements(parametros, free);
+        return;
+    }
+
+    memcpy(memoriaUsuario + direccion_fisica, datos, tamanio); 
+
+    log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
+
+    int ok = OP_RTA_WRITE;  // o definí OP_OK si querés --> Aca hubo chati °_°
+    send(socket_cliente, &ok, sizeof(int), 0);
+
+    list_destroy_and_destroy_elements(parametros, free);
+
+    // Actualizo las métricas -> hubo una escritura en memoria
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, string_itoa(pid));
+    metricas->escrituras_mem++;
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+}
+
+void manejar_read_memoria(int socket_cliente) {
+    t_list* parametros = recibir_paquete(socket_cliente);
+    int pid = *(int*) list_get(parametros, 0);
+    int direccion_fisica = *(int*) list_get(parametros, 1);
+    int tamanio = *(int*) list_get(parametros, 2);
+
+    if(direccion_fisica < 0 || tamanio > config_memoria->tam_pagina) { // Validación de parámetros
+        log_error(loggerMemoria, "Error: Dirección física %d o tamaño %d inválidos para PID %d", direccion_fisica, tamanio, pid);
+        int error = -1; // Error de escritura
+        send(socket_cliente, &error, sizeof(int), 0);
+        list_destroy_and_destroy_elements(parametros, free);
+        return;
+    }
+
+    char* datos = malloc(tamanio);
+    memcpy(datos, memoriaUsuario + direccion_fisica, tamanio);
+
+    log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
+
+    int codigo = OP_RTA_READ;
+    send(socket_cliente, &codigo, sizeof(int), 0); // Quizas conviene usar un paquete aca.
+
+    send(socket_cliente, &tamanio, sizeof(int), 0);
+    send(socket_cliente, datos, tamanio, 0);
+
+    free(datos);
+    list_destroy_and_destroy_elements(parametros, free);
+
+    // Actualizo las métricas -> hubo una lectura en memoria
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, string_itoa(pid));
+    metricas->lecturas_mem++;
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+}

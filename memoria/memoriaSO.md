@@ -105,7 +105,7 @@ Vamos a usar una paginación jerárquica multinivel:
 
 1. Espacio contiguo de memoria (void*). Representará el espacio de usuario de la misma, donde los procesos podrán leer y/o escribir. ESTO NO LO ENTENDI
 
-> Básicamente en las globales hay un void* espacio que es un `malloc` de la cantidad de memoria que tenemos. Para movernos y trabajarlo lo vamos a dejar como un char* (porque cada char ocupa un byte).
+> Básicamente en las globales hay un void* espacio que es un `malloc` de la cantidad de memoria que tenemos. 
 
 2. Las tablas de páginas, que representarán el espacio de Kernel.
 
@@ -176,6 +176,8 @@ En este caso queremos traer un proceso del archivo:
 6. Enviar un 1.
    1. Revisar implementación en KERNEL.
 
+> DONE, es la función swap_out
+
 ### Finalización de proceso
 
 Consiste en:
@@ -183,6 +185,8 @@ Consiste en:
 1. Liberar su espacio de memoria.
 2. Marcar como libres sus entradas en SWAP.
 3. Loggear todas las métricas.
+
+> DONE, es la función `finalizar_proceso`.
 
 ### Acceso a tabla de páginas
 
@@ -194,8 +198,8 @@ Vamos a responder con el número de marco correspondiente, para este paso hay qu
 Va a consistir en:
 
 1. Ir tabla por tabla. Considerando:
-   1. El retraso por acceso a cada una.
-   2. Actualizar el conteo de métricas.
+   1. El retraso por acceso a cada una. El retraso es en la solicitud a memoria, no en cada acceso a la tabla.
+   2. Actualizar el conteo de métricas. El conteno es por acceso a tabla (es decir, cada acceso a un nivel aumenta el contador) o es una acceso general?
 2. Encontrar el frame correspondiente.
 3. Devolverlo.
 
@@ -209,11 +213,15 @@ Tenemos dos casos posibles:
 2. Conseguimos el valor que se encuantra ahí.
 3. Devolvemos el valor.
 
+> DONE, es la función `manejar_read_memoria`
+
 #### Escritura
 
 1. Vamos a la posición que recibimos.
 2. Escribimos lo que conseguimos en esa posición.
 3. En caso de que todo haya salido bien devolvemos OK.
+
+> DONE, es la función `manejar_write_memoria`.
 
 ### Leer Página completa
 

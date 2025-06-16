@@ -22,5 +22,8 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB);
 t_list* obtener_instrucciones(char* path);
 void inicializar_metricas(t_metricas* metricas);
 int memory_dump(int pid);
+int terminar_proceso(int pid);
+void manejar_write_memoria(int socket_cliente);
+void manejar_read_memoria(int socket_cliente);
 
 #endif

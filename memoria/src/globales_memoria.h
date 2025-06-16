@@ -5,6 +5,7 @@
 #include <commons/log.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include <commons/string.h>
 
 // Métricas
 typedef struct { //cantidad
@@ -29,6 +30,25 @@ typedef struct {
     int numero_paginas; // --> número de páginas guardado
     long offset;           // --> A partir de donde tengo que leer en el archivo
 } t_registro_swap;
+
+// Tabla de páginas
+
+typedef enum {
+    ENTRADA_TABLA,    // Apunta a otro nivel
+    ENTRADA_MARCO     // Apunta a un marco físico
+} tipo_entrada_t;
+
+typedef struct entrada {
+    tipo_entrada_t tipo;
+    union {
+        struct t_tabla* tabla;  // si es ENTRADA_TABLA
+        int marco;              // si es ENTRADA_MARCO
+    } ptr;
+} t_entrada;
+
+typedef struct t_tabla {
+    t_list* entradas;  // lista de t_entrada*
+} t_tabla;
 
 // Globales 
 extern t_config_memoria* config_memoria;
@@ -55,5 +75,10 @@ extern t_log* loggerMemoria;
 // Funciones
 void iniciarMemoria();
 void inicializar_bit_map();
+void cerrar_memoria();
+void destruir_tabla(t_tabla* tabla);
+void finalizar_proceso(t_proceso* proceso);
+void destruir_proceso(t_proceso* proceso);
+void mostrar_metricas_proceso(t_proceso* proceso);
 
 #endif
