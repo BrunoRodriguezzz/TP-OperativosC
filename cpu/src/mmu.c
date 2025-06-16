@@ -33,8 +33,18 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     int desplazamiento = direccion_logica % tamanio_pagina();
 
-    int tabla_actual = obtener_tabla_nivel_1(pid); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
+    // Buscar en la TLB
+    int marco = buscar_en_tlb(pid, nro_pagina);
+    if (marco != -1) {
+        log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco);
+        return marco * tamanio_pagina() + desplazamiento;
+    }
 
+    log_info(logger, "TLB MISS para PID %d, página %d", pid, nro_pagina);
+
+    // Si no está en la TLB, procedo a buscar en las tablas de páginas
+
+    int tabla_actual = obtener_tabla_nivel_1(pid); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
     int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
 
     for (int nivel = 1; nivel <= cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
@@ -53,16 +63,16 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     int ultima_entrada = nro_pagina % cant_entradas_tabla;
 
-    int dir_fisica = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
+    int marco = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
 
-    if (dir_fisica == -1) {
+    if (marco == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
         return -1;
     }
 
-    dir_fisica += desplazamiento;
+    agregar_a_tlb(pid, nro_pagina, marco); // tengo dudas aca
 
-    return dir_fisica;
+    return marco * tamanio_pagina() + desplazamiento;
 }
 
 int tamanio_pagina() {
