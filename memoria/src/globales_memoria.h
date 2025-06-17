@@ -32,7 +32,6 @@ typedef struct {
 } t_registro_swap;
 
 // Tabla de páginas
-
 typedef enum {
     ENTRADA_TABLA,    // Apunta a otro nivel
     ENTRADA_MARCO     // Apunta a un marco físico
@@ -49,6 +48,14 @@ typedef struct entrada {
 typedef struct t_tabla {
     t_list* entradas;  // lista de t_entrada*
 } t_tabla;
+
+// Dump
+typedef struct {
+    t_proceso* proceso;
+    int nro_instrucciones; // Número de instrucciones del proceso
+    t_metricas* metricas;
+    t_list* contenido_memoria; // Contenido de la memoria del proceso
+} t_dump;
 
 // Globales 
 extern t_config_memoria* config_memoria;

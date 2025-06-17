@@ -179,7 +179,7 @@ void inicializar_metricas(t_metricas* metricas) {
     metricas->escrituras_mem = 0;
 }
 
-int memory_dump(int pid) {
+int realizar_swap(int pid) {
     // Primero consigo el proceso por PID
     pthread_mutex_lock(&m_diccionario_de_procesos);
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
@@ -264,4 +264,18 @@ void manejar_read_memoria(int socket_cliente) {
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, string_itoa(pid));
     metricas->lecturas_mem++;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
+}
+
+int realizar_dump(int pid) {
+    // Consigo el proceso por PID
+    pthread_mutex_lock(&m_diccionario_de_procesos);
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    if (proceso == NULL) {
+        log_error(loggerMemoria, "No se encontró el proceso con PID %d para realizar el dump", pid);
+        return -1; // Error al encontrar el proceso
+    }
+
+    return dump(proceso); // Realizo el dump del proceso
 }

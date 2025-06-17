@@ -159,7 +159,7 @@ Ocurre cuando un proceso es suspendido. Por lo tanto debemos liberar su espacio 
 
 > Para solucionar esto se implemento un `t_registro_swap` que guarda la información necesaria para volver a leer el contendo.
 
-> DONE, es la petición `dump_memory`
+> DONE, es la petición `SWAP_IN`
 
 ### Des-suspensión de proceso
 
@@ -267,3 +267,5 @@ Vamos a tener una especie de submódulo (módulo de SWAP) que se va a encargar d
 - Tenemos que poder volver a cargar estas páginas en la memoria principal.
 
 No es necesario guardar ninguna estructura administrativa.
+
+> Todo esto esta resuelto en el archivo `swap.c` a excepción de los `struct` que estan en `globales_memoria.h`
