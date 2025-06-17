@@ -74,10 +74,11 @@ void finalizar_proceso(t_proceso* proceso) {
 
 void mostrar_metricas_proceso(t_proceso* proceso) {
     int pid = proceso->PID;
+    char* pid_string = string_itoa(pid);
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, string_itoa(pid));
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_metricas);
-
+    free(pid_string);
     if (metricas != NULL) {
         log_info(loggerMemoria, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
                  pid,  
@@ -101,10 +102,10 @@ void destruir_proceso(t_proceso* proceso) {
     if (proceso->instrucciones != NULL) {
         list_destroy_and_destroy_elements(proceso->instrucciones, free);
     }
-
+    char* pid_string = string_itoa(proceso->PID);
     // Destruyo la tabla de páginas del proceso
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, string_itoa(proceso->PID));
+    t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
 
     destruir_tabla(tabla); // Liberar la tabla de páginas
@@ -113,6 +114,7 @@ void destruir_proceso(t_proceso* proceso) {
     pthread_mutex_lock(&m_diccionario_de_procesos);
     dictionary_remove_and_destroy(diccionario_de_procesos, string_itoa(proceso->PID), free);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
+    free(pid_string);
 }
 
 void destruir_tabla(t_tabla* tabla) { 

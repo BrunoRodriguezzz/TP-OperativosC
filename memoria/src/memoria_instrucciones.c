@@ -147,13 +147,13 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     eliminar_paquete(paquete);
 
     // Actualizo las métricas -> hubo un pedido de intrucción
-
     // Consigo las métricas del proceso:
+    char* pid_string = string_itoa(pid);
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, string_itoa(PCB->PID));
+    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, pid_string);
     metricas_del_proceso->instrucciones_solicitadas += 1;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
-
+    free(pid_string)
     log_debug(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
@@ -167,7 +167,8 @@ t_list* obtener_lista_instrucciones(int pid) {
     
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_en_string);
 
-   return proceso->instrucciones;
+    free(pid_en_string);
+    return proceso->instrucciones;
 }
 
 void inicializar_metricas(t_metricas* metricas) {
@@ -180,23 +181,26 @@ void inicializar_metricas(t_metricas* metricas) {
 }
 
 int realizar_swap(int pid) {
+    char* pid_string = string_itoa(pid);
     // Primero consigo el proceso por PID
     pthread_mutex_lock(&m_diccionario_de_procesos);
-    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
     int rta = swap_in(proceso); // Realizamos el swap del proceso.
-
+    free(pid_string);
     return rta; // Retorna 1 si salio bien, -1 si hubo error.
 }
 
 int terminar_proceso(int pid) {
     // Consigo el proceso por PID
+    char* pid_string = string_itoa(pid);
     pthread_mutex_lock(&m_diccionario_de_procesos);
-    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
     destruir_proceso(proceso); // Destruyo el proceso
+    free(pid_string);   
     return 1;
 }
 
@@ -223,12 +227,14 @@ void manejar_write_memoria(int socket_cliente) {
     send(socket_cliente, &ok, sizeof(int), 0);
 
     list_destroy_and_destroy_elements(parametros, free);
+    char* pid_string = string_itoa(pid); 
 
     // Actualizo las métricas -> hubo una escritura en memoria
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, string_itoa(pid));
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
     metricas->escrituras_mem++;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
+    free(pid_string);
 }
 
 void manejar_read_memoria(int socket_cliente) {
@@ -260,22 +266,26 @@ void manejar_read_memoria(int socket_cliente) {
     list_destroy_and_destroy_elements(parametros, free);
 
     // Actualizo las métricas -> hubo una lectura en memoria
+    char* pid_string = string_itoa(pid); // Convertimos el PID a string para usarlo como key
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, string_itoa(pid));
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
     metricas->lecturas_mem++;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
+    free(pid_string);
+    log_debug(loggerMemoria, "Lectura de memoria exitosa para PID: %d", pid);
 }
 
 int realizar_dump(int pid) {
     // Consigo el proceso por PID
+    char* pid_string = string_itoa(pid);
     pthread_mutex_lock(&m_diccionario_de_procesos);
-    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
     if (proceso == NULL) {
         log_error(loggerMemoria, "No se encontró el proceso con PID %d para realizar el dump", pid);
         return -1; // Error al encontrar el proceso
     }
-
+    free(pid_string);
     return dump(proceso); // Realizo el dump del proceso
 }

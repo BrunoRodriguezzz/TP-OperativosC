@@ -132,13 +132,13 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
     }
 
     // Hubo un acceso a la tabla de páginas --> hay que actualizar las métricas
-
+    char* pid_string = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, int_to_string(proceso->PID));
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_metricas);
 
     metricas->accesos_a_tablas++;
-
+    free(pid_string); // Liberar la cadena de PID
     return paginas;
 }
 
@@ -237,8 +237,9 @@ void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre) {
 
 void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
     //Obtengo la tabla de páginas del proceso
+    char* pid_string = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID));
+    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
     if (tabla == NULL) {
         log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID: %d", proceso->PID);
@@ -250,4 +251,5 @@ void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
     printf("├── [Raíz] Nivel 0\n");
     imprimir_tabla_rec(tabla, 1, 0);
     printf("\n");
+    free(pid_string); // Liberar la cadena de PID
 }
