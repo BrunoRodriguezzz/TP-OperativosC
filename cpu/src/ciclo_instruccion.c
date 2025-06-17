@@ -250,7 +250,6 @@ int ejecutar_read(t_instruccion* instruccion) {
     }
 
     log_info(logger, "PID: %d - Acción: READ - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, datos);
-    log_info(logger, "READ: Dirección física: %u - Valor: %s", dir_fisica, datos);
 
     free(datos);
 

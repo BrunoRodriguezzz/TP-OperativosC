@@ -253,18 +253,21 @@ void manejar_read_memoria(int socket_cliente) {
 
     char* datos = malloc(tamanio);
     memcpy(datos, memoriaUsuario + direccion_fisica, tamanio);
-
     log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
 
-    int codigo = OP_RTA_READ;
-    send(socket_cliente, &codigo, sizeof(int), 0); // Quizas conviene usar un paquete aca.
-
-    send(socket_cliente, &tamanio, sizeof(int), 0);
-    send(socket_cliente, datos, tamanio, 0);
-
+    // Enviamos todo dentro de un paquete
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_RTA_READ;
+    
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    agregar_a_paquete(paquete, datos, tamanio);
+    
+    enviar_paquete(paquete, socket_cliente);
+    eliminar_paquete(paquete);
+    
     free(datos);
     list_destroy_and_destroy_elements(parametros, free);
-
+    
     // Actualizo las métricas -> hubo una lectura en memoria
     char* pid_string = string_itoa(pid); // Convertimos el PID a string para usarlo como key
     pthread_mutex_lock(&m_diccionario_de_metricas);
