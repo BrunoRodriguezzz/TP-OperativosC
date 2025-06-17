@@ -35,7 +35,7 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     // Buscar en la TLB
     int marco = buscar_en_tlb(pid, nro_pagina);
-    if (marco != -1) {
+    if (marco != -1) { // Si encuentra el marco (TLB HIT), evito hacer toda la paginación jerárquica. Si no lo encuentra (TLB MISS), busco en las tablas de páginas
         log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco);
         return marco * tamanio_pagina() + desplazamiento;
     }
@@ -70,7 +70,7 @@ int traducir_a_fisica(int pid, int direccion_logica) {
         return -1;
     }
 
-    agregar_a_tlb(pid, nro_pagina, marco); // tengo dudas aca
+    agregar_a_tlb(pid, nro_pagina, marco); // Después de hacer toda la traducción jerárquica, lo guardo el marco en la TLB para que despues no tenga que acceder a memoria otra vez
 
     return marco * tamanio_pagina() + desplazamiento;
 }

@@ -23,7 +23,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
     for (int i = 0; i < entradas_tlb; i++) {
         if (!tlb[i].valido) {
-            tlb[i] = (entrada_tlb){pid, pagina, marco, tiempo, true};
+            tlb[i] = (entrada_tlb){pid, pagina, marco, tiempo, true}; // esto es un equivalente a asignar cada atributo de tlb[i]
             return;
         }
     }
