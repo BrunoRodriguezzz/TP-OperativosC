@@ -1,5 +1,5 @@
 #include <planificadorCP.h>
-
+#include <a.out.h>
 /*
 Cuando planifica el planificador a corto plazo?
 
@@ -177,7 +177,7 @@ void actualizarEstimacion(t_proceso* proceso) {
     }
 }
 
-void* planificadorCortoPlazo() {
+void* planificadorCortoPlazo(void* arg) {
   log_debug(loggerKernel, "Iniciando planificador de corto plazo, con algoritmo: %s", configKernel->algoritmo_corto_plazo);
   if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) {
     planificarConDesalojo();
@@ -264,28 +264,24 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           }
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           break;
-        case IO: // Recibe dos parametros: el identificador de la IO y el tiempo de uso.
-          t_list* listaIO = recibir_paquete(conexionCPU->conexion); // Recibo la lista con los datos.
-          // TODO revisar el orden en el que me llega la info.
-          char* identificadorIO = list_get(listaIO, 0); // Obtengo el identificador de la IO
-          int64_t tiempo = atoi(list_get(listaIO, 1)); // Obtengo el tiempo de la IO
+        case IO: {
+                // 1) Recibo los parámetros de la syscall
+                t_list* args = recibir_paquete(conexionCPU->conexion);
+                char* id_io    = list_get(args, 0);
+                int   tiempo_ms = atoi(list_get(args, 1));
+                list_destroy_and_destroy_elements(args, free);
 
-          // if(dictionary_has_key(conexionesIO, identificadorIO)) { // Esta IO Existe
-          //   t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); // Consigo el proceso que se esta ejecutando
-          //   pthread_mutex_lock(&cola_conexionesIO); // Bloqueo el mutex para las conexiones IO
-          //   t_list* lista = dictionary_get(conexionesIO, identificadorIO); // Consigo la cola de IO
-          //   pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
-          //   t_queue* colaIO = encontrarIOLibre(lista); // TODO: Implementar. Encuentro la IO libre.
-          //   queve_push(colaIO, proceso); // TODO: Implementar semáforos. No reconoce bien la funcion.
-          //   bloquearProceso(proceso); 
-          // }
-          // else {
-          //   log_debug(loggerKernel, "La IO: %s no existe", identificadorIO);
-          //   finalizarProceso(conseguirProcesoPorPID(conexionCPU->pidEjecutando)); // Finalizo el proceso
-          // }
-          break;
-        default:
-          break;
+                // 2) Obtengo el t_proceso que está ejecutando esta CPU
+                t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
+
+                // 3) Delego toda la lógica de I/O al io_manager
+                manejarSyscallIo(proceso, id_io, tiempo_ms);
+                break;
+            }
+            default: {
+                log_error(loggerKernel, "Operación desconocida: %d", codigoOperacion);
+                break;
+            }
       }
   }
 }
@@ -346,46 +342,46 @@ bool estaLibre(void* conexionCPU) {
   return conexion->libre; // Devuelvo si la conexión está libre
 }
 
-void* atenderIO(void* arg) { // Recibe un socket de IO y lo atiende
-  t_atenderIO* cliente = (t_atenderIO*) arg; // Lo casteo como INT
+// void* atenderIO(void* arg) { // Recibe un socket de IO y lo atiende
+//   t_atenderIO* cliente = (t_atenderIO*) arg; // Lo casteo como INT
 
-  //Primero conseguir la IO ---- El chequeo de si tenemos una IO con ese identificador se hace antes de llamar a esta función.
-  t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, cliente->identificador); // Obtengo la lista de conexiones de esa IO
-  t_IO* conexionIO = list_get(listaDeConexionesDeEsaIO, cliente->posicion); // Obtengo la conexion IO de la lista
+//   //Primero conseguir la IO ---- El chequeo de si tenemos una IO con ese identificador se hace antes de llamar a esta función.
+//   t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, cliente->identificador); // Obtengo la lista de conexiones de esa IO
+//   t_IO* conexionIO = list_get(listaDeConexionesDeEsaIO, cliente->posicion); // Obtengo la conexion IO de la lista
 
-  int respuesta;
-  if (recv(cliente->cliente_fd, &respuesta, sizeof(int), 0) <= 0) { // Se desconectó la IO
-      log_error(loggerKernel, "IO desconectada");
-      close(cliente->cliente_fd);
-      list_remove_and_destroy_element(listaDeConexionesDeEsaIO, cliente->posicion, destruirIO); // Elimino la conexion de la lista
-      if(list_is_empty(listaDeConexionesDeEsaIO)) { // Si la lista de conexiones de esa IO está vacía, elimino la IO del diccionario
-        pthread_mutex_lock(&cola_conexionesIO); // Bloqueo el mutex para las conexiones IO
-        dictionary_remove(conexionesIO, cliente->identificador);
-        pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
-      }
+//   int respuesta;
+//   if (recv(cliente->cliente_fd, &respuesta, sizeof(int), 0) <= 0) { // Se desconectó la IO
+//       log_error(loggerKernel, "IO desconectada");
+//       close(cliente->cliente_fd);
+//       list_remove_and_destroy_element(listaDeConexionesDeEsaIO, cliente->posicion, destruirIO); // Elimino la conexion de la lista
+//       if(list_is_empty(listaDeConexionesDeEsaIO)) { // Si la lista de conexiones de esa IO está vacía, elimino la IO del diccionario
+//         pthread_mutex_lock(&cola_conexionesIO); // Bloqueo el mutex para las conexiones IO
+//         dictionary_remove(conexionesIO, cliente->identificador);
+//         pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
+//       }
 
-      log_debug(loggerKernel, "Se elimino la conexion IO con identificador %s y posicion %d", cliente->identificador, cliente->posicion);
+//       log_debug(loggerKernel, "Se elimino la conexion IO con identificador %s y posicion %d", cliente->identificador, cliente->posicion);
 
-      //Se elimina el proceso que estaba ejecutando en la IO.
-      finalizarProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Finalizo el proceso que estaba ejecutando la IO
-  }
-  else {
-    conexionIO->libre = true; // La IO queda libre
-    conexionIO->pidEjecutando = -1; // No hay ningun proceso ejecutandose en la IO
-    log_debug(loggerKernel, "IO %s queda libre", cliente->identificador);
+//       //Se elimina el proceso que estaba ejecutando en la IO.
+//       finalizarProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Finalizo el proceso que estaba ejecutando la IO
+//   }
+//   else {
+//     conexionIO->libre = true; // La IO queda libre
+//     conexionIO->pidEjecutando = -1; // No hay ningun proceso ejecutandose en la IO
+//     log_debug(loggerKernel, "IO %s queda libre", cliente->identificador);
 
-    // Hay que mover el proceso de BLOCK a READY o SUSP_BLOCK a SUSP_READY
-    desbloquearProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Desbloqueo el proceso que estaba ejecutando la IO
-  }
+//     // Hay que mover el proceso de BLOCK a READY o SUSP_BLOCK a SUSP_READY
+//     desbloquearProceso(conseguirProcesoPorPID(conexionIO->pidEjecutando)); // Desbloqueo el proceso que estaba ejecutando la IO
+//   }
 
-  return NULL;
-}
+//   return NULL;
+// }
 
-void destruirIO(void* io) { // Destruye la conexion IO
-  t_IO* conexionIO = (t_IO*) io;
-  queue_destroy(conexionIO->colaIO); // Destruyo la cola de procesos
-  free(conexionIO); // Libero la memoria de la conexion IO
-}
+// void destruirIO(void* io) { // Destruye la conexion IO
+//   t_IO* conexionIO = (t_IO*) io;
+//   queue_destroy(conexionIO->colaIO); // Destruyo la cola de procesos
+//   free(conexionIO); // Libero la memoria de la conexion IO
+// }
 
 void desbloquearProceso(t_proceso* proceso) { 
   /*
