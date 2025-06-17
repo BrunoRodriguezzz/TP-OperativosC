@@ -26,5 +26,6 @@ void bloquearProceso(t_proceso* proceso);
 void iniciarTemporizador(void* arg);
 t_conexionCPU* encontrarCpuPorPid(int PID);
 void enviarInterruptCPU(t_conexionCPU* cpu, int motivo);
+void solicitarSWAP(t_proceso* proceso);
 
 #endif /* _PLANIFICADORCP_H */
