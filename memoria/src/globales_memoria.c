@@ -63,13 +63,15 @@ void inicializar_bit_map() {
 void finalizar_proceso(t_proceso* proceso) {
     // Primero mostramos las métricas del proceso
     mostrar_metricas_proceso(proceso);
+    char* pid_string = string_itoa(proceso->PID);
 
     // Liberamos las métricas del proceso
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    dictionary_remove_and_destroy(diccionario_de_metricas, string_itoa(proceso->PID), free);
+    dictionary_remove_and_destroy(diccionario_de_metricas, pid_string, free);
     pthread_mutex_unlock(&m_diccionario_de_metricas);
 
     destruir_proceso(proceso); // Liberamos la memoria del proceso
+    free(pid_string);
 }
 
 void mostrar_metricas_proceso(t_proceso* proceso) {
@@ -112,7 +114,7 @@ void destruir_proceso(t_proceso* proceso) {
 
     // Liberar el proceso
     pthread_mutex_lock(&m_diccionario_de_procesos);
-    dictionary_remove_and_destroy(diccionario_de_procesos, string_itoa(proceso->PID), free);
+    dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, free);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
     free(pid_string);
 }
