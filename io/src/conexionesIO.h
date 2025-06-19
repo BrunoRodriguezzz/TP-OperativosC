@@ -8,7 +8,7 @@
 
 extern int socketKernel;
 
-void iniciar_conexiones_io(char* identidicador);
+void iniciar_conexiones_io(char* identificador);
 int realizarHandshake(char* identificador);
 void esperarPeticionesKernel();
 
