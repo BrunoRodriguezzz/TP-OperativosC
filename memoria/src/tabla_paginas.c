@@ -379,6 +379,30 @@ void* leer_pagina_completa(int direccion_fisica) {
     return buffer;
 }
 
+void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) {
+    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) {
+        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica);
+        return;
+    }
+
+    if (direccion_fisica % config_memoria->tam_pagina != 0) {
+        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica);
+        return;
+    }
+
+    if (contenido == NULL) {
+        log_error(loggerMemoria, "Contenido nulo recibido para actualizar página.");
+        return;
+    }
+
+    pthread_mutex_lock(&m_memoriaUsuario);
+    memcpy(memoriaUsuario + direccion_fisica, contenido, config_memoria->tam_pagina);
+    pthread_mutex_unlock(&m_memoriaUsuario);
+
+
+    log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.16s", pid, direccion_fisica, vista);
+}
+
 
 
 ### Acceso a tabla de páginas
