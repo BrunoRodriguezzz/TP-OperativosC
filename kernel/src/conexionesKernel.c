@@ -63,7 +63,7 @@ void iniciarConexionesKernel() {
     pthread_detach(hiloIO);
 }
 
-void recibirConexionesDispatch(void* _arg) {
+void* recibirConexionesDispatch(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_dispatch);
         char* identificador;
@@ -81,7 +81,7 @@ void recibirConexionesDispatch(void* _arg) {
     }
 }
 
-void recibirConexionesInterrupt(void* _arg) {
+void* recibirConexionesInterrupt(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_interrupt);
         char* identificador;
@@ -95,7 +95,7 @@ void recibirConexionesInterrupt(void* _arg) {
     }
 }
 
-void recibirConexionesIO(void* _arg) {
+void* recibirConexionesIO(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_io);
         log_debug(loggerKernel, "I/O conectada");

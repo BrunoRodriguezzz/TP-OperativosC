@@ -6,17 +6,16 @@ void iniciar_conexiones_io(char* identificador) {
         log_error(logger, "No se pudo conectar al Kernel");
         exit(EXIT_FAILURE);
     }
-
-    // 2) Handshake: uso tu función existente
-    int ok = realizarHandshake(identificador);
-    if (ok != 1) {
+    // 2) Hago el HS
+    int respuesta = realizarHandshake(identificador);
+    if (respuesta != 1) {
         log_error(logger, "Handshake I/O falló (ret=%d)", ok);
         close(socketKernel);
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Handshake I/O exitoso");
 
-    // 3) Ahora sí entro al loop de peticiones
+    // 3) Entro al loop de peticiones
     esperarPeticionesKernel();
 }
 

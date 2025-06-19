@@ -11,6 +11,7 @@
 #include <t_proceso.h>
 
 
+
 typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
     int conexion;
     bool libre;
@@ -30,9 +31,9 @@ extern int server_fd_io;
 
 int handshakeKernel(int socket_cliente, char** identificador);
 void iniciarConexionesKernel();
-void recibirConexionesDispatch(void* arg);
-void recibirConexionesInterrupt(void* arg);
-void recibirConexionesIO(void* arg);
+void* recibirConexionesDispatch(void* arg);
+void* recibirConexionesInterrupt(void* arg);
+void* recibirConexionesIO(void* arg);
 void cerrarConexionesKernel();
 bool solicitarEspacioMemoria(int tamanio);
 int crearConexionMemoria();
