@@ -313,7 +313,7 @@ void* leer_pagina_completa(int direccion_fisica) { // leemos la pagina creada
     }
 
     // valida que la direccion fisica este alineada al inicio de una página
-    if (direccion_fisica % config_memoria->tam_pagina != 0) { //analiza que la dir fisica este dentro del rango del tamaño de la pagina mientras sea distinta de 0
+    if (direccion_fisica % config_memoria->tam_pagina != 0) { // --> Verifica que la dirrección física sea un múltiplo del tamaño de la página (si no es un múltiplo, no estaría apuntando al inicio de una página y por ende no estaría leyendo la página completa)
         log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica); // no esta dentro del rango del tam de pagina
         return NULL;
     }
@@ -322,16 +322,16 @@ void* leer_pagina_completa(int direccion_fisica) { // leemos la pagina creada
     void* buffer = malloc(config_memoria->tam_pagina); 
     if (!buffer) { // si es distinto al valor que se reserva, no se le puede asignar (tambien podemos plantear buffer == NULL)
         log_error(loggerMemoria, "Error al asignar memoria para leer la página completa");
-        return NULL; // este return indica que hubo un error al reservar memoria
+        return NULL; // este return indica que hubo un error al reservar memoria y también hago un return para que no se siga ejecutando el resto de la función
     }
 
     // Sincronización para acceso a memoriaUsuario
     pthread_mutex_lock(&m_memoria_usuario); // seccion critica, metemos un mutex para q no haya concurrencia
-    memcpy(buffer, memoriaUsuario + direccion_fisica, config_memoria->tam_pagina); //toda la memoria que tenem,os en usuario la pasamos al buffer
+    memcpy(buffer, memoriaUsuario + direccion_fisica, config_memoria->tam_pagina); // toda la memoria que tenemos en usuario la pasamos al buffer (leemos una página únicamente)
     pthread_mutex_unlock(&m_memoria_usuario); // cerramos el mutex
 
     log_info(loggerMemoria, "Página leída correctamente desde la dirección física: %d", direccion_fisica); // se leyo la pagina de 10!
-    return buffer; // retorna un valor -- es el buffer con el contenido de la pagina leida
+    return buffer; // retorna un valor -- es el buffer con el contenido de la pagina leida (más específicamente, un puntero al contenido de la página leída)
 }
 
 void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) { // actualizamos la pagina en su totalidad
@@ -354,11 +354,7 @@ void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) 
     memcpy(memoriaUsuario + direccion_fisica, contenido, config_memoria->tam_pagina); // metemos el contenido a la memoria de usuario en la direccion fisica
     pthread_mutex_unlock(&m_memoria_usuario); // cerramos el mutex
 
-     // Mostrar primeros 16 bytes como vista del contenido (opcional)
-     char vista[17];
-     memcpy(vista, contenido, MIN(16, config_memoria->tam_pagina));
-     vista[MIN(16, config_memoria->tam_pagina)] = '\0';
-    // una recomendacion del chati, basicamente muestra los primeros 16 bytes del contenido como una vista de lo que se escribio en la pagina
+    // FALTA: Actualizar métricas de escritura
 
     log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.16s", pid, direccion_fisica, vista);
 }
