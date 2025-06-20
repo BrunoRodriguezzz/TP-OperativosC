@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdint.h> // For intptr_t
+#include <unistd.h> // For usleep
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 

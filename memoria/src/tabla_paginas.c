@@ -254,42 +254,49 @@ void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
     free(pid_string); // Liberar la cadena de PID
 }
 
+// ---
+
 int obtener_marco(t_tabla* tabla, int direccion_logica, int pid) {
     int nivel_actual = 0;
     int entradas_por_tabla = config_memoria->entradas_por_tabla;
     int desplazamiento = direccion_logica;
+    int niveles = config_memoria->cant_niveles;
 
     char* pid_string = int_to_string(pid);
 
-    while (tabla != NULL) {
+    while (tabla != NULL) { // --> Iterando sobre la tabla. Si tabla != Null --> Hay entradas --> Hay que buscar marcos.
         // Actualizar métricas
-        
-        pthread_mutex_lock(&m_diccionario_de_metricas);
-        t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+        pthread_mutex_lock(&m_diccionario_de_metricas); // --> Mutex zona crítica
+        t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string); // --> Obtengo las métricas del proceso
         if (metricas) {
-            metricas->accesos_a_tablas++;
+            metricas->accesos_a_tablas++; // --> Actualizo el valor
         }
-        pthread_mutex_unlock(&m_diccionario_de_metricas);
+        pthread_mutex_unlock(&m_diccionario_de_metricas); // --> Cierro el mutex.
+
         // retardo de acceso
-        usleep(config_memoria->retardo_memoria * 1000);
-
+        if (config_memoria->retardo_memoria > 0) {
+            usleep(config_memoria->retardo_memoria * 1000); // --> Retardo por acceso a memoria --> "Duerme" el sistema durante X tiempo.
+        }
+        
         // Calcular índice en la tabla actual
-        int indice = desplazamiento / int_pow(entradas_por_tabla, config_memoria->cant_niveles - nivel_actual - 1);
-        desplazamiento %= int_pow(entradas_por_tabla, config_memoria->cant_niveles - nivel_actual - 1);
+        int pot = int_pow(entradas_por_tabla, niveles - nivel_actual - 1); 
+        int indice = desplazamiento / pot; // --> Nos devuelve el indice de la tabla al cual tenemos que acceder
+        desplazamiento %= pot; // --> Actualiza el desplazamiento.
 
-        t_entrada* entrada = list_get(tabla->entradas, indice);
-        if (entrada->tipo == ENTRADA_MARCO) {
+        t_entrada* entrada = list_get(tabla->entradas, indice); // --> Obtengo la entrada usando el índice
+        if (entrada->tipo == ENTRADA_MARCO) { // --> Es lo que busco --> Lo retorno
             return entrada->ptr.marco; // Retorna el marco físico
-        } else if (entrada->tipo == ENTRADA_TABLA) {
+        } else if (entrada->tipo == ENTRADA_TABLA) { // --> Estoy en otra tabla --> Volver hacer el mismo procedimiento.
             tabla = entrada->ptr.tabla; // Baja al siguiente nivel
         } else {
             log_error(loggerMemoria, "Entrada inválida en la tabla de páginas");
             return -1; // Error
         }
 
-        nivel_actual++;
+        nivel_actual++; // --> Incremento nivel para cuentas.
     }
 
+    free(pid_string);
     log_error(loggerMemoria, "No se encontró el marco para la dirección lógica %d", direccion_logica);
     return -1; // Error
 }
@@ -346,94 +353,95 @@ int obtener_marco(t_tabla* tabla, int direccion_logica, int pid) {
 
 // Es un obtener_marco "mejorado" que me tiro el chati, hay que ver bien como terminarlo.
 
-
-
-
-
-void* leer_pagina_completa(int direccion_fisica) {
+void* leer_pagina_completa(int direccion_fisica) { // leemos la pagina creada
     // valida que la direccion fisica este dentro del rango de la memoria
-    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) {
-        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica);
+    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) { // analiza que la direccion fisica este en el rango del tamaño de la memoria
+        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica); // indica que esta fuera de dicho rango
         return NULL;
     }
 
     // valida que la direccion fisica este alineada al inicio de una página
-    if (direccion_fisica % config_memoria->tam_pagina != 0) {
-        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica);
+    if (direccion_fisica % config_memoria->tam_pagina != 0) { //analiza que la dir fisica este dentro del rango del tamaño de la pagina mientras sea distinta de 0
+        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica); // no esta dentro del rango del tam de pagina
         return NULL;
     }
 
     // Reservar memoria para el contenido de la pagina
-    void* buffer = malloc(config_memoria->tam_pagina);
-    if (!buffer) {
+    void* buffer = malloc(config_memoria->tam_pagina); 
+    if (!buffer) { // si es distinto al valor que se reserva, no se le puede asignar (tambien podemos plantear buffer == NULL)
         log_error(loggerMemoria, "Error al asignar memoria para leer la página completa");
-        return NULL;
+        return NULL; // este return indica que hubo un error al reservar memoria
     }
 
     // Sincronización para acceso a memoriaUsuario
-    pthread_mutex_lock(&m_memoriaUsuario);
-    memcpy(buffer, memoriaUsuario + direccion_fisica, config_memoria->tam_pagina);
-    pthread_mutex_unlock(&m_memoriaUsuario);
+    pthread_mutex_lock(&m_memoriaUsuario); // seccion critica, metemos un mutex para q no haya concurrencia
+    memcpy(buffer, memoriaUsuario + direccion_fisica, config_memoria->tam_pagina); //toda la memoria que tenem,os en usuario la pasamos al buffer
+    pthread_mutex_unlock(&m_memoriaUsuario); // cerramos el mutex
 
-    log_info(loggerMemoria, "Página leída correctamente desde la dirección física: %d", direccion_fisica);
-    return buffer;
+    log_info(loggerMemoria, "Página leída correctamente desde la dirección física: %d", direccion_fisica); // se leyo la pagina de 10!
+    return buffer; // retorna un valor -- es el buffer con el contenido de la pagina leida
 }
 
-void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) {
-    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) {
-        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica);
+void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) { // actualizamos la pagina en su totalidad
+    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) { // chequeamos que la dir fisica este en el rango de la memoria
+        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica); //indica que esta fuera del rango
+        return; 
+    }
+
+    if (direccion_fisica % config_memoria->tam_pagina != 0) { // chequeamos que la dir fisica este alineada a una pagina
+        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica); //no esta alineada
         return;
     }
 
-    if (direccion_fisica % config_memoria->tam_pagina != 0) {
-        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica);
+    if (contenido == NULL) { // aca vemos si el contenido es nulo
+        log_error(loggerMemoria, "El Contenido es nulo, no se puede actualizar la página"); // indica que el contenido es nulo, entonces no se puede actualizar
         return;
     }
 
-    if (contenido == NULL) {
-        log_error(loggerMemoria, "Contenido nulo recibido para actualizar página.");
-        return;
-    }
+    pthread_mutex_lock(&m_memoriaUsuario); // seccion critica, metemos un mutex para q no haya concurrencia
+    memcpy(memoriaUsuario + direccion_fisica, contenido, config_memoria->tam_pagina); // metemos el contenido a la memoria de usuario en la direccion fisica
+    pthread_mutex_unlock(&m_memoriaUsuario); // cerramos el mutex
 
-    pthread_mutex_lock(&m_memoriaUsuario);
-    memcpy(memoriaUsuario + direccion_fisica, contenido, config_memoria->tam_pagina);
-    pthread_mutex_unlock(&m_memoriaUsuario);
-
+     // Mostrar primeros 16 bytes como vista del contenido (opcional)
+     char vista[17];
+     memcpy(vista, contenido, MIN(16, config_memoria->tam_pagina));
+     vista[MIN(16, config_memoria->tam_pagina)] = '\0';
+    // una recomendacion del chati, basicamente muestra los primeros 16 bytes del contenido como una vista de lo que se escribio en la pagina
 
     log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.16s", pid, direccion_fisica, vista);
 }
 
 
 
-### Acceso a tabla de páginas
+// ### Acceso a tabla de páginas
 
-Vamos a responder con el número de marco correspondiente, para este paso hay que considerar dos valores de la configuración:
+// Vamos a responder con el número de marco correspondiente, para este paso hay que considerar dos valores de la configuración:
 
-- Niveles de tablas.
-- Retardo de acceso.
+// - Niveles de tablas.
+// - Retardo de acceso.
 
-Va a consistir en:
+// Va a consistir en:
 
-1. Ir tabla por tabla. Considerando:
-   1. El retraso por acceso a cada una. El retraso es en la solicitud a memoria, no en cada acceso a la tabla.
-   2. Actualizar el conteo de métricas. El conteno es por acceso a tabla (es decir, cada acceso a un nivel aumenta el contador) o es una acceso general?
-2. Encontrar el frame correspondiente.
-3. Devolverlo.
+// 1. Ir tabla por tabla. Considerando:
+//    1. El retraso por acceso a cada una. El retraso es en la solicitud a memoria, no en cada acceso a la tabla.
+//    2. Actualizar el conteo de métricas. El conteno es por acceso a tabla (es decir, cada acceso a un nivel aumenta el contador) o es una acceso general?
+// 2. Encontrar el frame correspondiente.
+// 3. Devolverlo.
 
 
-### Leer Página completa
+// ### Leer Página completa
 
-Vamos a devolver el contenido completo de la página.
+// Vamos a devolver el contenido completo de la página.
 
-1. Recibimos la dirección física dentro de la memoria de Usuario.
-2. Verificamos que la dirección que recibimos coincide con el byte 0 de la página.
-3. Obtenemos el contenido completo.
-4. Devolvemos el contenido completo.
+// 1. Recibimos la dirección física dentro de la memoria de Usuario.
+// 2. Verificamos que la dirección que recibimos coincide con el byte 0 de la página.
+// 3. Obtenemos el contenido completo.
+// 4. Devolvemos el contenido completo.
 
-### Actualizar página completa
+// ### Actualizar página completa
 
-Vamos a realizar una escritura sobre la página. Todo en memoria de Usuario.
+// Vamos a realizar una escritura sobre la página. Todo en memoria de Usuario.
 
-1. Recibimos una dirección física.
-2. Escribimos a partir del Byte 0.
-3. Respondemos con OK.
+// 1. Recibimos una dirección física.
+// 2. Escribimos a partir del Byte 0.
+// 3. Respondemos con OK.
