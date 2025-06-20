@@ -153,7 +153,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, pid_string);
     metricas_del_proceso->instrucciones_solicitadas += 1;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
-    free(pid_string)
+    free(pid_string);
     log_debug(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
@@ -219,7 +219,9 @@ void manejar_write_memoria(int socket_cliente) {
         return;
     }
 
+    pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
     memcpy(memoriaUsuario + direccion_fisica, datos, tamanio); 
+    pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
 
     log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
 
@@ -252,7 +254,9 @@ void manejar_read_memoria(int socket_cliente) {
     }
 
     char* datos = malloc(tamanio);
+    pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
     memcpy(datos, memoriaUsuario + direccion_fisica, tamanio);
+    pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
     log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
 
     // Enviamos todo dentro de un paquete

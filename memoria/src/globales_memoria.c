@@ -22,6 +22,7 @@ pthread_mutex_t m_bit_map;
 pthread_mutex_t m_diccionario_de_procesos;
 pthread_mutex_t m_diccionario_de_metricas;
 pthread_mutex_t m_diccionario_de_paginas_por_proceso;
+pthread_mutex_t m_memoria_usuario;
 
 void iniciarMemoria() {
     // Semáforos
@@ -30,6 +31,7 @@ void iniciarMemoria() {
     pthread_mutex_init(&m_diccionario_de_procesos, NULL);
     pthread_mutex_init(&m_diccionario_de_metricas, NULL);
     pthread_mutex_init(&m_diccionario_de_paginas_por_proceso, NULL);
+    pthread_mutex_init(&m_memoria_usuario, NULL);
 
     // Diccionario
     diccionario_de_metricas = dictionary_create();
