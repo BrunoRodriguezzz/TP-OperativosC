@@ -356,7 +356,7 @@ void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) 
 
     // FALTA: Actualizar métricas de escritura
 
-    log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.16s", pid, direccion_fisica, vista);
+    log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, config_memoria->tam_pagina); // indica que se escribio correctamente en la pagina
 }
 
 

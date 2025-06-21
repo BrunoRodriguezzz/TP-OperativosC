@@ -71,8 +71,8 @@ void planificarConDesalojo() {
           int64_t restoCandidato = calcularEstimacionRestante(candidato);
           if (nuevo->estimacion < restoCandidato) {
             // Tengo un candidato para desalojar.
-              t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
-              //enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT); No funciona porque no sabe que es el MOTIVO_INTERRUP
+            //t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
+            //enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT); No funciona porque no sabe que es el MOTIVO_INTERRUP
 
             // Actualizo la estimación del candidato
             candidato->estimacion = restoCandidato;
