@@ -9,7 +9,7 @@ t_dictionary* conexionesCPUInterrupt;
 t_dictionary* conexionesIO;
 
 int handshakeKernel(int socket_cliente, char** identificador) {
-    int op_code = recibir_operacion(socket_cliente); 
+    int op_code = recibir_operacion(socket_cliente);
     if (op_code != HANDSHAKE) {
         int error = -1;
         send(socket_cliente, &error, sizeof(int), 0); // Envio un error al cliente
@@ -23,191 +23,143 @@ int handshakeKernel(int socket_cliente, char** identificador) {
         return -1; // Error al recibir el buffer
     }
 
-    // Reservo memoria para el identificador y copio el contenido del buffer
-    *identificador = malloc(size + 1); // +1 para el carácter nulo
+    // Reservo memoria para el identificador y copio el contenido
+    *identificador = malloc(size + 1); // +1 para el \0
     if (!(*identificador)) {
-        free(buffer); // Libero el buffer si falla el malloc
+        free(buffer);
         return -1;
     }
     memcpy(*identificador, buffer, size);
-    (*identificador)[size] = '\0'; // Aseguro que sea un string válido
+    (*identificador)[size] = '\0';
     free(buffer);
 
-    // Envio la respuesta al cliente indicando que el handshake salió bien
+    // Envío respuesta de éxito
     int resultOK = 1;
     send(socket_cliente, &resultOK, sizeof(int), 0);
 
-    return 1; // Devuelvo éxito
+    return 1;
 }
 
 void iniciarConexionesKernel() {
-    // Creo las conexiones
-    server_fd_dispatch = crearConexionServidor(configKernel->puerto_escucha_dispatch);
+    // Creo los sockets servidor
+    server_fd_dispatch  = crearConexionServidor(configKernel->puerto_escucha_dispatch);
     server_fd_interrupt = crearConexionServidor(configKernel->puerto_escucha_interrupt);
-    server_fd_io = crearConexionServidor(configKernel->puerto_escucha_io);
+    server_fd_io        = crearConexionServidor(configKernel->puerto_escucha_io);
 
-    // Creo los diccionarios
-    conexionesCPUDispatch = dictionary_create();
-    conexionesCPUInterrupt = dictionary_create();
-    conexionesIO = dictionary_create();
+    // Inicializo diccionarios
+    conexionesCPUDispatch   = dictionary_create();
+    conexionesCPUInterrupt  = dictionary_create();
+    conexionesIO            = dictionary_create();
 
     log_info(loggerKernel, "Servidor listo para recibir conexiones de CPU y IO");
 
-    pthread_t hiloCPUDispatch, hiloCPUInterrupt, hiloIO;
+    pthread_t hiloDispatch, hiloInterrupt, hiloIO;
+    pthread_create(&hiloDispatch,  NULL, recibirConexionesDispatch,  NULL);
+    pthread_create(&hiloInterrupt, NULL, recibirConexionesInterrupt, NULL);
+    pthread_create(&hiloIO,        NULL, recibirConexionesIO,      NULL);
 
-    pthread_create(&hiloCPUDispatch, NULL, (void*) recibirConexionesDispatch, NULL);
-    pthread_create(&hiloCPUInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
-    pthread_create(&hiloIO, NULL, (void*) recibirConexionesIO, NULL);
-
-    // No me importa guardar la referencia, porque no voy a esperar a que terminen
-    pthread_detach(hiloCPUDispatch);
-    pthread_detach(hiloCPUInterrupt);
+    pthread_detach(hiloDispatch);
+    pthread_detach(hiloInterrupt);
     pthread_detach(hiloIO);
 }
 
-void recibirConexionesDispatch() { 
-    while (1) { 
-        int cliente_fd = esperarCliente(server_fd_dispatch); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
-        char* identificador; // Lo recibo de alguna manera con el handshake
-        handshakeKernel(cliente_fd, &identificador); // Recibo el handshake y guardo todo en memoria dinamica 
-        log_debug(loggerKernel, "Se conecto un CPU Dispatch, ID: %s", identificador);
-        // Crear t_conexionCPU y guardarlo en el diccionario
-        t_conexionCPU* conexionCPU = malloc(sizeof(t_conexionCPU));
-        conexionCPU->conexion = cliente_fd;
-        conexionCPU->libre = true; // Inicialmente está libre
-        conexionCPU->pidEjecutando = -1; // No hay proceso ejecutándose al principio
-        conexionCPU->identificador = identificador; // Guardamos el identificador recibido
-        dictionary_put(conexionesCPUDispatch, identificador, conexionCPU); // Agrego al diccionario
-        sem_post(&CPU_disponible); // Aumento el semáforo de CPU disponibles
+void recibirConexionesDispatch() {
+    while (1) {
+        int cliente_fd = esperarCliente(server_fd_dispatch);
+        char* identificador;
+        handshakeKernel(cliente_fd, &identificador);
+        log_debug(loggerKernel, "CPU Dispatch conectada, ID: %s", identificador);
+
+        t_conexionCPU* cpu = malloc(sizeof(t_conexionCPU));
+        cpu->conexion      = cliente_fd;
+        cpu->libre         = true;
+        cpu->pidEjecutando = -1;
+        cpu->identificador = identificador;
+        dictionary_put(conexionesCPUDispatch, identificador, cpu);
+
+        sem_post(&CPU_disponible);
     }
 }
 
 void recibirConexionesInterrupt() {
-    while (1) { 
-        int cliente_fd = esperarCliente(server_fd_interrupt); // Bloqueante, por lo que el while no se ejecute todo el tiempo.
-        char* identificador; // Lo recibo de alguna manera con el handshake
+    while (1) {
+        int cliente_fd = esperarCliente(server_fd_interrupt);
+        char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "Se conecto un CPU Interrupt, ID: %s", identificador); 
-        int* cliente_fd_ptr = malloc(sizeof(int));
-        *cliente_fd_ptr = cliente_fd;
-        dictionary_put(conexionesCPUInterrupt, identificador, cliente_fd_ptr); // Agrego al diccionario
-        // No hago un hilo para el interrupt porque no recibo mensajes, solo envio interrupciones.
+        log_debug(loggerKernel, "CPU Interrupt conectada, ID: %s", identificador);
+
+        int* fd_ptr = malloc(sizeof(int));
+        *fd_ptr = cliente_fd;
+        dictionary_put(conexionesCPUInterrupt, identificador, fd_ptr);
+        // No se crea hilo: solo se envían interrupciones
     }
 }
 
-void recibirConexionesIO() { 
-    while (1) { 
-        int cliente_fd = esperarCliente(server_fd_io); // Bloqueante, por lo que el while no se ejecuta todo el tiempo.
-        log_debug(loggerKernel, "Se conecto un IO");
-        char* identificador; // Lo recibo de alguna manera con el handshake
+void recibirConexionesIO() {
+    while (1) {
+        int cliente_fd = esperarCliente(server_fd_io);
+        log_debug(loggerKernel, "I/O conectada");
+        char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "Se conecto una IO, ID: %s", identificador);
-        pthread_mutex_lock(&cola_conexionesIO); // Aseguro que no se modifique el diccionario mientras lo uso
-        if(dictionary_has_key(conexionesIO, identificador)) { // Me llego una nueva conexion de una IO que ya tengo.
-            t_list* listaDeConexionesDeEsaIO = dictionary_get(conexionesIO, identificador);
-            t_IO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
-            list_add(listaDeConexionesDeEsaIO, conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
-        }
-        else {
-            t_list* listaDeConexionesDeEsaIO = list_create();
-            t_IO* conexionIO = crearConexionIO(cliente_fd); // Creo la conexion IO
-            list_add(listaDeConexionesDeEsaIO, conexionIO); // Agrego el nuevo socket a la lista de conexiones de esa IO
-            dictionary_put(conexionesIO, identificador, listaDeConexionesDeEsaIO); // Agrego al diccionario esa IO que no tenia.
-        }
-        pthread_mutex_unlock(&cola_conexionesIO); // Desbloqueo el mutex
+        log_debug(loggerKernel, "Instancia I/O ID: %s", identificador);
+
+        // Registro la nueva instancia en el manejador de I/O
+        registrarInstanciaIo(cliente_fd, identificador);
     }
 }
 
-t_IO* crearConexionIO(int cliente_fd) {
-    t_IO* conexionIO = malloc(sizeof(t_IO));
-    conexionIO->socket = cliente_fd;
-    conexionIO->libre = true; // Inicialmente está libre
-    conexionIO->pidEjecutando = -1; // No hay proceso ejecutándose al principio
-    conexionIO->colaIO = queue_create(); // Creo la cola de procesos para esa IO
-    return conexionIO;
-}
-
-bool solicitarEspacioMemoria(int tamanio) { //Cada conexion es efimera
-    log_debug(loggerKernel, "Solicitando espacio en memoria: %d", tamanio);
-    int conexion = crearConexionMemoria(); // Ya incluyo el hanshake acá
-    if (conexion == -1) {
+bool solicitarEspacioMemoria(int tamanio) { // Cada conexión es efímera
+    log_debug(loggerKernel, "Solicitando espacio memoria: %d", tamanio);
+    int conn = crearConexionMemoria();
+    if (conn == -1) {
         log_error(loggerKernel, "No se pudo conectar a la memoria");
         return false;
     }
+    t_paquete* pkt = crear_paquete();
+    pkt->codigo_operacion = SOLMEMORIAKERNEL;
+    agregar_a_paquete(pkt, &tamanio, sizeof(int));
+    enviar_paquete(pkt, conn);
+    eliminar_paquete(pkt);
 
-    // Le envio la cantidad de memoria que quiero a memoria
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = SOLMEMORIAKERNEL;
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, conexion);
-    eliminar_paquete(paquete);
-
-    // Espero la respuesta de memoria
-    int cod_rta = recibir_operacion(conexion);
-    bool memOk = false;
-    if (cod_rta != RTAMEMORIAKERNEL) {
-        log_error(loggerKernel, "No se pudo asignar memoria");
+    int op = recibir_operacion(conn);
+    bool ok = false;
+    if (op == RTAMEMORIAKERNEL) {
+        t_list* lst = recibir_paquete(conn);
+        int r;
+        memcpy(&r, list_get(lst,0), sizeof(int));
+        list_destroy(lst);
+        ok = (r == 1);
+        if (!ok) log_error(loggerKernel, "Memoria denegada (rta=%d)", r);
+    } else {
+        log_error(loggerKernel, "Respuesta inesperada de memoria: %d", op);
     }
-    else {
-        t_list* lista = list_create();
-        lista = recibir_paquete(conexion);
-        int rtaMemoria;
-        memcpy(&rtaMemoria, list_get(lista, 0), sizeof(int));
-        list_destroy(lista);
-        if(rtaMemoria != 1) {
-            log_error(loggerKernel, "No se pudo asignar memoria, rtaMemoria: %d", rtaMemoria);
-        } else {
-            memOk = true;
-        }
-    }
-    close(conexion);
-    return memOk;
+    close(conn);
+    return ok;
 }
 
-int crearConexionMemoria() { // Incluye el handshake
-    int conexion = crearConexionCliente(configKernel->ip_memoria, configKernel->puerto_memoria);
-    if (conexion == -1) {
-        log_error(loggerKernel, "No se pudo conectar a la memoria");
+int crearConexionMemoria() { // Incluye handshake
+    int conn = crearConexionCliente(configKernel->ip_memoria, configKernel->puerto_memoria);
+    if (conn == -1) {
+        log_error(loggerKernel, "Error al conectar con memoria");
         return -1;
     }
-    log_debug(loggerKernel, "Estoy conectandome a memoria");
-    return conexion;
-    // if(client_handshake(conexion)) {
-    //     return conexion;
-    // }
-    // else {
-    //     log_error(loggerKernel, "Hubo un problema con el handshake");
-    //     close(conexion);
-    //     return -1;
-    // }
+    return conn;
 }
 
-void cerrarConexionesKernel() { 
-    // Cierro los sockets de los servidores
+void cerrarConexionesKernel() {
     close(server_fd_dispatch);
     close(server_fd_interrupt);
     close(server_fd_io);
-
-    // Cierro los sockets de los clientes
-    dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, (void*) close);
+    dictionary_destroy_and_destroy_elements(conexionesCPUDispatch,  (void*) close);
     dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
-    //dictionary_destroy_and_destroy_elements(conexionesIO, cerrarConexionIO); // TODO: No funciona
+    // I/O gestionado en manejoIo, no se destruye acá
 }
 
-void* cerrarConexionIO(void* conexionIO) {
-    t_IO* io = (t_IO*) conexionIO;
-    close(io->socket);
-    queue_destroy_and_destroy_elements(io->colaIO, (void*) finalizarProceso); // Libero la cola de procesos
-    return NULL;
-}
-
-void inicializarKernel() { // TODO: Como pingo inicio el planificador a corto plazo >:(.
-    // Inicializar el loggerKernel
+void inicializarKernel() {
     inicializarDiccionarioEstados();
-    // Inicializar la configuración
     iniciar_config_kernel();
-    // Inicializar las conexiones
-    iniciarConexionesKernel(); // A partir de aca deberia poder recibir todas las conexiones.
-    inicializarSemaforos(); // Inicializo todos los semáforos.
-    // Inicio el Planificador de corto plazo.
+    iniciar_manejoIo();
+    iniciarConexionesKernel();
+    inicializarSemaforos();
+    // Inicio del planificador de corto plazo...
 }
