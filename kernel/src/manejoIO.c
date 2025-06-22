@@ -1,6 +1,6 @@
 #include "manejoIO.h"
 
-extern t_dictionary* dispositivosIO;  // declarado en manejoIo.h
+t_dictionary* dispositivosIO;  // declarado en manejoIo.h
 
 void iniciar_manejoIo(void) {
     dispositivosIO = dictionary_create();

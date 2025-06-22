@@ -260,37 +260,38 @@ int ejecutar_read(t_instruccion* instruccion) {
 //SYSCALLS
 
 int ejecutar_io(t_instruccion* instruccion){
-    char** params = instruccion->parametros;
-    // 1) Validar que tenga al menos 3 elementos: ["IO", dispositivo, tiempo]
-    if (instruccion->num_parametros < 2) {
+     if (instruccion->num_parametros < 2) {
         log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
-        return;
+        return -1;
     }
+    char* dispositivo = instruccion->parametros[0];
+    int   tiempo      = atoi(instruccion->parametros[1]);
 
-    // 2) Extraer parámetros
-    char* dispositivo = params[0];
-    int tiempo = atoi(params[1]);
+    // Llamo a la nueva función:
+    int pid_finalizado = enviar_syscall_io(dispositivo, tiempo);
 
-    enviar_instruccion_io_a_kernel(dispositivo, tiempo); // Enviar la instrucción al Kernel
-
+    // Aquí puedes, si quieres, marcar el proceso como "despierto" en CPU:
+    log_debug(logger, "Kernel liberó PID %d tras IO %s/%dms",
+              pid_finalizado, dispositivo, tiempo);
     return 0;
 }
 
 int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
-    // 4) Armar y enviar el paquete al Kernel
+    // 1) Le aviso al Kernel qué syscall viene:
+    enviar_operacion(conexion_kernel_dispatch, IO);
+
+    // 2) Creo y lleno el paquete con los parámetros:
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = IO;  // el opcode definido para la syscall IO
-
-    // Agregamos el dispositivo (cadena con '\0')
+    paquete->codigo_operacion = IO;
     agregar_a_paquete(paquete, dispositivo, strlen(dispositivo) + 1);
-
-    // Agregamos el tiempo (int)
     agregar_a_paquete(paquete, &tiempo, sizeof(int));
-
-    enviar_paquete(paquete, conexion_kernel_dispatch); //GLOBAL (esta en conexiones)
+    enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 
-    return 0;
+    // 3) Espero la confirmación del Kernel (el PID que acaba su I/O):
+    int pid_terminado;
+    recv(conexion_kernel_dispatch, &pid_terminado, sizeof(int), MSG_WAITALL);
+    return pid_terminado;
 }
 
 int ejecutar_init_proc(t_instruccion* instruccion){
