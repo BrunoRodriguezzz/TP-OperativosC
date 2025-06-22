@@ -260,7 +260,7 @@ int ejecutar_read(t_instruccion* instruccion) {
 //SYSCALLS
 
 int ejecutar_io(t_instruccion* instruccion){
-     if (instruccion->num_parametros < 2) {
+    if (instruccion->num_parametros < 2) {
         log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
         return -1;
     }

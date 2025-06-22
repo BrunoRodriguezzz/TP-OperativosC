@@ -24,7 +24,7 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
     inst->ocupado = false;
     list_add(dev->instancias, inst);
 
-    // lanzamos hilo para atender esta instancia de I/O
+    // creamos un hilo para atender la instancia de I/O
     pthread_t tid;
     pthread_create(&tid, NULL, atenderInstanciaIo, inst);
     pthread_detach(tid);
@@ -54,7 +54,7 @@ void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms) {
             return;
         }
     }
-    // si no queda libre, proceso queda en cola_bloqueados
+    // sino queda libre, proceso queda en cola_bloqueados
 }
 
 void* atenderInstanciaIo(void* arg) {
