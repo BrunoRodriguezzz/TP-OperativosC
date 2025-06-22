@@ -9,7 +9,6 @@
 #include <utils/pedidosIO.h>    // crear_pedido_io, enviar_pedido_io, recibir_pedido_io
 #include <utils/logger.h>       // log_error, log_debug
 
-
 typedef struct {
     int     fd;         // Socket hacia la instancia de I/O
     bool    ocupado;    // Indica si la instancia está atendiendo un proceso

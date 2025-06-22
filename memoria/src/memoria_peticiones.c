@@ -37,21 +37,48 @@ void* procesar_conexion(void* arg) {
                 iniciar_proceso(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
                 break;
-            case DUMP_MEMORY: //DESDE KERNEL
+            case SWAP_IN: //DESDE KERNEL
                 usleep(config_memoria->retardo_swap); // En este caso como hacemos el dump, usamos el retardo de swap
                 // Recibo unicamente el PID.
                 t_list* lista = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pid = *(int*) list_get(lista, 0); // Obtengo el PID del paquete
-                log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid); // LOG OBLIGATORIO
                 list_destroy(lista); // Destruyo la lista de paquete
-                int rtaDump = memory_dump(pid); // Realizo el dump de memoria
+                int rtaSWAP = realizar_swap(pid); // Realizo el swap de memoria
+                send(cliente_fd, &rtaSWAP, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                break;
+            case SWAP_OUT: //DESDE KERNEL
+                usleep(config_memoria->retardo_swap); // Siempre antes de responder
+                log_debug(loggerMemoria, "Kernel me pidio un swap out");
+                t_list* listaSwap = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
+                int pidSwapOut = *(int*) list_get(listaSwap, 0); // Obtengo el PID del paquete
+                int rtaSwap = swap_out(pidSwapOut); // Realizo el swap out
+                send(cliente_fd, &rtaSwap, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                list_destroy_and_destroy_elements(listaSwap, free); // Destruyo la lista de paquete
+                break;
+            case DUMP_MEMORY: //DESDE KERNEL
+                usleep(config_memoria->retardo_memoria); // Siempre antes de responder
+                log_debug(loggerMemoria, "Kernel me pidio un dump de memoria");
+                t_list* listaDump = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
+                int pidDump = *(int*) list_get(listaDump, 0); // Obtengo el PID del paquete
+                log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pidDump); // LOG OBLIGATORIO
+                list_destroy(listaDump); // Destruyo la lista de paquete
+                int rtaDump = realizar_dump(pidDump); // Realizo el dump de memoria
                 send(cliente_fd, &rtaDump, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                break;
+            case FINPROCESO: //DESDE KERNEL
+                usleep(config_memoria->retardo_memoria); // Siempre antes de responder
+                log_debug(loggerMemoria, "Kernel me pidio finalizar un proceso");
+                t_list* listaFinProceso = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
+                int pidFinProceso = *(int*) list_get(listaFinProceso, 0); // Obtengo el PID del paquete
+                int rtaFin = terminar_proceso(pidFinProceso); // Finalizo el proceso
+                list_destroy_and_destroy_elements(listaFinProceso, free); // Destruyo la lista de paquete
+                send(cliente_fd, &rtaFin, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
                 break;
             case PEDIDO_INSTRUCCION: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 log_debug(loggerMemoria, "CPU me pidio una intruccion");
                 pcb* PCB = recibirPCB(cliente_fd);
-                log_debug(loggerMemoria, "recibi pcb, PID: %d PC: %d", PCB->PID, PCB->PC);
+                log_debug(loggerMemoria, "Recibi pcb, PID: %d PC: %d", PCB->PID, PCB->PC);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
                 break;
             case OP_WRITE_MEMORIA: //DESDE CPU
@@ -73,7 +100,6 @@ void* procesar_conexion(void* arg) {
 
 
 int procesar_solicitud_memoria(int cliente_fd){
-
     t_list* lista = recibir_paquete(cliente_fd);
     //int tamanio = *(int*) list_get(lista, 0);    OTRA FORMA DE HACERLO
     int tamanio; 
@@ -97,42 +123,4 @@ void enviar_respuesta_a_kernel(int cliente_fd, int rta){
     agregar_a_paquete(paquete, &rta, sizeof(int));
     enviar_paquete(paquete, cliente_fd);
     eliminar_paquete(paquete);
-}
-
-void manejar_write_memoria(int socket_cliente) {
-    t_list* parametros = recibir_paquete(socket_cliente);
-    int pid = *(int*) list_get(parametros, 0);
-    int direccion_fisica = *(int*) list_get(parametros, 1);
-    int tamanio = *(int*) list_get(parametros, 2);
-    char* datos = list_get(parametros, 3);
-
-    memcpy(memoriaUsuario + direccion_fisica, datos, tamanio);
-
-    log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
-
-    int ok = OP_RTA_WRITE;  // o definí OP_OK si querés
-    send(socket_cliente, &ok, sizeof(int), 0);
-
-    list_destroy_and_destroy_elements(parametros, free);
-}
-
-void manejar_read_memoria(int socket_cliente) {
-    t_list* parametros = recibir_paquete(socket_cliente);
-    int pid = *(int*) list_get(parametros, 0);
-    int direccion_fisica = *(int*) list_get(parametros, 1);
-    int tamanio = *(int*) list_get(parametros, 2);
-
-    char* datos = malloc(tamanio);
-    memcpy(datos, memoriaUsuario + direccion_fisica, tamanio);
-
-    log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
-
-    int codigo = OP_RTA_READ;
-    send(socket_cliente, &codigo, sizeof(int), 0);
-
-    send(socket_cliente, &tamanio, sizeof(int), 0);
-    send(socket_cliente, datos, tamanio, 0);
-
-    free(datos);
-    list_destroy_and_destroy_elements(parametros, free);
 }

@@ -7,7 +7,6 @@
 #include <commons/temporal.h>
 #include <configKernel.h>
 #include <semaforos.h>
-#include <conexionesKernel.h>
 #include <inttypes.h>
 
 //Declaración de cada una de las colas de procesos como un diccionario.

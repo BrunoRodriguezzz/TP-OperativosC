@@ -35,7 +35,7 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     // Buscar en la TLB
     int marco = buscar_en_tlb(pid, nro_pagina);
-    if (marco != -1) {
+    if (marco != -1) { // Si encuentra el marco (TLB HIT), evito hacer toda la paginación jerárquica. Si no lo encuentra (TLB MISS), busco en las tablas de páginas
         log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco);
         return marco * tamanio_pagina() + desplazamiento;
     }
@@ -63,14 +63,14 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     int ultima_entrada = nro_pagina % cant_entradas_tabla;
 
-    int marco = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
+    int marco_final = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
 
     if (marco == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
         return -1;
     }
 
-    agregar_a_tlb(pid, nro_pagina, marco); // tengo dudas aca
+    agregar_a_tlb(pid, nro_pagina, marco); // Después de hacer toda la traducción jerárquica, lo guardo el marco en la TLB para que despues no tenga que acceder a memoria otra vez
 
     return marco * tamanio_pagina() + desplazamiento;
 }
@@ -133,9 +133,9 @@ int obtener_tabla_siguiente(int tabla_actual, int entrada) {
     return siguiente_tabla;
 }
 
-int obtener_direccion_fisica(int tabla_final, int entrada, int socconexion_memoriaet_memoria) {
+int obtener_direccion_fisica(int tabla_final, int entrada, int conexion_memoria) {
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = OP_PEDIR_TABLA_SIGUIENTE; // Pienso que se podria usar el mismo op_code
+    paquete->codigo_operacion = OP_PEDIR_FRAME; // Pienso que se podria usar el mismo op_code
 
     agregar_a_paquete(paquete, &tabla_final, sizeof(int));
     agregar_a_paquete(paquete, &entrada, sizeof(int));

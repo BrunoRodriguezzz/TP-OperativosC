@@ -1,3 +1,7 @@
+#include <conexionesIO.h>
+
+int socketKernel;
+
 void iniciar_conexiones_io(char* identificador) {
     // 1) Conecto con el Kernel
     socketKernel = crearConexionCliente(configIO->ipKernel,
@@ -18,8 +22,8 @@ void iniciar_conexiones_io(char* identificador) {
     // 3) Entro al loop de peticiones
     esperarPeticionesKernel();
 }
-
 int realizarHandshake(char* identificador) {
+
     t_paquete* paquete = malloc(sizeof(t_paquete));
     paquete->codigo_operacion = HANDSHAKE;
     paquete->buffer = malloc(sizeof(t_buffer));
@@ -29,12 +33,38 @@ int realizarHandshake(char* identificador) {
 
     int bytes = paquete->buffer->size + 2 * sizeof(int);
     void* a_enviar = serializar_paquete(paquete, bytes);
-    send(socketKernel, a_enviar, bytes, 0);
+
+    int total_enviados = 0;
+    while (total_enviados < bytes) {
+        int n = send(socketKernel,
+                     (char*)a_enviar + total_enviados,
+                     bytes - total_enviados,
+                     0);
+        if (n < 0) {
+            log_error(logger,
+                      "I/O Handshake: error en send(): %s",
+                      strerror(errno));
+            free(a_enviar);
+            eliminar_paquete(paquete);
+            return -1;
+        }
+        total_enviados += n;
+    }
     free(a_enviar);
     eliminar_paquete(paquete);
 
+    // 4) Recibo la respuesta del Kernel 
     int result;
-    recv(socketKernel, &result, sizeof(int), MSG_WAITALL);
+    ssize_t rec = recv(socketKernel,
+                       &result,
+                       sizeof(result),
+                       MSG_WAITALL);
+    if (rec != sizeof(result)) {
+        log_error(logger,
+                  "I/O Handshake: recv respuesta falló (recibió %zd bytes)",
+                  rec);
+        return -1;
+    }
     return result; // 1 = OK, -1 = fallo
 }
 

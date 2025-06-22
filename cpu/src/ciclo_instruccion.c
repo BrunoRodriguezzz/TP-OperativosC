@@ -250,7 +250,6 @@ int ejecutar_read(t_instruccion* instruccion) {
     }
 
     log_info(logger, "PID: %d - Acción: READ - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, datos);
-    log_info(logger, "READ: Dirección física: %u - Valor: %s", dir_fisica, datos);
 
     free(datos);
 
@@ -293,8 +292,6 @@ int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
     int pid_terminado;
     recv(conexion_kernel_dispatch, &pid_terminado, sizeof(int), MSG_WAITALL);
     return pid_terminado;
-
-    return 0;
 }
 
 int ejecutar_init_proc(t_instruccion* instruccion){

@@ -161,12 +161,12 @@ bool informarFinalizacionProceso(int pid) {
     eliminar_paquete(paquete);
 
     // Espero la respuesta de memoria
-    int cod_rta = recibir_operacion(conexion);
-    if (cod_rta != FINPROCESO) {
+    int rta;
+    recv(conexion, &rta, sizeof(int), 0); // Recibo la respuesta de memoria
+    if (rta != 1) {
         log_error(loggerKernel, "No se pudo finalizar el proceso");
         return false;
     }
-    
     close(conexion);
     return true;
 }
@@ -180,8 +180,6 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
     proceso->temporizador = temporal_create(); // Creo un nuevo temporizador
 
     logearCambioEstado(proceso, estadoActual, estadoNuevo);
-
-    // Cambio de Estado: “## (<PID>) Pasa del estado <ESTADO_ANTERIOR> al estado <ESTADO_ACTUAL>”
 }
 
 void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {

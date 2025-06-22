@@ -71,8 +71,8 @@ void planificarConDesalojo() {
           int64_t restoCandidato = calcularEstimacionRestante(candidato);
           if (nuevo->estimacion < restoCandidato) {
             // Tengo un candidato para desalojar.
-              t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
-              //enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT); No funciona porque no sabe que es el MOTIVO_INTERRUP
+            //t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
+            //enviarInterruptCPU(cpuInt, MOTIVO_INTERRUPT); No funciona porque no sabe que es el MOTIVO_INTERRUP
 
             // Actualizo la estimación del candidato
             candidato->estimacion = restoCandidato;
@@ -156,11 +156,33 @@ void planificarSinDesalojo() {
     enviarProcesoACPU(proceso); 
   }
 }
+// Le avisamos a memoria que tiene que swapear el proceso
+// solicitarSWAP(proceso); // --> hay más espacio en memoria entonces hay que replanificar 
+// sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
 
-
-
-
-
-
-
-
+void solicitarSWAP(t_proceso* proceso) {
+  // Tenemos que avisarle a memoria que swapee el proceso.
+  int conexionMemoria = crearConexionMemoria(); // Creamos la conexion con memoria
+  if (conexionMemoria == -1) {
+    log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar SWAP");
+    return;
+  }
+  t_paquete* paquete = crear_paquete(); // Creamos el paquete
+  paquete->codigo_operacion = SWAP_IN; // Le asignamos el codigo de operacion SWAP
+  agregar_a_paquete(paquete, &proceso->pcb->PID, sizeof(int)); // Agregamos el PID del proceso al paquete
+  enviar_paquete(paquete, conexionMemoria); // Enviamos el paquete a memoria
+  eliminar_paquete(paquete); // Eliminamos el paquete
+  int respuesta;
+  if (recv(conexionMemoria, &respuesta, sizeof(int), 0) <= 0) { // Recibimos la respuesta de memoria
+    log_error(loggerKernel, "Error al recibir respuesta de memoria al solicitar SWAP");
+    liberar_conexion(conexionMemoria); // Liberamos la conexion
+    return;
+  }
+  if (respuesta == -1) {
+    log_error(loggerKernel, "No se pudo realizar el SWAP del proceso %d", proceso->pcb->PID);
+    liberar_conexion(conexionMemoria); // Liberamos la conexion
+    return; // No se pudo realizar el SWAP
+  }
+  log_debug(loggerKernel, "SWAP del proceso %d solicitado correctamente", proceso->pcb->PID);
+  liberar_conexion(conexionMemoria); // Liberamos la conexion
+}

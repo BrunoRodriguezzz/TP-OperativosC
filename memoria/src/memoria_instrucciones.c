@@ -147,13 +147,13 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     eliminar_paquete(paquete);
 
     // Actualizo las métricas -> hubo un pedido de intrucción
-
     // Consigo las métricas del proceso:
+    char* pid_string = string_itoa(pid);
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, string_itoa(PCB->PID));
+    t_metricas* metricas_del_proceso = dictionary_get(diccionario_de_metricas, pid_string);
     metricas_del_proceso->instrucciones_solicitadas += 1;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
-
+    free(pid_string);
     log_debug(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
@@ -167,7 +167,8 @@ t_list* obtener_lista_instrucciones(int pid) {
     
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_en_string);
 
-   return proceso->instrucciones;
+    free(pid_en_string);
+    return proceso->instrucciones;
 }
 
 void inicializar_metricas(t_metricas* metricas) {
@@ -179,13 +180,119 @@ void inicializar_metricas(t_metricas* metricas) {
     metricas->escrituras_mem = 0;
 }
 
-int memory_dump(int pid) {
+int realizar_swap(int pid) {
+    char* pid_string = string_itoa(pid);
     // Primero consigo el proceso por PID
     pthread_mutex_lock(&m_diccionario_de_procesos);
-    t_proceso* proceso = dictionary_get(diccionario_de_procesos, string_itoa(pid));
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
     int rta = swap_in(proceso); // Realizamos el swap del proceso.
-
+    free(pid_string);
     return rta; // Retorna 1 si salio bien, -1 si hubo error.
+}
+
+int terminar_proceso(int pid) {
+    // Consigo el proceso por PID
+    char* pid_string = string_itoa(pid);
+    pthread_mutex_lock(&m_diccionario_de_procesos);
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    destruir_proceso(proceso); // Destruyo el proceso
+    free(pid_string);   
+    return 1;
+}
+
+void manejar_write_memoria(int socket_cliente) {
+    t_list* parametros = recibir_paquete(socket_cliente);
+    int pid = *(int*) list_get(parametros, 0);
+    int direccion_fisica = *(int*) list_get(parametros, 1);
+    int tamanio = *(int*) list_get(parametros, 2);
+    char* datos = list_get(parametros, 3);
+
+    if(direccion_fisica < 0 || tamanio > config_memoria->tam_pagina) { // Validación de parámetros
+        log_error(loggerMemoria, "Error: Dirección física %d o tamaño %d inválidos para PID %d", direccion_fisica, tamanio, pid);
+        int error = -1; // Error de escritura
+        send(socket_cliente, &error, sizeof(int), 0);
+        list_destroy_and_destroy_elements(parametros, free);
+        return;
+    }
+
+    pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
+    memcpy(memoriaUsuario + direccion_fisica, datos, tamanio); 
+    pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
+
+    log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
+
+    int ok = OP_RTA_WRITE;  // o definí OP_OK si querés --> Aca hubo chati °_°
+    send(socket_cliente, &ok, sizeof(int), 0);
+
+    list_destroy_and_destroy_elements(parametros, free);
+    char* pid_string = string_itoa(pid); 
+
+    // Actualizo las métricas -> hubo una escritura en memoria
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    metricas->escrituras_mem++;
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+    free(pid_string);
+}
+
+void manejar_read_memoria(int socket_cliente) {
+    t_list* parametros = recibir_paquete(socket_cliente);
+    int pid = *(int*) list_get(parametros, 0);
+    int direccion_fisica = *(int*) list_get(parametros, 1);
+    int tamanio = *(int*) list_get(parametros, 2);
+
+    if(direccion_fisica < 0 || tamanio > config_memoria->tam_pagina) { // Validación de parámetros
+        log_error(loggerMemoria, "Error: Dirección física %d o tamaño %d inválidos para PID %d", direccion_fisica, tamanio, pid);
+        int error = -1; // Error de escritura
+        send(socket_cliente, &error, sizeof(int), 0);
+        list_destroy_and_destroy_elements(parametros, free);
+        return;
+    }
+
+    char* datos = malloc(tamanio);
+    pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
+    memcpy(datos, memoriaUsuario + direccion_fisica, tamanio);
+    pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
+    log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
+
+    // Enviamos todo dentro de un paquete
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_RTA_READ;
+    
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    agregar_a_paquete(paquete, datos, tamanio);
+    
+    enviar_paquete(paquete, socket_cliente);
+    eliminar_paquete(paquete);
+    
+    free(datos);
+    list_destroy_and_destroy_elements(parametros, free);
+    
+    // Actualizo las métricas -> hubo una lectura en memoria
+    char* pid_string = string_itoa(pid); // Convertimos el PID a string para usarlo como key
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    metricas->lecturas_mem++;
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+    free(pid_string);
+    log_debug(loggerMemoria, "Lectura de memoria exitosa para PID: %d", pid);
+}
+
+int realizar_dump(int pid) {
+    // Consigo el proceso por PID
+    char* pid_string = string_itoa(pid);
+    pthread_mutex_lock(&m_diccionario_de_procesos);
+    t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    if (proceso == NULL) {
+        log_error(loggerMemoria, "No se encontró el proceso con PID %d para realizar el dump", pid);
+        return -1; // Error al encontrar el proceso
+    }
+    free(pid_string);
+    return dump(proceso); // Realizo el dump del proceso
 }

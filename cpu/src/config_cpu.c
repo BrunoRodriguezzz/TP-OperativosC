@@ -20,14 +20,14 @@ void levantar_configuracion(char* path_config) {
     puerto_interrupt = config_get_string_value(config_cpu, "PUERTO_KERNEL_INTERRUPT");
 
     // Inicializar configuración de TLB
-    int entradas_tlb = config_get_int_value(config_cpu, "ENTRADAS_TLB");
-    char* algoritmo_tlb = strdup(config_get_string_value(config_cpu, "REEMPLAZO_TLB"));
+    entradas_tlb = config_get_int_value(config_cpu, "ENTRADAS_TLB");
+    algoritmo_tlb = strdup(config_get_string_value(config_cpu, "REEMPLAZO_TLB"));
     tlb = calloc(entradas_tlb, sizeof(entrada_tlb));
 
     // Inicializar configuración de caché
-    int entradas_cache = config_get_int_value(config_cpu, "ENTRADAS_CACHE");
-    char* reemplazo_cache = config_get_string_value(config_cpu, "REEMPLAZO_CACHE");
-    int retardo_cache = config_get_int_value(config_cpu, "RETARDO_CACHE");
+    entradas_cache = config_get_int_value(config_cpu, "ENTRADAS_CACHE");
+    reemplazo_cache = config_get_string_value(config_cpu, "REEMPLAZO_CACHE");
+    retardo_cache = config_get_int_value(config_cpu, "RETARDO_CACHE");
 
     // Inicializar nivel de log
     char* log_level = config_get_string_value(config_cpu, "LOG_LEVEL");

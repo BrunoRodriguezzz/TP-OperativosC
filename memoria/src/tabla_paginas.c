@@ -88,19 +88,6 @@ error: // No entiendo como funciona el goto, pero es una forma de manejar errore
     return NULL;
 }
 
-void destruir_tabla(t_tabla* tabla) { // TODO: Remover del diccionario
-    if (!tabla) return;
-    for (int i = 0; i < list_size(tabla->entradas); i++) {
-        t_entrada* ent = list_get(tabla->entradas, i);
-        if (ent->tipo == ENTRADA_TABLA) {
-            destruir_tabla(ent->ptr.tabla);
-        }
-        free(ent);
-    }
-    list_destroy(tabla->entradas);
-    free(tabla);
-}
-
 int conseguir_marco_libre() {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < (config_memoria->tam_memoria / config_memoria->tam_pagina); i++) {
@@ -125,8 +112,9 @@ char* int_to_string(int numero) {
 }
 
 t_list* obtenerPaginasProceso(t_proceso* proceso) {
+    char* pid_string = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID));
+    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
     
     if (tabla == NULL) {
@@ -145,13 +133,12 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
     }
 
     // Hubo un acceso a la tabla de páginas --> hay que actualizar las métricas
-
     pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, int_to_string(proceso->PID));
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_metricas);
 
     metricas->accesos_a_tablas++;
-
+    free(pid_string); // Liberar la cadena de PID
     return paginas;
 }
 
@@ -178,7 +165,9 @@ t_list* obtenerContenido(t_list* paginas) {
             exit(EXIT_FAILURE);
         }
         // Copio el contenido de la memoria de usuario al espacio reservado
+        pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
         memcpy(contenido, memoriaUsuario + (marco * config_memoria->tam_pagina), config_memoria->tam_pagina);
+        pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
         // Agrego a la lista el contenido que lei.
         list_add(listaContenido, contenido);
     }
@@ -223,7 +212,9 @@ void cargar_pagina_en_memoria(void* pagina, int marco, int PID) {
     }
     int direccion_fisica = marco * config_memoria->tam_pagina; // Calcular dirección física
     // Copiar el contenido de la página a la memoria de usuario
+    pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
     memcpy(memoriaUsuario + direccion_fisica, pagina, config_memoria->tam_pagina);
+    pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
     log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", PID, direccion_fisica, config_memoria->tam_pagina);
 }
 
@@ -250,8 +241,9 @@ void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre) {
 
 void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
     //Obtengo la tabla de páginas del proceso
+    char* pid_string = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID));
+    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
     if (tabla == NULL) {
         log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID: %d", proceso->PID);
@@ -263,4 +255,141 @@ void tabla_paginas_imprimir(t_proceso* proceso) { // Es para debugging
     printf("├── [Raíz] Nivel 0\n");
     imprimir_tabla_rec(tabla, 1, 0);
     printf("\n");
+    free(pid_string); // Liberar la cadena de PID
 }
+
+// ---
+
+int obtener_marco(t_tabla* tabla, int direccion_logica, int pid) {
+    int nivel_actual = 0;
+    int entradas_por_tabla = config_memoria->entradas_por_tabla;
+    int desplazamiento = direccion_logica;
+    int niveles = config_memoria->cant_niveles;
+
+    char* pid_string = int_to_string(pid);
+
+    while (tabla != NULL) { // --> Iterando sobre la tabla. Si tabla != Null --> Hay entradas --> Hay que buscar marcos.
+        // Actualizar métricas
+        pthread_mutex_lock(&m_diccionario_de_metricas); // --> Mutex zona crítica
+        t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string); // --> Obtengo las métricas del proceso
+        if (metricas) {
+            metricas->accesos_a_tablas++; // --> Actualizo el valor
+        }
+        pthread_mutex_unlock(&m_diccionario_de_metricas); // --> Cierro el mutex.
+
+        // retardo de acceso
+        if (config_memoria->retardo_memoria > 0) {
+            usleep(config_memoria->retardo_memoria * 1000); // --> Retardo por acceso a memoria --> "Duerme" el sistema durante X tiempo.
+        }
+        
+        // Calcular índice en la tabla actual
+        int pot = int_pow(entradas_por_tabla, niveles - nivel_actual - 1); 
+        int indice = desplazamiento / pot; // --> Nos devuelve el indice de la tabla al cual tenemos que acceder
+        desplazamiento %= pot; // --> Actualiza el desplazamiento.
+
+        t_entrada* entrada = list_get(tabla->entradas, indice); // --> Obtengo la entrada usando el índice
+        if (entrada->tipo == ENTRADA_MARCO) { // --> Es lo que busco --> Lo retorno
+            return entrada->ptr.marco; // Retorna el marco físico
+        } else if (entrada->tipo == ENTRADA_TABLA) { // --> Estoy en otra tabla --> Volver hacer el mismo procedimiento.
+            tabla = entrada->ptr.tabla; // Baja al siguiente nivel
+        } else {
+            log_error(loggerMemoria, "Entrada inválida en la tabla de páginas");
+            return -1; // Error
+        }
+
+        nivel_actual++; // --> Incremento nivel para cuentas.
+    }
+
+    free(pid_string);
+    log_error(loggerMemoria, "No se encontró el marco para la dirección lógica %d", direccion_logica);
+    return -1; // Error
+}
+
+void* leer_pagina_completa(int direccion_fisica) { // leemos la pagina creada
+    // valida que la direccion fisica este dentro del rango de la memoria
+    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) { // analiza que la direccion fisica este en el rango del tamaño de la memoria
+        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica); // indica que esta fuera de dicho rango
+        return NULL;
+    }
+
+    // valida que la direccion fisica este alineada al inicio de una página
+    if (direccion_fisica % config_memoria->tam_pagina != 0) { // --> Verifica que la dirrección física sea un múltiplo del tamaño de la página (si no es un múltiplo, no estaría apuntando al inicio de una página y por ende no estaría leyendo la página completa)
+        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica); // no esta dentro del rango del tam de pagina
+        return NULL;
+    }
+
+    // Reservar memoria para el contenido de la pagina
+    void* buffer = malloc(config_memoria->tam_pagina); 
+    if (!buffer) { // si es distinto al valor que se reserva, no se le puede asignar (tambien podemos plantear buffer == NULL)
+        log_error(loggerMemoria, "Error al asignar memoria para leer la página completa");
+        return NULL; // este return indica que hubo un error al reservar memoria y también hago un return para que no se siga ejecutando el resto de la función
+    }
+
+    // Sincronización para acceso a memoriaUsuario
+    pthread_mutex_lock(&m_memoria_usuario); // seccion critica, metemos un mutex para q no haya concurrencia
+    memcpy(buffer, memoriaUsuario + direccion_fisica, config_memoria->tam_pagina); // toda la memoria que tenemos en usuario la pasamos al buffer (leemos una página únicamente)
+    pthread_mutex_unlock(&m_memoria_usuario); // cerramos el mutex
+
+    log_info(loggerMemoria, "Página leída correctamente desde la dirección física: %d", direccion_fisica); // se leyo la pagina de 10!
+    return buffer; // retorna un valor -- es el buffer con el contenido de la pagina leida (más específicamente, un puntero al contenido de la página leída)
+}
+
+void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) { // actualizamos la pagina en su totalidad
+    if (direccion_fisica < 0 || direccion_fisica >= config_memoria->tam_memoria) { // chequeamos que la dir fisica este en el rango de la memoria
+        log_error(loggerMemoria, "Dirección física inválida: fuera de rango (%d)", direccion_fisica); //indica que esta fuera del rango
+        return; 
+    }
+
+    if (direccion_fisica % config_memoria->tam_pagina != 0) { // chequeamos que la dir fisica este alineada a una pagina
+        log_error(loggerMemoria, "Dirección física inválida: no está alineada al inicio de una página (%d)", direccion_fisica); //no esta alineada
+        return;
+    }
+
+    if (contenido == NULL) { // aca vemos si el contenido es nulo
+        log_error(loggerMemoria, "El Contenido es nulo, no se puede actualizar la página"); // indica que el contenido es nulo, entonces no se puede actualizar
+        return;
+    }
+
+    pthread_mutex_lock(&m_memoria_usuario); // seccion critica, metemos un mutex para q no haya concurrencia
+    memcpy(memoriaUsuario + direccion_fisica, contenido, config_memoria->tam_pagina); // metemos el contenido a la memoria de usuario en la direccion fisica
+    pthread_mutex_unlock(&m_memoria_usuario); // cerramos el mutex
+
+    // FALTA: Actualizar métricas de escritura
+
+    log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, config_memoria->tam_pagina); // indica que se escribio correctamente en la pagina
+}
+
+
+
+// ### Acceso a tabla de páginas
+
+// Vamos a responder con el número de marco correspondiente, para este paso hay que considerar dos valores de la configuración:
+
+// - Niveles de tablas.
+// - Retardo de acceso.
+
+// Va a consistir en:
+
+// 1. Ir tabla por tabla. Considerando:
+//    1. El retraso por acceso a cada una. El retraso es en la solicitud a memoria, no en cada acceso a la tabla.
+//    2. Actualizar el conteo de métricas. El conteno es por acceso a tabla (es decir, cada acceso a un nivel aumenta el contador) o es una acceso general?
+// 2. Encontrar el frame correspondiente.
+// 3. Devolverlo.
+
+
+// ### Leer Página completa
+
+// Vamos a devolver el contenido completo de la página.
+
+// 1. Recibimos la dirección física dentro de la memoria de Usuario.
+// 2. Verificamos que la dirección que recibimos coincide con el byte 0 de la página.
+// 3. Obtenemos el contenido completo.
+// 4. Devolvemos el contenido completo.
+
+// ### Actualizar página completa
+
+// Vamos a realizar una escritura sobre la página. Todo en memoria de Usuario.
+
+// 1. Recibimos una dirección física.
+// 2. Escribimos a partir del Byte 0.
+// 3. Respondemos con OK.

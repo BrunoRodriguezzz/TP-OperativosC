@@ -11,6 +11,7 @@
 #include <commons/string.h>
 #include "tabla_paginas.h"
 #include "swap.h"
+#include "dump.h"
 
 void iniciar_proceso(int socket_kernel); // Inicia el proceso creandolo dentro de memoria (incluye su tabla de página) y actualiza el tamaño disponible
 t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones);
@@ -21,6 +22,10 @@ t_list* obtener_lista_instrucciones(int pid); // Crea la lista de instrucciones 
 void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB);
 t_list* obtener_instrucciones(char* path);
 void inicializar_metricas(t_metricas* metricas);
-int memory_dump(int pid);
+int realizar_swap(int pid);
+int terminar_proceso(int pid);
+void manejar_write_memoria(int socket_cliente);
+void manejar_read_memoria(int socket_cliente);
+int realizar_dump(int pid);
 
 #endif

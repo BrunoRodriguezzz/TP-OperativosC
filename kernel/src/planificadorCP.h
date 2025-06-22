@@ -3,7 +3,6 @@
 
 #include <configKernel.h>
 #include <semaforos.h>
-#include <t_proceso.h>
 #include <commons/collections/queue.h>
 #include <conexionesKernel.h>
 #include <helpersPlanificacion.h>
@@ -11,5 +10,6 @@
 void planificarSinDesalojo();
 void* planificadorCortoPlazo();
 void planificarConDesalojo();
+void solicitarSWAP(t_proceso* proceso);
 
 #endif /* _PLANIFICADORCP_H */

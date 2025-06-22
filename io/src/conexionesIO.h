@@ -5,6 +5,14 @@
 #include <utils/paquetes.h>
 #include <configIO.h>
 #include <utils/pedidosIO.h>
+#include <stddef.h>     
+#include <stdlib.h>      
+#include <string.h>      
+#include <unistd.h>      
+#include <sys/socket.h> 
+#include <errno.h>       
+
+
 
 extern int socketKernel;
 
