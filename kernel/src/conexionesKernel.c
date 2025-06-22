@@ -54,9 +54,9 @@ void iniciarConexionesKernel() {
     log_info(loggerKernel, "Servidor listo para recibir conexiones de CPU y IO");
 
     pthread_t hiloDispatch, hiloInterrupt, hiloIO;
-    pthread_create(&hiloDispatch,  NULL, recibirConexionesDispatch,  NULL);
-    pthread_create(&hiloInterrupt, NULL, recibirConexionesInterrupt, NULL);
-    pthread_create(&hiloIO,        NULL, recibirConexionesIO,      NULL);
+    pthread_create(&hiloDispatch,  NULL, (void*) recibirConexionesDispatch,  NULL);
+    pthread_create(&hiloInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
+    pthread_create(&hiloIO,        NULL, (void*) recibirConexionesIO,      NULL);
 
     pthread_detach(hiloDispatch);
     pthread_detach(hiloInterrupt);

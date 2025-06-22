@@ -1,6 +1,7 @@
 #ifndef CONEXIONES_KERNEL_H_
 #define CONEXIONES_KERNEL_H_
 
+#include <manejoIO.h>
 #include <pthread.h>
 #include <utils/conexiones.h>
 #include <utils/paquetes.h>
@@ -8,8 +9,6 @@
 #include <utils/config.h>
 #include <configKernel.h>
 #include <commons/collections/queue.h>
-#include <t_proceso.h>
-
 
 typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
     int conexion;

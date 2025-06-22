@@ -1,10 +1,10 @@
 #ifndef IO_MANAGER_H
 #define IO_MANAGER_H
 
+#include "t_proceso.h"             // <-- para que 't_proceso' exista
 #include <stdbool.h>               // <-- para que 'bool' exista
 #include <commons/collections/dictionary.h>
 #include <commons/collections/queue.h>
-#include "t_proceso.h"             // <-- para que 't_proceso' exista
 #include <utils/pedidosIO.h>       // crear_pedido_io, enviar_pedido_io, recibir_pedido_io
 #include <utils/logger.h>          // log_error, log_debug
 #include <stdlib.h>
