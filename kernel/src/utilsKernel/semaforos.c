@@ -1,4 +1,4 @@
-#include "semaforos.h"
+#include "utilsKernel/semaforos.h"
 
 // --------- Semáforos ---------
 

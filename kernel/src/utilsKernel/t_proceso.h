@@ -1,12 +1,13 @@
 #ifndef _T_PROCESO_H
 #define _T_PROCESO_H
 
+#include <utilsKernel/semaforos.h>
+#include <utilsKernel/conexionesKernel.h>
+#include <utilsKernel/configKernel.h>
+#include <utils/pcb.h>
 #include <commons/collections/list.h>
 #include <commons/collections/dictionary.h>
-#include <utils/pcb.h>
 #include <commons/temporal.h>
-#include <configKernel.h>
-#include <semaforos.h>
 #include <inttypes.h>
 
 //Declaración de cada una de las colas de procesos como un diccionario.

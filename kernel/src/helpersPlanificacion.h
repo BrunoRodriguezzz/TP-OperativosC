@@ -1,12 +1,10 @@
 #ifndef PLANIFICADOR_HELPERS_H_
 #define PLANIFICADOR_HELPERS_H_
 
-#include <configKernel.h>
-#include <semaforos.h>
-#include <t_proceso.h>
+#include <utilsKernel/semaforos.h>
+#include <utilsKernel/configKernel.h>
+#include <utilsKernel/t_proceso.h>
 #include <commons/collections/queue.h>
-#include <conexionesKernel.h>
-#include <manejoIO.h>
 
 // Procesos
 t_proceso* conseguirProcesoPorPID(int pid);
@@ -28,10 +26,15 @@ bool estaLibre(void* conexionCPU);
 void enviarInterruptCPU(t_conexionCPU* cpu, int motivo);
 
 // Bloqueo / desbloqueo
-
+void bloquearProceso(t_proceso* p);
+void desbloquearProceso(t_proceso* p);
+void iniciarTemporizador(void* arg);
 
 // Memoria
 bool pedirDumpMemoria(int pid);
 void solicitarSWAP(t_proceso* proceso);
+
+// Declaracion de IO --> rompe la inclusión circular
+void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms);
 
 #endif /* PLANIFICADOR_HELPERS_H_ */

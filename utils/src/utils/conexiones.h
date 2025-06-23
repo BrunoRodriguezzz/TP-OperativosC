@@ -22,7 +22,5 @@ int esperarCliente(int socket_servidor);
 // int iniciar_servidor(void);
 void liberar_conexion(int socket_cliente);
 void terminar_programa(int conexion, t_log* logger, t_config* config);
-bool client_handshake(int fd_conexion);
-bool server_handshake(int fd_conexion);
 
 #endif /* CONEXIONES_H_ */

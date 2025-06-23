@@ -1,14 +1,13 @@
-#ifndef CONEXIONES_KERNEL_H_
-#define CONEXIONES_KERNEL_H_
+#ifndef _CONEXIONES_KERNEL_H_
+#define _CONEXIONES_KERNEL_H_
 
-#include <pthread.h>
+#include <utils/config.h>
+#include <utilsKernel/semaforos.h>
+#include <utilsKernel/configKernel.h>
 #include <utils/conexiones.h>
 #include <utils/paquetes.h>
+#include <pthread.h>
 #include <commons/collections/dictionary.h>
-#include <utils/config.h>
-#include <configKernel.h>
-#include <manejoIO.h>
-
 
 typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no. Lo uso SOLO para el dispatch.
     int conexion;
@@ -28,13 +27,7 @@ extern int server_fd_interrupt;
 extern int server_fd_io;
 
 int handshakeKernel(int socket_cliente, char** identificador);
-void iniciarConexionesKernel();
-void* recibirConexionesDispatch(void* arg);
-void* recibirConexionesInterrupt(void* arg);
-void* recibirConexionesIO(void* arg);
-void cerrarConexionesKernel();
 bool solicitarEspacioMemoria(int tamanio);
 int crearConexionMemoria();
-void inicializarKernel();
 
-#endif /* CONEXIONES_KERNEL_H_ */
+#endif /* _CONEXIONES_KERNEL_H_ */

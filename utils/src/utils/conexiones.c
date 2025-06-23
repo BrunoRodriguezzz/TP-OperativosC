@@ -113,32 +113,3 @@ void terminar_programa(int conexion, t_log* logger, t_config* config)
 	config_destroy (config);
     liberar_conexion(conexion);
 }
-
-bool client_handshake(int fd_conexion) { // Devuelve True si sale bien
-	size_t bytes;
-
-	int32_t handshake = 1;
-	int32_t result;
-
-	bytes = send(fd_conexion, &handshake, sizeof(int32_t), 0);
-	bytes = recv(fd_conexion, &result, sizeof(int32_t), MSG_WAITALL);
-
-	return result == 0;
-}
-
-bool server_handshake(int fd_conexion) { // Devuelve True si sale bien
-	size_t bytes;
-
-	int32_t handshake;
-	int32_t resultOk = 0;
-	int32_t resultError = -1;
-
-	bytes = recv(fd_conexion, &handshake, sizeof(int32_t), MSG_WAITALL);
-	if (handshake == 1) {
-		bytes = send(fd_conexion, &resultOk, sizeof(int32_t), 0);
-		return true;
-	} else {
-		bytes = send(fd_conexion, &resultError, sizeof(int32_t), 0);
-		return false;
-	}
-}
