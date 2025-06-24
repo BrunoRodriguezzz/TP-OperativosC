@@ -22,7 +22,24 @@ void levantar_configuracion(char* path_config) {
     // Inicializar configuración de TLB
     entradas_tlb = config_get_int_value(config_cpu, "ENTRADAS_TLB");
     algoritmo_tlb = strdup(config_get_string_value(config_cpu, "REEMPLAZO_TLB"));
-    tlb = calloc(entradas_tlb, sizeof(entrada_tlb));
+    //tlb = calloc(entradas_tlb, sizeof(entrada_tlb)); // calloc no solo reserva memoria, sino que también la inicializa en cero, por eso no haace falta hacer tlb[i].valido = false; en todas las entradas
+
+    // Validaciones: (no se si hacen falta)
+    if (entradas_tlb < 0) {
+        log_error(logger, "La cantidad de entradas de la TLB no puede ser negativa");
+        exit(EXIT_FAILURE);
+    }
+
+    if (entradas_tlb > 0 && strcmp(algoritmo_tlb, "LRU") != 0 && strcmp(algoritmo_tlb, "FIFO") != 0) {
+        log_error(logger, "Algoritmo de reemplazo TLB inválido: %s. Debe ser FIFO o LRU", algoritmo_tlb);
+        exit(EXIT_FAILURE);
+    }
+
+    if (entradas_tlb > 0) {
+        tlb = calloc(entradas_tlb, sizeof(entrada_tlb)); // calloc no solo reserva memoria, sino que también la inicializa en cero, por eso no haace falta hacer tlb[i].valido = false; en todas las entradas
+    } else {
+        tlb = NULL; // NULL porque pintó
+    }
 
     // Inicializar configuración de caché
     entradas_cache = config_get_int_value(config_cpu, "ENTRADAS_CACHE");

@@ -13,5 +13,6 @@ extern int CANT_ENTRADAS_TABLA;
 extern int TAM_PAGINA;
 
 extern sem_t sem_esperar_pcb;
+extern pthread_mutex_t mutex_pcb;
 
 #endif

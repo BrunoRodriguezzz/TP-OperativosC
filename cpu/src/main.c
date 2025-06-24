@@ -4,9 +4,12 @@
 #include "main.h"
 
 int main(int argc, char* argv[]) {
-    logger = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
+    char log_file_name[32];
+    sprintf(log_file_name, "cpu_%s.log", argv[1]);
+    logger = log_create(log_file_name, "CPU", true, LOG_LEVEL_INFO);
     
     levantar_configuracion("cpu.config");
+    sem_init(&sem_esperar_pcb, 0, 0); // no se bien donde ponerlo, aca funciona pero tal vez no es el mejor lugar
     
     pthread_t hilo_mem;
     pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);

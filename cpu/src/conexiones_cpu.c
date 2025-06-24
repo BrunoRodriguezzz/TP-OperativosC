@@ -25,7 +25,9 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
         log_info(logger, "Esperando PCB del Kernel");
         
-        PCB_CPU = recibirPCB(conexion_kernel_dispatch);  // el PCB es global
+        pthread_mutex_lock(&mutex_pcb);
+        PCB_CPU = recibirPCB(conexion_kernel_dispatch); // el PCB es global
+        pthread_mutex_unlock(&mutex_pcb);
         
         if (PCB_CPU == NULL) {
             log_error(logger, "Fallo al recibir el PCB del Kernel");
@@ -37,11 +39,9 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     
         ciclo_instruccion();
     }
-
     
     //liberar_conexion(conexion_kernel_dispatch);
-    // HAY Q VER CUANDO LIBERAR LA CONEXION
-    // Kernel nos podria mandar una operacion especial tipo OP_FINALIZAR o mismo que Kernel directamente cierre la conexión cuando no hay más procesos
+    // estoy 90% seguro que kernel va a liberar la conexion
 }
 
 void conectar_con_kernel_interrupt(void* id_cpu_) {
@@ -95,7 +95,7 @@ void conectar_con_memoria() {
     
     sem_wait(&sem_esperar_pcb);
     
-    //    liberar_conexion(conexion_memoria);
+
 }
 
 void obtener_entradas_a_tabla(int conexion_memoria) {

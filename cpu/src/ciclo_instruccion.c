@@ -5,6 +5,9 @@ void ciclo_instruccion(){
     log_debug(logger,"Iniciando ciclo de instrucción");
     
     bool continuar_ejecucion = true;
+    pthread_mutex_lock(&mutex_pcb);
+    int pid_aux = PCB_CPU->PID;
+    pthread_mutex_unlock(&mutex_pcb);
 
     while(continuar_ejecucion){
         //1. FETCH
@@ -19,24 +22,31 @@ void ciclo_instruccion(){
         free(instruccion_raw);
 
         //3.EXECUTE
+        pthread_mutex_lock(&mutex_pcb);
         execute(instruccion); 
-
+        pthread_mutex_unlock(&mutex_pcb);
+        
         // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
         // (Asumiendo que execute() ya envió el paquete al Kernel)
         if ((instruccion->opcode) == opcode_EXIT) {
             continuar_ejecucion = false;
             log_info(logger, "Proceso finalizado por EXIT");
+            pthread_mutex_lock(&mutex_pcb);
             limpiar_proceso_actual();
+            pthread_mutex_unlock(&mutex_pcb);
         }
 
         //4. verifica si hay interrupciones
         if(atomic_load(&interrupt_flag)){
+            pthread_mutex_lock(&mutex_pcb);
             if (PCB_CPU == NULL) {
+                pthread_mutex_unlock(&mutex_pcb);
                 log_error(logger, "No hay proceso cargado al momento de la interrupción");
             } else {
                 log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
-                devolver_proceso_a_kernel();
-                limpiar_proceso_actual();
+                devolver_proceso_a_kernel(); // lee el PCB
+                limpiar_proceso_actual(); // modific el PCB
+                pthread_mutex_unlock(&mutex_pcb);
             }
             continuar_ejecucion = false;
         }
@@ -44,7 +54,7 @@ void ciclo_instruccion(){
     }
     
 
-    log_info(logger, "Ciclo de instrucciones finalizado para PID %d", PCB_CPU->PID);
+    log_info(logger, "Ciclo de instrucciones finalizado para PID %d", pid_aux);
 }
 
 void limpiar_proceso_actual() {
@@ -61,7 +71,9 @@ char* fetch(int conexion_memoria){
     
     char* instruccion = recibir_instruccion(conexion_memoria); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write direccion valor]
 
+    pthread_mutex_lock(&mutex_pcb);
     log_info(logger, "Fetch Instrucción: ## PID: %d - FETCH - Program Counter: %d", PCB_CPU->PID, PCB_CPU->PC);
+    pthread_mutex_unlock(&mutex_pcb);
 
     return instruccion; 
 }
@@ -127,52 +139,52 @@ void execute(t_instruccion* instruccion){
 
     tipo_opcode opcode = instruccion->opcode;
     char** params = instruccion->parametros;
-    int modifico_pc = 0;
+    int evita_incrementar_pc = 0;
 
     switch(opcode) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", PCB_CPU->PID);
-            modifico_pc = ejecutar_noop();
+            evita_incrementar_pc = ejecutar_noop();
             break;
         case WRITE:
             log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            modifico_pc = ejecutar_write(instruccion); // TODO: hay validaciones repetidas, se podria haer una funcion validacion para no ir repitiendo --> bool validar_parametros(char** params, int esperados, char* nombre_instr);
+                evita_incrementar_pc = ejecutar_write(instruccion); // TODO: hay validaciones repetidas, se podria haer una funcion validacion para no ir repitiendo --> bool validar_parametros(char** params, int esperados, char* nombre_instr);
             break;
         case READ:
             log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
                 PCB_CPU->PID, params[0]);
-            modifico_pc = ejecutar_read(instruccion);
+                evita_incrementar_pc = ejecutar_read(instruccion);
             break;
         case GOTO:
             log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
                 PCB_CPU->PID, params[0]);
-            modifico_pc = ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
+                evita_incrementar_pc = ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
         case opcode_IO:
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            modifico_pc = ejecutar_io(instruccion);
+                evita_incrementar_pc = ejecutar_io(instruccion);
             break;
         case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
                 PCB_CPU->PID, params[0], params[1]);
-            modifico_pc = ejecutar_init_proc(instruccion);
+                evita_incrementar_pc = ejecutar_init_proc(instruccion);
             break;
         case opcode_DUMP_MEMORY:
             log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY", PCB_CPU->PID);
-            modifico_pc = ejecutar_dump_memory(instruccion);
+            evita_incrementar_pc = ejecutar_dump_memory(instruccion);
             break;
         case opcode_EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB_CPU->PID);
-            modifico_pc = ejecutar_exit(instruccion);
+            evita_incrementar_pc = ejecutar_exit(instruccion);
             break;
         default:
             log_error(logger, "Instrucción desconocida para PID %d", PCB_CPU->PID);
             break;
     }
 
-    if (!modifico_pc) {
+    if (!evita_incrementar_pc) {
         PCB_CPU->PC++;
     }
 }
@@ -210,7 +222,7 @@ int ejecutar_write(t_instruccion* instruccion){
     int dir_logica = atoi(params[0]);
     char* dato = params[1];
 
-    int dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
+    int dir_fisica = traducir_a_fisica(dir_logica);
 
     if (dir_fisica == -1) {
         log_error(logger, "WRITE: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
@@ -235,7 +247,7 @@ int ejecutar_read(t_instruccion* instruccion) {
     int dir_logica = atoi(params[0]); 
     int tamanio = atoi(params[1]);
 
-    int dir_fisica = traducir_a_fisica(PCB_CPU->PID, dir_logica);
+    int dir_fisica = traducir_a_fisica(dir_logica);
 
     if (dir_fisica == -1) {
         log_error(logger, "READ: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
