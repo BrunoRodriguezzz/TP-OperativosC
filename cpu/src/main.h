@@ -21,4 +21,3 @@
 void conectar_con_kernel_dispatch(void* id_cpu);
 void conectar_con_kernel_interrupt(void* id_cpu);
 void conectar_con_memoria();
-int traducir_a_fisica(int pid, int direccion_logica);

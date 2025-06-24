@@ -106,23 +106,6 @@ bool requiere_traduccion(tipo_opcode opcode) { // GOTO en realidad no requiere t
     return opcode == WRITE || opcode == READ;
 }
 
-// bool requiere_traduccion(tipo_opcode opcode) {
-//     switch(opcode) { // me fijo cuales manejan direcciones de memoria
-//         case WRITE:
-//             return true;
-//             break;
-//         case READ:
-//             return true;
-//             break;
-//         case GOTO:
-//             return true;
-//             break;
-//         default:
-//             return false;
-//             break;
-//     }
-// }
-
 tipo_opcode obtener_opcode(char* nombre){
     if(strcmp(nombre, "NOOP") == 0) return NOOP;
     if(strcmp(nombre, "WRITE") == 0) return WRITE;
