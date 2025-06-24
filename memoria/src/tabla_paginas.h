@@ -17,10 +17,9 @@ t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir);
 int conseguir_marco_libre();
 char* int_to_string(int numero);
 t_list* obtenerPaginasProceso(t_proceso* proceso);
-void obtenerPaginas(t_list* paginas, t_tabla* tabla);
+void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string);
 t_list* obtenerContenido(t_list* paginas);
 void marcar_como_libre_bitmap(t_list* paginas);
-void marcar_paginas_ocupadas(t_tabla* tabla); // Marco las páginas ocupadas en el bitmap
 void cargar_pagina_en_memoria(void* pagina, int marco, int PID);
 
 // Debugging
