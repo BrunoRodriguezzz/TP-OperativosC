@@ -9,18 +9,33 @@ int obtener_timestamp() {
 }
 
 int buscar_en_tlb(int pid, int pagina) {
+    pthread_mutex_lock(&mutex_tlb);
+    if (entradas_tlb == 0 || tlb == NULL) { // si la cantidad de entradas de la TLB es cero, entonces quedará deshabilitada
+        log_debug(logger, "TLB deshabilitada");
+        return -1; // TLB deshabilitada
+    }
+
     for (int i = 0; i < entradas_tlb; i++) {
         if (tlb[i].valido && tlb[i].pid == pid && tlb[i].pagina == pagina) {
-            tlb[i].timestamp = obtener_timestamp();
+            if (strcmp(algoritmo_tlb, "LRU") == 0) {
+                tlb[i].timestamp = obtener_timestamp(); // Solo actualiza timestamp en LRU
+            }
             return tlb[i].marco;
         }
     }
-    return -1;
+    pthread_mutex_unlock(&mutex_tlb);
+    return -1; // sucede un TLB MISS, por lo tanto, hay que pedirle a Memoria el marco de página
 }
 
 void agregar_a_tlb(int pid, int pagina, int marco) {
+    pthread_mutex_lock(&mutex_tlb);
+    if (entradas_tlb == 0 || tlb == NULL) {
+        return; // TLB deshabilitada
+    }
+
     int tiempo = obtener_timestamp();
 
+    // Se busca un slot vacío
     for (int i = 0; i < entradas_tlb; i++) {
         if (!tlb[i].valido) {
             tlb[i] = (entrada_tlb){pid, pagina, marco, tiempo, true}; // esto es un equivalente a asignar cada atributo de tlb[i]
@@ -28,6 +43,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         }
     }
 
+    // si la TLB está llena, entonces hay que buscar una víctima según el algoritmo
     int victima = 0;
     for (int i = 1; i < entradas_tlb; i++) {
         if ((strcmp(algoritmo_tlb, "LRU") == 0 && tlb[i].timestamp < tlb[victima].timestamp) ||
@@ -36,13 +52,17 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         }
     }
 
+    // Se reemplaza la entrada de la víctima
     tlb[victima] = (entrada_tlb){pid, pagina, marco, tiempo, true};
+    pthread_mutex_unlock(&mutex_tlb);
 }
 
-void eliminar_tlb_de_pid(int pid) {  // TODO: Esto se utiliza cuando un proceso finaliza, para limpiar su TLB (EXIT)
+void eliminar_tlb_de_pid(int pid) {
+    pthread_mutex_lock(&mutex_tlb);
     for (int i = 0; i < entradas_tlb; i++) {
         if (tlb[i].valido && tlb[i].pid == pid) {
             tlb[i].valido = false;
         }
     }
+    pthread_mutex_unlock(&mutex_tlb);
 }

@@ -14,6 +14,6 @@ int obtener_cantidad_entradas_tabla();
 int obtener_direccion_fisica(int tabla_final, int entrada, int socconexion_memoriaet_memoria);
 int obtener_tabla_nivel_1(int pid);
 int obtener_tabla_siguiente(int tabla_actual, int entrada);
-int traducir_a_fisica(int pid, int direccion_logica);
+int traducir_a_fisica(int direccion_logica);
 
 #endif

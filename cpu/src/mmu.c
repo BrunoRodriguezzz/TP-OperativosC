@@ -1,5 +1,3 @@
-#include "mmu.h"
-
 /* 
 que hacemos aca?
 
@@ -27,17 +25,20 @@ que hacemos aca?
 
 #include "mmu.h"
 
-int traducir_a_fisica(int pid, int direccion_logica) {
+int traducir_a_fisica(int direccion_logica) {
+    pthread_mutex_lock(&mutex_pcb);
+    int pid = PCB_CPU->PID;
+    pthread_mutex_unlock(&mutex_pcb);
 
     int nro_pagina = direccion_logica / tamanio_pagina(); // elimino el desplazamiento de la direccion lógica
 
     int desplazamiento = direccion_logica % tamanio_pagina();
 
     // Buscar en la TLB
-    int marco = buscar_en_tlb(pid, nro_pagina);
-    if (marco != -1) { // Si encuentra el marco (TLB HIT), evito hacer toda la paginación jerárquica. Si no lo encuentra (TLB MISS), busco en las tablas de páginas
+    int marco_tlb = buscar_en_tlb(pid, nro_pagina);
+    if (marco_tlb != -1) { // Si encuentra el marco (TLB HIT), evito hacer toda la paginación jerárquica. Si no lo encuentra (TLB MISS), busco en las tablas de páginas
         log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco);
-        return marco * tamanio_pagina() + desplazamiento;
+        return marco_tlb * tamanio_pagina() + desplazamiento;
     }
 
     log_info(logger, "TLB MISS para PID %d, página %d", pid, nro_pagina);
@@ -65,14 +66,14 @@ int traducir_a_fisica(int pid, int direccion_logica) {
 
     int marco_final = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
 
-    if (marco == -1) {
+    if (marco_final == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
         return -1;
     }
 
-    agregar_a_tlb(pid, nro_pagina, marco); // Después de hacer toda la traducción jerárquica, lo guardo el marco en la TLB para que despues no tenga que acceder a memoria otra vez
+    agregar_a_tlb(pid, nro_pagina, marco_final); // Después de hacer toda la traducción jerárquica, lo guardo el marco en la TLB para que despues no tenga que acceder a memoria otra vez
 
-    return marco * tamanio_pagina() + desplazamiento;
+    return marco_final * tamanio_pagina() + desplazamiento;
 }
 
 int tamanio_pagina() {
