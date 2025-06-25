@@ -77,9 +77,9 @@ void* atenderInstanciaIo(void* arg) {
         // 3a) Envío el opcode IO_RESPONSE
         int32_t op_net = htonl(IO_RESPONSE);
         if (send(sock_cpu, &op_net, sizeof(op_net), 0) != sizeof(op_net)) {
-             log_error(loggerKernel,
-                      "Error enviando IO_RESPONSE a PID %d: %s",
-                      pid_terminado, strerror(errno));
+            log_error(loggerKernel,
+              "Error enviando IO_RESPONSE a PID %d",
+              pid_terminado);
         }
 
         // 3b) Armo el paquete con el PID y lo envío
