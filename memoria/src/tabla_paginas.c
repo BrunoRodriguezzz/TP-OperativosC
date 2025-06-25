@@ -124,7 +124,7 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
 
     t_list* paginas = list_create(); // Crear lista para almacenar los marcos físicos
 
-    obtenerPaginas(paginas, tabla); // La función recursiva llena la lista con los marcos físicos
+    obtenerPaginas(paginas, tabla, pid_string); // La función recursiva llena la lista con los marcos físicos
 
     if (paginas == NULL) { // Si no se obtuvieron páginas
         log_error(loggerMemoria, "Error al obtener las páginas del proceso %d", proceso->PID);
@@ -142,15 +142,20 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
     return paginas;
 }
 
-void obtenerPaginas(t_list* paginas, t_tabla* tabla) {
+void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string) {
     if (tabla == NULL) return; // Caso base
+
+    pthread_mutex_lock(&m_diccionario_de_metricas); // Mutex para evitar concurrencia
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    metricas->accesos_a_tablas++;
+    pthread_mutex_unlock(&m_diccionario_de_metricas); // Cierro el mutex
 
     for (int i = 0; i < list_size(tabla->entradas); i++) { // Itero según las entradas que haya.
         t_entrada* ent = list_get(tabla->entradas, i); // Obtengo la entrada actual
         if (ent->tipo == ENTRADA_MARCO) { // Es un marco físico
             list_add(paginas, (void*)(intptr_t)ent->ptr.marco); // Agregar marco físico
         } else if (ent->tipo == ENTRADA_TABLA) { // Es una subtabla
-            obtenerPaginas(paginas, ent->ptr.tabla); // Llamada recursiva para subtabla
+            obtenerPaginas(paginas, ent->ptr.tabla, pid_string); // Llamada recursiva para subtabla
         }
     }
 }
@@ -181,28 +186,6 @@ void marcar_como_libre_bitmap(t_list* paginas) {
         list_replace(bit_map, marco, (void*)false); // Marcar como libre
     }
     pthread_mutex_unlock(&m_bit_map);
-}
-
-void marcar_paginas_ocupadas(t_tabla* tabla) { // Marco las páginas ocupadas en el bitmap
-    if (tabla == NULL) return; // Caso base
-
-    t_list* paginas = list_create(); // Lista para almacenar los marcos ocupados
-    obtenerPaginas(paginas, tabla); // Llenar la lista con los marcos físicos
-    if (paginas == NULL) {
-        log_error(loggerMemoria, "Error al obtener las páginas del proceso");
-        return; // Manejo de error
-    }
-    pthread_mutex_lock(&m_bit_map);
-    for (int i = 0; i < list_size(paginas); i++) { // Itero según las páginas que haya.
-        int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físico
-        if (marco >= 0 && marco < list_size(bit_map)) { // Verifico que el marco esté dentro del rango
-            list_replace(bit_map, marco, (void*)true); // Marcar como ocupado
-        } else {
-            log_error(loggerMemoria, "Marco %d fuera de rango en el bitmap", marco);
-        }
-    }
-    pthread_mutex_unlock(&m_bit_map);
-    list_destroy(paginas); // Liberar la lista de marcos ocupados
 }
 
 void cargar_pagina_en_memoria(void* pagina, int marco, int PID) {
@@ -358,38 +341,3 @@ void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) 
 
     log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, config_memoria->tam_pagina); // indica que se escribio correctamente en la pagina
 }
-
-
-
-// ### Acceso a tabla de páginas
-
-// Vamos a responder con el número de marco correspondiente, para este paso hay que considerar dos valores de la configuración:
-
-// - Niveles de tablas.
-// - Retardo de acceso.
-
-// Va a consistir en:
-
-// 1. Ir tabla por tabla. Considerando:
-//    1. El retraso por acceso a cada una. El retraso es en la solicitud a memoria, no en cada acceso a la tabla.
-//    2. Actualizar el conteo de métricas. El conteno es por acceso a tabla (es decir, cada acceso a un nivel aumenta el contador) o es una acceso general?
-// 2. Encontrar el frame correspondiente.
-// 3. Devolverlo.
-
-
-// ### Leer Página completa
-
-// Vamos a devolver el contenido completo de la página.
-
-// 1. Recibimos la dirección física dentro de la memoria de Usuario.
-// 2. Verificamos que la dirección que recibimos coincide con el byte 0 de la página.
-// 3. Obtenemos el contenido completo.
-// 4. Devolvemos el contenido completo.
-
-// ### Actualizar página completa
-
-// Vamos a realizar una escritura sobre la página. Todo en memoria de Usuario.
-
-// 1. Recibimos una dirección física.
-// 2. Escribimos a partir del Byte 0.
-// 3. Respondemos con OK.

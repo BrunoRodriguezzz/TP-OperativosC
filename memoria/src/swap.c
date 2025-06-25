@@ -141,14 +141,12 @@ void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
 
     // Creo la tabla de páginas
     tabla_paginas_crear(proceso); // Paso 4 --> Crear la tabla de páginas del proceso
-
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
 
-    // Marcar las páginas como ocupadas
-    marcar_paginas_ocupadas(tabla); // Paso 5 --> Marcar como ocupadas las páginas que se leyeron
-
+    // Paso 5 --> Marcar como ocupadas las páginas que se leyeron --> No es necesario, al crear la tabla de páginas ya se marcan las páginas ocupadas.
+    
     t_list* marcos = list_create(); // Lista para almacenar los marcos ocupados
-    obtenerPaginas(marcos, tabla); // Llenar la lista con los marcos físicos
+    obtenerPaginas(marcos, tabla, pid_string); // Llenar la lista con los marcos físicos
 
     // Leer la información del archivo y cargar en memoria de usuario
     for (int i = 0; i < registro->numero_paginas; i++) { // Paso 6 --> Cargar en la memoria de usuario la información que se leyó del swap
