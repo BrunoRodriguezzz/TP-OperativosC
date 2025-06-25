@@ -39,6 +39,17 @@ int recibir_operacion(int socket_cliente)
 	}
 }
 
+int enviar_operacion(int socket_cliente, int cod_op) {
+    int bytes = send(socket_cliente, &cod_op, sizeof(cod_op), 0);
+    if (bytes != sizeof(cod_op)) {
+    log_error(logger,
+              "enviar_operacion: enviados %d bytes (esperados %zu)",
+              bytes, sizeof(cod_op));
+    return -1;
+}
+    return 0;
+}
+
 int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
     t_paquete* paquete = malloc(sizeof(t_paquete));
 

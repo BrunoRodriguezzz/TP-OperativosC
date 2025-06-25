@@ -28,6 +28,7 @@ typedef enum
 
 	// === CPU ↔ KERNEL ===
 	IO,
+	IO_RESPONSE,
 	INIT_PROC,
 	DUMP_MEMORY,
 	EXIT,
@@ -63,6 +64,7 @@ typedef struct
 
 t_paquete* crear_paquete(void);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
+void agregar_a_paquete_string(t_paquete* paquete, const char* valor,int tamanio);
 void enviar_paquete(t_paquete* paquete, int socket_cliente);
 void eliminar_paquete(t_paquete* paquete);
 t_list* recibir_paquete(int socket_cliente);

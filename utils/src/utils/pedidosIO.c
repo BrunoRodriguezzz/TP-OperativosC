@@ -1,12 +1,13 @@
 #include <utils/pedidosIO.h>
 
-t_pedido_io* crear_pedido_io(int pid, int tiempo) {
+t_pedido_io* crear_pedido_io(int pid, int tiempo, int socket_cpu) {
     t_pedido_io* pedido = malloc(sizeof(t_pedido_io));
     if (!pedido) {
         return NULL; // Error al asignar memoria
     }
     pedido->PID = pid;
     pedido->tiempo = tiempo;
+    pedido->socket_cpu = socket_cpu;
     return pedido;
 }
 

@@ -141,7 +141,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
                 t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
 
                 // 3) Delego toda la lógica de I/O al io_manager
-                manejarSyscallIo(proceso, id_io, tiempo_ms);
+                manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
                 break;
             }
             default: {

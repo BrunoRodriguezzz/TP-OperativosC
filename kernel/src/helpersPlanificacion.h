@@ -35,6 +35,6 @@ bool pedirDumpMemoria(int pid);
 void solicitarSWAP(t_proceso* proceso);
 
 // Declaracion de IO --> rompe la inclusión circular
-void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms);
+void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int socket_cpu);
 
 #endif /* PLANIFICADOR_HELPERS_H_ */

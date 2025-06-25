@@ -19,18 +19,22 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
         free(key);
     }
 
+    // Creamos la instancia y le asignamos el dispositivo
     t_instancia_io* inst = malloc(sizeof(*inst));
-    inst->fd      = fd_io;
-    inst->ocupado = false;
+    inst->fd          = fd_io;
+    inst->ocupado     = false;
+    inst->dispositivo = dev;          // ← Aquí la asignación clave
+
+    // La agregamos a la lista de instancias de este dispositivo
     list_add(dev->instancias, inst);
 
-    // creamos un hilo para atender la instancia de I/O
+    // Creamos un hilo para atender la instancia de I/O
     pthread_t tid;
     pthread_create(&tid, NULL, atenderInstanciaIo, inst);
     pthread_detach(tid);
 }
 
-void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms) {
+void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int socket_cpu) {
     t_dispositivo_io* dev = dictionary_get(dispositivosIO, (char*)id_io);
     if (!dev) {
         log_error(loggerKernel, "I/O \"%s\" no existe → finalizo PID %d",
@@ -48,7 +52,7 @@ void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms) {
         t_instancia_io* inst = list_get(dev->instancias, i);
         if (!inst->ocupado) {
             inst->ocupado = true;
-            t_pedido_io* pedido = crear_pedido_io(proceso->pcb->PID, tiempo_ms);
+            t_pedido_io* pedido = crear_pedido_io(proceso->pcb->PID, tiempo_ms, socket_cpu);
             enviar_pedido_io(pedido, inst->fd);
             destruir_pedido_io(pedido);
             return;
@@ -58,49 +62,43 @@ void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms) {
 }
 
 void* atenderInstanciaIo(void* arg) {
-    t_instancia_io* inst = (t_instancia_io*)arg;
-    int fd = inst->fd;
+    t_instancia_io* inst = (t_instancia_io*) arg;
 
-    while (true) {
-        t_pedido_io* respuesta = recibir_pedido_io(fd);
-        if (!respuesta) {
-            log_error(loggerKernel, "I/O fd=%d desconectada", fd);
-            close(fd);
-            return NULL;
-        }
+    while (1) {
+        // 1) Recibo la “respuesta” como t_pedido_io
+        t_pedido_io* done = recibir_pedido_io(inst->fd);
+        int pid_terminado  = done->PID;         
+        int sock_cpu       = done->socket_cpu;  
+        destruir_pedido_io(done);
 
-        // 1) liberamos la instancia
+        // 2) Marco la instancia como libre
         inst->ocupado = false;
 
-        // 2) desbloqueamos el proceso
-        int pid_ret = respuesta->PID;
-        destruir_pedido_io(respuesta);
-        t_proceso* p = conseguirProcesoPorPID(pid_ret);
-        if (p) desbloquearProceso(p);
-
-        // 3) buscamos lógicamente el dispositivo que contiene esta instancia
-        t_dispositivo_io* dev = NULL;
-        t_list* keys = dictionary_keys(dispositivosIO);
-        for (int ki = 0; ki < list_size(keys) && !dev; ki++) {
-            char* key = list_get(keys, ki);
-            t_dispositivo_io* d = dictionary_get(dispositivosIO, key);
-            for (int ji = 0; ji < list_size(d->instancias); ji++) {
-                if (list_get(d->instancias, ji) == inst) {
-                    dev = d;
-                    break;
-                }
-            }
+        // 3a) Envío el opcode IO_RESPONSE
+        int32_t op_net = htonl(IO_RESPONSE);
+        if (send(sock_cpu, &op_net, sizeof(op_net), 0) != sizeof(op_net)) {
+             log_error(loggerKernel,
+                      "Error enviando IO_RESPONSE a PID %d: %s",
+                      pid_terminado, strerror(errno));
         }
-        list_destroy(keys);
 
-        // 4) si hay procesos esperando, despacho el siguiente
-        if (dev && !queue_is_empty(dev->cola_bloqueados)) {
-            t_proceso* next = queue_pop(dev->cola_bloqueados);
+        // 3b) Armo el paquete con el PID y lo envío
+        t_paquete* paquete = crear_paquete();
+        char* pid_str = string_itoa(pid_terminado);
+        agregar_a_paquete_string(paquete, pid_str, strlen(pid_str) + 1);
+        free(pid_str);
+        enviar_paquete(paquete, sock_cpu);
+        eliminar_paquete(paquete);
+
+        log_debug(loggerKernel,
+                  "Kernel → CPU: IO_RESPONSE para PID %d", pid_terminado);
+
+        // 4) Despacho el siguiente pedido de esta instancia
+        t_pedido_io* next = queue_pop(inst->dispositivo->cola_bloqueados);
+        if (next) {
             inst->ocupado = true;
-            int tiempo_ms = next->tiempos[IO];
-            t_pedido_io* pedido = crear_pedido_io(next->pcb->PID, tiempo_ms);
-            enviar_pedido_io(pedido, inst->fd);
-            destruir_pedido_io(pedido);
+            enviar_pedido_io(next, inst->fd);
+            destruir_pedido_io(next);
         }
     }
 

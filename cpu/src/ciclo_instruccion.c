@@ -271,28 +271,26 @@ int ejecutar_read(t_instruccion* instruccion) {
 
 //SYSCALLS
 
-int ejecutar_io(t_instruccion* instruccion){
-    if (instruccion->num_parametros < 2) {
-        log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
-        return -1;
-    }
-    char* dispositivo = instruccion->parametros[0];
-    int   tiempo      = atoi(instruccion->parametros[1]);
+ int ejecutar_io(t_instruccion* instruccion) {
+     if (instruccion->num_parametros < 2) {
+         log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
+         return -1;
+     }
+     char* dispositivo = instruccion->parametros[0];
+     int   tiempo      = atoi(instruccion->parametros[1]);
 
-    // Llamo a la nueva función:
-    int pid_finalizado = enviar_syscall_io(dispositivo, tiempo);
+    int pid_finalizado = enviar_instruccion_io_a_kernel(dispositivo, tiempo);
 
-    // Aquí puedes, si quieres, marcar el proceso como "despierto" en CPU:
-    log_debug(logger, "Kernel liberó PID %d tras IO %s/%dms",
-              pid_finalizado, dispositivo, tiempo);
-    return 0;
-}
+     log_debug(logger, "Kernel liberó PID %d tras IO %s/%dms",
+               pid_finalizado, dispositivo, tiempo);
+     return 0;
+ }
 
-int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
-    // 1) Le aviso al Kernel qué syscall viene:
+int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
+    // 1) Aviso al Kernel de la syscall por dispatch:
     enviar_operacion(conexion_kernel_dispatch, IO);
 
-    // 2) Creo y lleno el paquete con los parámetros:
+    // 2) Empaqueto los argumentos y envío:
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = IO;
     agregar_a_paquete(paquete, dispositivo, strlen(dispositivo) + 1);
@@ -300,11 +298,14 @@ int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo){
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 
-    // 3) Espero la confirmación del Kernel (el PID que acaba su I/O):
-    int pid_terminado;
-    recv(conexion_kernel_dispatch, &pid_terminado, sizeof(int), MSG_WAITALL);
+    // 3) Espero la confirmación por el canal de interrupciones:
+    int32_t pid_net;
+    recv(conexion_kernel_interrupt, &pid_net, sizeof(pid_net), MSG_WAITALL);
+    // Si tu Kernel envía en host order, omite ntohl. Si usa htonl/ntohl:
+    int pid_terminado = ntohl(pid_net);
     return pid_terminado;
 }
+
 
 int ejecutar_init_proc(t_instruccion* instruccion){
     char** params = instruccion->parametros;
