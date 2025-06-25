@@ -29,18 +29,18 @@ void destruir_cache() {
     pthread_mutex_destroy(&mutex_cache);
 }
 
-// Busca una entrada válida en caché por PID y número de página
+// Busca si una página de un proceso ya está en la caché.
 entrada_cache* buscar_en_cache(int pid, int pagina) {
     for (int i = 0; i < entradas_cache; i++) {
         if (cache[i].valido && cache[i].pid == pid && cache[i].pagina == pagina) {
-            cache[i].uso = true;
-            return &cache[i];
+            cache[i].uso = true; // Marca el bit de uso en true (para algoritmo CLOCK)
+            return &cache[i]; // Devuelve un puntero a la entrada encontrada
         }
     }
-    return NULL;
+    return NULL; // entrada no encontrada
 }
 
-// Lee una página desde la caché (si está habilitada)
+// Se llama cuando la CPU hace un READ.
 char* leer_de_cache(int pid, int pagina) {
     pthread_mutex_lock(&mutex_cache);
 
@@ -51,7 +51,7 @@ char* leer_de_cache(int pid, int pagina) {
 
     entrada_cache* entrada = buscar_en_cache(pid, pagina);
 
-    if (entrada != NULL) {
+    if (entrada != NULL) { // cache hit
         log_info(logger, "CACHE HIT: PID %d - Página %d", pid, pagina);
         usleep(retardo_cache * 1000); // retardo simulado
         char* copia = strdup(entrada->contenido);  // devolver copia
@@ -59,12 +59,13 @@ char* leer_de_cache(int pid, int pagina) {
         return copia;
     }
 
+    // else -> cache miss
     log_info(logger, "CACHE MISS: PID %d - Página %d", pid, pagina);
     pthread_mutex_unlock(&mutex_cache);
     return NULL;
 }
 
-// Escribe una página en caché (si está habilitada)
+// Se llama cuando la CPU hace un WRITE
 void escribir_en_cache(int pid, int pagina, char* contenido) {
     pthread_mutex_lock(&mutex_cache);
 
@@ -75,7 +76,7 @@ void escribir_en_cache(int pid, int pagina, char* contenido) {
 
     entrada_cache* entrada = buscar_en_cache(pid, pagina);
 
-    if (entrada != NULL) {
+    if (entrada != NULL) { // se reemplaza el contenido y se marca la página como modificada
         free(entrada->contenido);
         entrada->contenido = strdup(contenido);
         entrada->uso = true;
@@ -86,13 +87,14 @@ void escribir_en_cache(int pid, int pagina, char* contenido) {
         return;
     }
 
-    // Si no está en caché, cargarla y marcar como modificada
+    // Si no está en caché, se carga como nueva entrada
     cargar_en_cache(pid, pagina, contenido, true);
     pthread_mutex_unlock(&mutex_cache);
 }
 
-// Intenta cargar una página en caché. Si está llena, aplica reemplazo
+// Intenta encontrar un slot libre en la caché
 void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada) {
+    // si lo encuentra, carga ahí la entrada con su contenido
     for (int i = 0; i < entradas_cache; i++) {
         if (!cache[i].valido) {
             cache[i].pid = pid;
@@ -105,18 +107,18 @@ void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada) {
         }
     }
 
-    // Cache llena, aplicar algoritmo de reemplazo
+    // Cache llena, entonces hay que aplicar un algoritmo de reemplazo para para reemplazar alguna
     reemplazar_entrada_cache(pid, pagina, contenido, modificada);
 }
 
-// Reemplaza una entrada en caché (algoritmo CLOCK)
+// Aplica algoritmo CLOCK para encontrar una víctima
 void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modificada) {
     int reemplazada = -1;
 
-    while (true) {
+    while (true) { // Busca la primera entrada con uso == false
         entrada_cache* entrada = &cache[puntero_cache];
 
-        if (!entrada->uso) {
+        if (!entrada->uso) { // Si uso == true, lo pone en false y avanza el puntero
             reemplazada = puntero_cache;
             break;
         }
@@ -127,10 +129,10 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
 
     entrada_cache* victima = &cache[reemplazada];
 
-    if (victima->modificada) {
+    if (victima->modificada) { // Si la página estaba modificada, hay que escribirla en memoria 
         log_info(logger, "CACHE REEMPLAZO: Página modificada → escribir en memoria PID %d, Página %d", victima->pid, victima->pagina);
         int dir_fisica = traducir_pagina_a_fisica(victima->pid, victima->pagina);
-        escribir_en_memoria(victima->pid, dir_fisica, victima->contenido, strlen(victima->contenido) + 1);
+        escribir_en_memoria(victima->pid, dir_fisica, victima->contenido, strlen(victima->contenido) + 1); // sobrescribe esa entrada con la nueva página y datos
     }
 
     free(victima->contenido);
@@ -147,6 +149,32 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
 int traducir_pagina_a_fisica(int pid, int pagina) {
     int direccion_logica = pagina * tamanio_pagina();
     return traducir_a_fisica(direccion_logica);
+}
+
+// Devuelve un array de páginas modificadas para un PID, y las elimina de la cache
+// Se usa cuando el proceso es desalojado o finalizado
+pagina_modificada* extraer_paginas_modificadas(int pid, int* cantidad) {
+    pthread_mutex_lock(&mutex_cache);
+
+    pagina_modificada* modificadas = malloc(sizeof(pagina_modificada) * entradas_cache);
+    int total = 0;
+
+    for (int i = 0; i < entradas_cache; i++) { // Recorre la caché y busca entradas del pid actual
+        if (cache[i].valido && cache[i].pid == pid) {
+            if (cache[i].modificada) { // Si están modificadas, guarda su número de página y una copia de su contenido
+                modificadas[total].pagina = cache[i].pagina;
+                modificadas[total].contenido = strdup(cache[i].contenido);
+                total++;
+            }
+
+            free(cache[i].contenido); // Libera su contenido y marca la entrada como inválida
+            cache[i].valido = false;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_cache);
+    *cantidad = total; // cantidad de páginas modificadas que se encontraron
+    return modificadas; // Devuelve un array de estructuras pagina_modificada con la info de cada una
 }
 
 // Al desalojar un proceso: vacía la caché y vuelca modificaciones a memoria
@@ -166,28 +194,3 @@ int traducir_pagina_a_fisica(int pid, int pagina) {
 
 //     pthread_mutex_unlock(&mutex_cache);
 // }
-
-// Devuelve un array de páginas modificadas para un PID, y las elimina de la cache
-pagina_modificada* extraer_paginas_modificadas(int pid, int* cantidad) {
-    pthread_mutex_lock(&mutex_cache);
-
-    pagina_modificada* modificadas = malloc(sizeof(pagina_modificada) * entradas_cache);
-    int total = 0;
-
-    for (int i = 0; i < entradas_cache; i++) {
-        if (cache[i].valido && cache[i].pid == pid) {
-            if (cache[i].modificada) {
-                modificadas[total].pagina = cache[i].pagina;
-                modificadas[total].contenido = strdup(cache[i].contenido);
-                total++;
-            }
-
-            free(cache[i].contenido);
-            cache[i].valido = false;
-        }
-    }
-
-    pthread_mutex_unlock(&mutex_cache);
-    *cantidad = total;
-    return modificadas;
-}
