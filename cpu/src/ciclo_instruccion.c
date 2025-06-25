@@ -60,9 +60,24 @@ void ciclo_instruccion(){
 void limpiar_proceso_actual() {
     if (PCB_CPU != NULL) {
         eliminar_tlb_de_pid(PCB_CPU->PID);
+        escribir_en_memoria_paginas_modificadas_de_cache(PCB_CPU->PID); // Toma todas las páginas que el proceso pid haya modificado en la caché y las escribe en memoria principal.
         free(PCB_CPU);
         PCB_CPU = NULL;
     }
+}
+
+void escribir_en_memoria_paginas_modificadas_de_cache(int pid) {
+    int cantidad;
+    pagina_modificada* modificadas = extraer_paginas_modificadas(pid, &cantidad);
+
+    for (int i = 0; i < cantidad; i++) {
+        int direccion_logica = modificadas[i].pagina * tamanio_pagina();
+        int direccion_fisica = traducir_a_fisica(direccion_logica);
+        escribir_en_memoria(pid, direccion_fisica, modificadas[i].contenido, strlen(modificadas[i].contenido) + 1);
+        free(modificadas[i].contenido);
+    }
+
+    free(modificadas);
 }
 
 char* fetch(int conexion_memoria){
@@ -185,7 +200,7 @@ int ejecutar_goto(t_instruccion* instruccion) {
     
     if (instruccion->num_parametros < 1) {
         log_error(logger, "GOTO: Falta el parámetro de dirección");
-        return;
+        return 1; // TODO: no se si estaria bien devolver 1
     }
 
     int nueva_direccion = atoi(params[0]);
@@ -199,7 +214,7 @@ int ejecutar_write(t_instruccion* instruccion){
 
     if (instruccion->num_parametros < 2) { // estaba esto --> params[0] == NULL || params[1] == NULL  ||||||  creo q con este nuevo parametro que agregue (num_parametros) nos podemos ahorrar muchos condicionales largos
         log_error(logger, "WRITE: Faltan parámetros (dirección y datos)");
-        return;
+        return 1; // TODO: no se si estaria bien devolver 1 
     }
 
     int dir_logica = atoi(params[0]);
@@ -209,10 +224,11 @@ int ejecutar_write(t_instruccion* instruccion){
 
     if (dir_fisica == -1) {
         log_error(logger, "WRITE: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
-        return;
+        return 1; // TODO: no se si estaria bien devolver 1 
     }
 
-    escribir_en_memoria(PCB_CPU->PID, dir_fisica, dato, strlen(dato) + 1); // TODO
+    int pagina = dir_logica / tamanio_pagina();
+    escribir_en_cache(PCB_CPU->PID, pagina, dato);  // escritura en caché
 
     log_info(logger, "PID: %d - Acción: WRITE - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, dato);
 
@@ -224,7 +240,7 @@ int ejecutar_read(t_instruccion* instruccion) {
 
     if (instruccion->num_parametros < 2) {
         log_error(logger, "READ: Faltan parámetros (dirección y tamaño)");
-        return;
+        return 1; // TODO: no se si estaria bien devolver 1 
     }
 
     int dir_logica = atoi(params[0]); 
@@ -234,14 +250,15 @@ int ejecutar_read(t_instruccion* instruccion) {
 
     if (dir_fisica == -1) {
         log_error(logger, "READ: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
-        return;
+        return 1; // TODO: no se si estaria bien devolver 1 
     }
 
-    char* datos = leer_de_memoria(PCB_CPU->PID, dir_fisica, tamanio); // TODO
+    int pagina = dir_logica / tamanio_pagina();
+    char* datos = leer_de_cache(PCB_CPU->PID, pagina);
 
     if (datos == NULL) {
-        log_error(logger, "READ: Error al leer memoria en dirección física %u para PID %d", dir_fisica, PCB_CPU->PID);
-        return;
+        datos = leer_de_memoria(PCB_CPU->PID, dir_fisica, tamanio);
+        escribir_en_cache(PCB_CPU->PID, pagina, datos);  // cargar en cache después del MISS
     }
 
     log_info(logger, "PID: %d - Acción: READ - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, datos);
@@ -294,7 +311,7 @@ int ejecutar_init_proc(t_instruccion* instruccion){
     // 1) Validar que tenga al menos 3 elementos: ["INIT_PROC", archivo, tamaño]
     if (instruccion->num_parametros < 2) {
         log_error(logger, "INIT_PROC: faltan parámetros (archivo y tamaño)");
-        return;
+        return 1; // TODO: no se si estaria bien devolver 1
     }
 
     // 2) Extraer parámetros

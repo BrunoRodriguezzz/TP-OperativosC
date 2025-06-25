@@ -2,6 +2,7 @@
 #define TLB_CPU_H_
 
 #include <main.h>
+#include <sys/time.h>
 
 typedef struct {
     int pid;
@@ -12,6 +13,7 @@ typedef struct {
 } entrada_tlb;
 
 extern entrada_tlb* tlb;
+extern pthread_mutex_t mutex_tlb;
 
 int obtener_timestamp();
 int buscar_en_tlb(int pid, int pagina);

@@ -12,6 +12,11 @@ typedef struct {
     bool valido;
 } entrada_cache;
 
+typedef struct {
+    int pagina;
+    char* contenido;
+} pagina_modificada;
+
 extern entrada_cache* cache;
 extern pthread_mutex_t mutex_cache;
 
@@ -35,6 +40,8 @@ char* leer_de_cache(int pid, int pagina);
 void escribir_en_cache(int pid, int pagina, char* contenido);
 void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada);
 void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modificada);
-void limpiar_cache_de_pid(int pid);
+//void limpiar_cache_de_pid(int pid);
+pagina_modificada* extraer_paginas_modificadas(int pid, int* cantidad);
+int traducir_pagina_a_fisica(int pid, int pagina);
 
 #endif

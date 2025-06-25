@@ -15,4 +15,3 @@ int TAM_PAGINA;
 // semaforos 
 sem_t sem_esperar_pcb;
 pthread_mutex_t mutex_pcb = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;

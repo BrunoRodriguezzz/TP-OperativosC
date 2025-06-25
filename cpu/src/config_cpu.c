@@ -46,6 +46,12 @@ void levantar_configuracion(char* path_config) {
     reemplazo_cache = config_get_string_value(config_cpu, "REEMPLAZO_CACHE");
     retardo_cache = config_get_int_value(config_cpu, "RETARDO_CACHE");
 
+    if (entradas_cache > 0) {
+        inicializar_cache();
+    } else {
+        cache = NULL;
+    }
+
     // Inicializar nivel de log
     char* log_level = config_get_string_value(config_cpu, "LOG_LEVEL");
 }

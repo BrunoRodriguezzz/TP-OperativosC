@@ -17,6 +17,7 @@
 #include <unistd.h>
 #include <utils/pcb.h>
 #include <utils/paquetes.h>
+#include "cache.h"
 
 void conectar_con_kernel_dispatch(void* id_cpu);
 void conectar_con_kernel_interrupt(void* id_cpu);

@@ -24,5 +24,7 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_interrupt, NULL);
     pthread_join(hilo_mem, NULL);    
 
+    destruir_cache();
+
     return 0;
 }

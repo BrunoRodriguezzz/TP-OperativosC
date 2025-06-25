@@ -55,5 +55,6 @@ int ejecutar_write(t_instruccion* instruccion);
 int ejecutar_read(t_instruccion* instruccion);
 void limpiar_proceso_actual();
 void destruir_instruccion(t_instruccion* instruccion);
+void escribir_en_memoria_paginas_modificadas_de_cache(int pid);
 
 #endif

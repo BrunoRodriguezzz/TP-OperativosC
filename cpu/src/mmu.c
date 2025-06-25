@@ -37,7 +37,7 @@ int traducir_a_fisica(int direccion_logica) {
     // Buscar en la TLB
     int marco_tlb = buscar_en_tlb(pid, nro_pagina);
     if (marco_tlb != -1) { // Si encuentra el marco (TLB HIT), evito hacer toda la paginación jerárquica. Si no lo encuentra (TLB MISS), busco en las tablas de páginas
-        log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco);
+        log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco_tlb);
         return marco_tlb * tamanio_pagina() + desplazamiento;
     }
 

@@ -129,7 +129,7 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
 
     if (victima->modificada) {
         log_info(logger, "CACHE REEMPLAZO: Página modificada → escribir en memoria PID %d, Página %d", victima->pid, victima->pagina);
-        int dir_fisica = traducir_a_fisica(victima->pid, victima->pagina * tamanio_pagina());
+        int dir_fisica = traducir_pagina_a_fisica(victima->pid, victima->pagina);
         escribir_en_memoria(victima->pid, dir_fisica, victima->contenido, strlen(victima->contenido) + 1);
     }
 
@@ -144,20 +144,50 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
     puntero_cache = (puntero_cache + 1) % entradas_cache;
 }
 
+int traducir_pagina_a_fisica(int pid, int pagina) {
+    int direccion_logica = pagina * tamanio_pagina();
+    return traducir_a_fisica(direccion_logica);
+}
+
 // Al desalojar un proceso: vacía la caché y vuelca modificaciones a memoria
-void limpiar_cache_de_pid(int pid) {
+// void limpiar_cache_de_pid(int pid) {
+//     pthread_mutex_lock(&mutex_cache);
+
+//     for (int i = 0; i < entradas_cache; i++) {
+//         if (cache[i].valido && cache[i].pid == pid) {
+//             if (cache[i].modificada) {
+//                 int dir_fisica = traducir_a_fisica(pid, cache[i].pagina * tamanio_pagina());
+//                 escribir_en_memoria(pid, dir_fisica, cache[i].contenido, strlen(cache[i].contenido) + 1);
+//             }
+//             free(cache[i].contenido);
+//             cache[i].valido = false;
+//         }
+//     }
+
+//     pthread_mutex_unlock(&mutex_cache);
+// }
+
+// Devuelve un array de páginas modificadas para un PID, y las elimina de la cache
+pagina_modificada* extraer_paginas_modificadas(int pid, int* cantidad) {
     pthread_mutex_lock(&mutex_cache);
+
+    pagina_modificada* modificadas = malloc(sizeof(pagina_modificada) * entradas_cache);
+    int total = 0;
 
     for (int i = 0; i < entradas_cache; i++) {
         if (cache[i].valido && cache[i].pid == pid) {
             if (cache[i].modificada) {
-                int dir_fisica = traducir_a_fisica(pid, cache[i].pagina * tamanio_pagina());
-                escribir_en_memoria(pid, dir_fisica, cache[i].contenido, strlen(cache[i].contenido) + 1);
+                modificadas[total].pagina = cache[i].pagina;
+                modificadas[total].contenido = strdup(cache[i].contenido);
+                total++;
             }
+
             free(cache[i].contenido);
             cache[i].valido = false;
         }
     }
 
     pthread_mutex_unlock(&mutex_cache);
+    *cantidad = total;
+    return modificadas;
 }
