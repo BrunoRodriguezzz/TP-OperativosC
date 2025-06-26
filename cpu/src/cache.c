@@ -44,7 +44,7 @@ entrada_cache* buscar_en_cache(int pid, int pagina) {
 char* leer_de_cache(int pid, int pagina) {
     pthread_mutex_lock(&mutex_cache);
 
-    if (entradas_cache == 0) {
+    if (entradas_cache == 0 || cache == NULL) {
         pthread_mutex_unlock(&mutex_cache);
         return NULL; // Caché deshabilitada
     }
@@ -69,7 +69,7 @@ char* leer_de_cache(int pid, int pagina) {
 void escribir_en_cache(int pid, int pagina, char* contenido) {
     pthread_mutex_lock(&mutex_cache);
 
-    if (entradas_cache == 0) {
+    if (entradas_cache == 0 || cache == NULL) {
         pthread_mutex_unlock(&mutex_cache);
         return; // Caché deshabilitada
     }
@@ -115,16 +115,60 @@ void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada) {
 void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modificada) {
     int reemplazada = -1;
 
-    while (true) { // Busca la primera entrada con uso == false
-        entrada_cache* entrada = &cache[puntero_cache];
+    if (strcmp(reemplazo_cache, "CLOCK") == 0) {
+        // CLOCK simple
+        while (true) { // Busca la primera entrada con uso == false
+            entrada_cache* entrada = &cache[puntero_cache];
 
-        if (!entrada->uso) { // Si uso == true, lo pone en false y avanza el puntero
-            reemplazada = puntero_cache;
-            break;
+            if (!entrada->uso) { // Si uso == true, lo pone en false y avanza el puntero
+                reemplazada = puntero_cache;
+                break;
+            }
+
+            entrada->uso = false;
+            puntero_cache = (puntero_cache + 1) % entradas_cache;
         }
 
-        entrada->uso = false;
-        puntero_cache = (puntero_cache + 1) % entradas_cache;
+    } else if (strcmp(reemplazo_cache, "CLOCK-M") == 0) {
+        // CLOCK-M: buscar clase 0 (uso = 0, modificada = 0)
+        for (int intento = 0; intento < 2 && reemplazada == -1; intento++) {
+            for (int i = 0; i < entradas_cache; i++) {
+                entrada_cache* entrada = &cache[puntero_cache];
+
+                if (!entrada->uso && !entrada->modificada) {
+                    reemplazada = puntero_cache;
+                    break;
+                }
+
+                puntero_cache = (puntero_cache + 1) % entradas_cache;
+            }
+
+            if (reemplazada != -1) break;
+
+            // buscar clase 1 (uso = 0, modificada = 1)
+            for (int i = 0; i < entradas_cache; i++) {
+                entrada_cache* entrada = &cache[puntero_cache];
+
+                if (!entrada->uso && entrada->modificada) {
+                    reemplazada = puntero_cache;
+                    break;
+                }
+
+                puntero_cache = (puntero_cache + 1) % entradas_cache;
+            }
+
+            if (reemplazada != -1) break;
+
+            // Si no encontró, pone uso = 0 a todas las entradas y vuelve a intentar
+            for (int i = 0; i < entradas_cache; i++) {
+                cache[i].uso = false;
+            }
+        }
+    }
+
+    // Si aún no encontró por seguridad reemplazamos la entrada actual
+    if (reemplazada == -1) {
+        reemplazada = puntero_cache;
     }
 
     entrada_cache* victima = &cache[reemplazada];

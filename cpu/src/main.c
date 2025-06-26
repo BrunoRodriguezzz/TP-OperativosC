@@ -9,7 +9,7 @@ int main(int argc, char* argv[]) {
     logger = log_create(log_file_name, "CPU", true, LOG_LEVEL_INFO);
     
     levantar_configuracion("cpu.config");
-    sem_init(&sem_esperar_pcb, 0, 0); // no se bien donde ponerlo, aca funciona pero tal vez no es el mejor lugar
+    sem_init(&sem_esperar_pcb, 0, 0); // no se bien donde ponerlo, aca funciona pero tal vez no es el mejor lugar. Tal vez lo mejor seria tener una funcion que inicialice las variables globales, y ahi meto eso.
     
     pthread_t hilo_mem;
     pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
@@ -24,7 +24,14 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_interrupt, NULL);
     pthread_join(hilo_mem, NULL);    
 
-    destruir_cache();
+    limpiar_recursos();
 
     return 0;
+}
+
+void limpiar_recursos() {
+    log_destroy(logger);
+    config_destroy(config_cpu);
+    if (tlb != NULL)free(tlb);
+    destruir_cache();
 }

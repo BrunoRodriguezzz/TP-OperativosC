@@ -36,8 +36,6 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     
         log_info(logger, "PCB recibido del Kernel");
         sem_post(&sem_esperar_pcb);
-    
-        ciclo_instruccion();
     }
     
     //liberar_conexion(conexion_kernel_dispatch);
@@ -92,9 +90,11 @@ void conectar_con_memoria() {
     log_info(logger, "conectado a memoria");
 
     obtener_entradas_a_tabla(conexion_memoria);
-    
-    sem_wait(&sem_esperar_pcb);
-    
+
+    while (1) {
+        sem_wait(&sem_esperar_pcb);
+        ciclo_instruccion();
+    }
 
 }
 

@@ -21,6 +21,7 @@ int buscar_en_tlb(int pid, int pagina) {
             if (strcmp(algoritmo_tlb, "LRU") == 0) {
                 tlb[i].timestamp = obtener_timestamp(); // Solo actualiza timestamp en LRU
             }
+            pthread_mutex_unlock(&mutex_tlb);
             return tlb[i].marco;
         }
     }
