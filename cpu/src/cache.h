@@ -18,13 +18,9 @@ typedef struct {
 } pagina_modificada;
 
 extern entrada_cache* cache;
-extern pthread_mutex_t mutex_cache;
 
 // Variables globales definidas en otro lugar
 extern t_log* logger;
-extern int entradas_cache;
-extern char* reemplazo_cache;
-extern int retardo_cache;
 extern int conexion_memoria;
 extern int TAM_PAGINA;
 

@@ -1,7 +1,6 @@
 #include "tlb.h"
 
 entrada_tlb* tlb;
-pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;
 
 int obtener_timestamp() {
     struct timeval tv;

@@ -12,6 +12,18 @@ int conexion_kernel_interrupt;
 int CANT_ENTRADAS_TABLA;
 int TAM_PAGINA;
 
+// mas variables globales
+int entradas_tlb;
+char* algoritmo_tlb;
+
+int entradas_cache;
+char* reemplazo_cache;
+int retardo_cache;
+
+int cantidad_niveles;
+
 // semaforos 
 sem_t sem_esperar_pcb;
 pthread_mutex_t mutex_pcb = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_cache = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;

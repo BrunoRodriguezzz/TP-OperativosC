@@ -13,7 +13,6 @@ typedef struct {
 } entrada_tlb;
 
 extern entrada_tlb* tlb;
-extern pthread_mutex_t mutex_tlb;
 
 int obtener_timestamp();
 int buscar_en_tlb(int pid, int pagina);
