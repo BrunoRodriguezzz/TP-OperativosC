@@ -131,13 +131,14 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     }
 
     char* instruccion = list_get(lista_de_instrucciones, program_counter);
+    log_debug(loggerMemoria, "Voy a enviar: %s", instruccion);
 
     if(instruccion == NULL){
         log_error(loggerMemoria, "Instruccion en PC %d del PID %d es NULL", program_counter, pid);
         
     }
 
-    int tam_instruccion = strlen(instruccion) + 1; //por el /0 del final
+    int tam_instruccion = strlen(instruccion) + 1; //TODO Revisar
 
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = INSTRUCCION;

@@ -11,7 +11,9 @@ void ciclo_instruccion(){
 
     while(continuar_ejecucion){
         //1. FETCH
-        char* instruccion_raw = fetch(conexion_memoria);
+        char* instruccion_raw = fetch();
+        log_debug(logger, "instruccion raw: %s", instruccion_raw);
+        
         if (!instruccion_raw){
             log_info(logger, "No se recibió instrucción válida. Finalizando ciclo de instrucción.");
             break;
@@ -80,11 +82,11 @@ void escribir_en_memoria_paginas_modificadas_de_cache(int pid) {
     free(modificadas);
 }
 
-char* fetch(int conexion_memoria){
+char* fetch(){
 
-    pedir_instruccion_memoria(conexion_memoria); // PEDIMOS LA INSTRUCCION A MEMORIA
+    pedir_instruccion_memoria(); // PEDIMOS LA INSTRUCCION A MEMORIA
     
-    char* instruccion = recibir_instruccion(conexion_memoria); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write direccion valor]
+    char* instruccion = recibir_instruccion(); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write direccion valor]
 
     pthread_mutex_lock(&mutex_pcb);
     log_info(logger, "Fetch Instrucción: ## PID: %d - FETCH - Program Counter: %d", PCB_CPU->PID, PCB_CPU->PC);
@@ -341,7 +343,6 @@ void enviar_instruccion_init_proc_a_kernel(char* archivo, int tamanio){
 
 int ejecutar_dump_memory(t_instruccion* instruccion){
     enviar_instruccion_dump_memory_a_kernel();
-
     return 0;
 }
 
@@ -349,6 +350,8 @@ void enviar_instruccion_dump_memory_a_kernel() {
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = DUMP_MEMORY;  
 
+    agregar_a_paquete(paquete, &PCB_CPU->PID, sizeof(int));
+    log_debug(logger, "Enviando DUMP_MEMORY para PID: %d", PCB_CPU->PID);
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 }

@@ -82,6 +82,7 @@ void conectar_con_memoria() {
 
     // Conexión a Memoria
     conexion_memoria = crearConexionCliente(ip_memoria, puerto_memoria);
+    log_info(logger, "Conexion actual: %d", conexion_memoria);
     if (conexion_memoria == -1) {
         log_error(logger, "Fallo al conectar con Memoria");
         exit(1);
@@ -89,9 +90,10 @@ void conectar_con_memoria() {
 
     log_info(logger, "conectado a memoria");
 
-    obtener_entradas_a_tabla(conexion_memoria);
+    obtener_entradas_a_tabla();
 
-    log_debug(logger, "Tenemo entrada chavales");
+    log_debug(logger, "Tenemo entrada chavales: %d", CANT_ENTRADAS_TABLA);
+    log_info(logger, "Conexion actual: %d", conexion_memoria);
 
     while (1) {
         sem_wait(&sem_esperar_pcb);
@@ -100,9 +102,9 @@ void conectar_con_memoria() {
 
 }
 
-void obtener_entradas_a_tabla(int conexion_memoria) {
+void obtener_entradas_a_tabla() {
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = PEDIDO_CANT_ENTRADAS_A_TABLA; // TODO: agregar el op_code
+    paquete->codigo_operacion = PEDIDO_CANT_ENTRADAS_A_TABLA;
 
     int envio = 1;
 

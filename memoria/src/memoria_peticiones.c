@@ -18,10 +18,11 @@ int server_escuchar(int server_socket) {
 
 void* procesar_conexion(void* arg) {
     int cliente_fd = *(int*) arg;
+    log_debug(loggerMemoria, "Conexion actual: %d", cliente_fd);
     free(arg); // libera el malloc del main
 	while (1) {
         int cod_op = recibir_operacion(cliente_fd);
-
+        // TODO: Recibir siempre paquete.
         switch (cod_op) {
             case SOLMEMORIAKERNEL: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder 
@@ -93,6 +94,8 @@ void* procesar_conexion(void* arg) {
             case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
                 log_debug(loggerMemoria, "CPU me pidio la cantidad de entradas a la tabla");
+                t_list* informacion = recibir_paquete(cliente_fd);
+                list_destroy_and_destroy_elements(informacion, free);
                 enviarDatosCPU(cliente_fd);
                 break;
             default: // Se desconcto --> Return

@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-void obtener_entradas_a_tabla(int conexion_memoria);
+void obtener_entradas_a_tabla();
 void ciclo_instruccion();
 
 #endif

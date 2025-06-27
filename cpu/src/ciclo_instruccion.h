@@ -32,7 +32,7 @@ typedef struct{
     int num_parametros;
 } t_instruccion;
 
-char* fetch(int conexion_memoria);
+char* fetch();
 t_instruccion* decode(char* instruccion);
 void execute(t_instruccion* instruccion);
 void ejecutar_instruccion(t_list* instruccion);

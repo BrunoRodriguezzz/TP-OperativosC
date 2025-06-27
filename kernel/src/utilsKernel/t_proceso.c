@@ -128,7 +128,7 @@ bool ordenEstimacion(void* a, void* b) {
 }
 
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
-    t_proceso* proceso = (t_proceso*) arg;
+    t_proceso* proceso = (t_proceso*) arg; // TODO: Incrementar veces en EXIT +1
     if(informarFinalizacionProceso(proceso->pcb->PID)) {
         sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 
@@ -185,5 +185,5 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
 void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {
     char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
 
-    log_info(loggerKernel, "##  (<%d>) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+    log_info(loggerKernel, "##  (%d) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
 }
