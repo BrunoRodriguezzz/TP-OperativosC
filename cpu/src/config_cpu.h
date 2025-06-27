@@ -12,8 +12,8 @@ extern char* ip_kernel;
 extern char* puerto_dispatch;
 extern char* puerto_interrupt;
 
-extern char* log_level;
+extern t_log_level log_level;
 
-void levantar_configuracion(char* path_config);
+void levantar_configuracion(char* path_config, char* log_file_name);
 
 #endif

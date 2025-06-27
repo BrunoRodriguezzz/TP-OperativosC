@@ -296,3 +296,19 @@ int realizar_dump(int pid) {
     free(pid_string);
     return dump(proceso); // Realizo el dump del proceso
 }
+
+void enviarDatosCPU(int socket_cpu) {
+    // Conseguir los datos.
+    int entradas = config_memoria->entradas_por_tabla; // Cantidad de entradas por tabla
+    int tamanio_pagina = config_memoria->tam_pagina; // Tamaño de la página
+
+    // Armo paquete
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = PEDIDO_CANT_ENTRADAS_A_TABLA;
+    agregar_a_paquete(paquete, &entradas, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio_pagina, sizeof(int));
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+
+    log_debug(loggerMemoria, "Enviando cantidad de entradas a CPU: %d", entradas);
+}

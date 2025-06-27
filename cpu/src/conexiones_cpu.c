@@ -91,6 +91,8 @@ void conectar_con_memoria() {
 
     obtener_entradas_a_tabla(conexion_memoria);
 
+    log_debug(logger, "Tenemo entrada chavales");
+
     while (1) {
         sem_wait(&sem_esperar_pcb);
         ciclo_instruccion();
@@ -108,15 +110,23 @@ void obtener_entradas_a_tabla(int conexion_memoria) {
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
-    int size;
-    void* buffer = recibir_buffer(&size, conexion_memoria);
+    log_debug(logger, "Esperando respuesta de Memoria para obtener entradas a tabla");
 
-    int offset = 0;
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (codigo_operacion != PEDIDO_CANT_ENTRADAS_A_TABLA) {
+        log_error(logger, "Error al recibir la respuesta de Memoria para obtener entradas a tabla");
+        exit(1);
+    }
 
-    //t_buffer* buffer = recibir_buffer(conexion_memoria); IMPORTANTE: Hay que mandar en memoria en ese orden
-    memcpy(&CANT_ENTRADAS_TABLA, buffer + offset, sizeof(int)); // es global CANT_ENTRADAS_TABLA
-    offset += sizeof(int);
-    memcpy(&TAM_PAGINA, buffer + offset, sizeof(int)); // es global TAM_PAGINA
+    t_list* lista = recibir_paquete(conexion_memoria);
+    if (list_size(lista) < 2) {
+        log_error(logger, "Error al recibir la lista de entradas a tabla desde Memoria");
+        list_destroy(lista);
+        exit(1);
+    }
+    
+    memcpy(&CANT_ENTRADAS_TABLA, list_get(lista, 0), sizeof(int)); // es global CANT_ENTRADAS_TABLA
+    memcpy(&TAM_PAGINA, list_get(lista, 1), sizeof(int)); // es global TAM_PAGINA
 
-    eliminar_buffer(buffer);
+    list_destroy_and_destroy_elements(lista, free);
 }

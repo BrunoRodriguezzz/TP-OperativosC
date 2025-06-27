@@ -6,7 +6,7 @@
 #include <utils/logger.h>
 #include <utils/config.h>
 #include <threads.h>
-#include "config_cpu.h"
+#include <config_cpu.h>
 #include <commons/log.h>
 #include <commons/string.h>
 #include <commons/config.h>

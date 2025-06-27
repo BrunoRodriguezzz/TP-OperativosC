@@ -6,8 +6,9 @@ char* puerto_memoria;
 char* ip_kernel;
 char* puerto_dispatch;
 char* puerto_interrupt;
+t_log_level log_level;
 
-void levantar_configuracion(char* path_config) {
+void levantar_configuracion(char* path_config, char* log_file_name) {
     config_cpu = iniciar_config(path_config);
 
     // Inicializar datos de memoria
@@ -45,6 +46,9 @@ void levantar_configuracion(char* path_config) {
     entradas_cache = config_get_int_value(config_cpu, "ENTRADAS_CACHE");
     reemplazo_cache = config_get_string_value(config_cpu, "REEMPLAZO_CACHE");
     retardo_cache = config_get_int_value(config_cpu, "RETARDO_CACHE");
+    t_log_level log_level = log_level_from_string(config_get_string_value(config_cpu, "LOG_LEVEL"));
+
+    logger = log_create(log_file_name, "CPU", true, log_level);
 
     if (entradas_cache > 0) {
         inicializar_cache();
@@ -53,5 +57,5 @@ void levantar_configuracion(char* path_config) {
     }
 
     // Inicializar nivel de log
-    char* log_level = config_get_string_value(config_cpu, "LOG_LEVEL");
+    
 }

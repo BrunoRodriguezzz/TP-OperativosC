@@ -90,6 +90,11 @@ void* procesar_conexion(void* arg) {
                 usleep(config_memoria->retardo_memoria); 
                 log_debug(loggerMemoria, "CPU me hizo un pedido de lectura de memoria");
                 manejar_read_memoria(cliente_fd);
+            case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
+                usleep(config_memoria->retardo_memoria); 
+                log_debug(loggerMemoria, "CPU me pidio la cantidad de entradas a la tabla");
+                enviarDatosCPU(cliente_fd);
+                break;
             default: // Se desconcto --> Return
                 return NULL;
             }
