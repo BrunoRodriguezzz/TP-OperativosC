@@ -28,30 +28,6 @@ void ciclo_instruccion(){
         execute(instruccion); 
         pthread_mutex_unlock(&mutex_pcb);
         
-        // if(!seguir){
-        //     if(instruccion->opcode == opcode_EXIT){
-        //         log_info(logger, "Proceso finalizado por EXIT");
-        //     } else{
-        //         log_info(logger, "Proceso bloqueado. Devolviendo control al Kernel");
-        //     }
-        //     continuar_ejecucion = false;
-        //     pthread_mutex_lock(&mutex_pcb);
-        //     limpiar_proceso_actual();
-        //     pthread_mutex_unlock(&mutex_pcb);
-        //     destruir_instruccion(instruccion);
-        //     break;
-        // }
-
-        // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
-        // (Asumiendo que execute() ya envió el paquete al Kernel)
-        // if ((instruccion->opcode) == opcode_EXIT) {
-        //     continuar_ejecucion = false;
-        //     log_info(logger, "Proceso finalizado por EXIT");
-        //     pthread_mutex_lock(&mutex_pcb);
-        //     limpiar_proceso_actual();
-        //     pthread_mutex_unlock(&mutex_pcb);
-        // }
-        
         if (esBloquente(instruccion)) {
             continuar_ejecucion = false;
             log_debug(logger, "Proceso finalizado/bloqueado por %d", instruccion->opcode);
@@ -302,9 +278,7 @@ int ejecutar_read(t_instruccion* instruccion) {
 
     return 0;
 }
-
-
-//SYSCALLS
+1
 
  int ejecutar_io(t_instruccion* instruccion) {
      if (instruccion->num_parametros < 2) {
