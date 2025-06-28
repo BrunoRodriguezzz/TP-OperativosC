@@ -28,18 +28,28 @@ int dump(t_proceso* proceso) {
 }
 
 char* generarRutaArchivoDump(int pid) {
-    char* timestamp = temporal_get_string_time(" - %Y/%m/%d-%H:%M:%S"); // Obtengo el timestamp actual en formato " - YYYY/MM/DD-HH:MM:SS"
-    char* PID = string_itoa(pid); // Convierto el PID a string
-    char* nombreArchivo = string_new(); // Creo un nuevo string vacío
-    string_append(&nombreArchivo, PID); // Concateno el PID al nuevo string
-    string_append(&nombreArchivo, timestamp); // Concateno el timestamp al nuevo string
-    string_append(&nombreArchivo, ".dmp"); // Agrego la extensión .dmp al nombre del archivo
-    char* rutaCompleta = string_from_format("%s/%s", config_memoria->dump_path, nombreArchivo); // Concateno la ruta de los dumps con el nombre del archivo
-    free(nombreArchivo); // Libero la memoria del nombre del archivo sin la ruta
-    free(PID); // Libero la memoria del PID convertido a string
-    free(timestamp); // Libero la memoria del timestamp
-    return rutaCompleta; // Devuelvo la ruta completa del archivo
+    // 1) Timestamp con guiones y sin barras
+    char* timestamp = temporal_get_string_time("%Y-%m-%d_%H-%M-%S");
+    
+    // 2) Convertir PID a string
+    char* pid_str = string_itoa(pid);
+
+    // 3) Construir la ruta completa (nota: si dump_path termina en "/", queda una sola)
+    //    Quedaría algo como "/home/.../dump_files/123-2025-06-28_16-05-30.dmp"
+    char* rutaCompleta = string_from_format(
+        "%s%s-%s.dmp",
+        config_memoria->dump_path,
+        pid_str,
+        timestamp
+    );
+
+    // 4) Liberar memoria intermedia
+    free(timestamp);
+    free(pid_str);
+
+    return rutaCompleta;
 }
+
 
 t_dump* conseguirContenidoDump(t_proceso* proceso) {
     t_dump* dump = malloc(sizeof(t_dump)); // Reservo memoria para el dump

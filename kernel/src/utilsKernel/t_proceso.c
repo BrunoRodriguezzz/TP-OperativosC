@@ -17,6 +17,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
         log_error(loggerKernel, "Error al crear el proceso");
         return NULL;
     }
+    nuevoProceso->estadoActual = NEW; // Estado inicial del proceso
     
     nuevoProceso->pcb = crearPCB();
     if (nuevoProceso->pcb == NULL) {
@@ -94,6 +95,9 @@ void destruirProceso(t_proceso* proceso) {
         free(proceso->rutaArchivoPseudocodigo);
         destruirPCB(proceso->pcb);
         free(proceso);
+        proceso->rutaArchivoPseudocodigo = NULL; // Asignar NULL al puntero después de liberar la memoria
+        proceso->pcb = NULL; // Asignar NULL al puntero después de liberar la
+        proceso = NULL; // Asignar NULL al puntero después de liberar la memoria
     }
 }
 
@@ -129,6 +133,7 @@ bool ordenEstimacion(void* a, void* b) {
 
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
     t_proceso* proceso = (t_proceso*) arg; // TODO: Incrementar veces en EXIT +1
+    removerDeCola(proceso);
     if(informarFinalizacionProceso(proceso->pcb->PID)) {
         sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 
@@ -179,6 +184,7 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
     temporal_destroy(proceso->temporizador); // Destruyo el temporizador
     proceso->temporizador = temporal_create(); // Creo un nuevo temporizador
 
+    proceso->estadoActual = estadoNuevo; // Actualizo el estado actual del proceso
     logearCambioEstado(proceso, estadoActual, estadoNuevo);
 }
 
@@ -186,4 +192,10 @@ void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_
     char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
 
     log_info(loggerKernel, "##  (%d) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+}
+
+void removerDeCola(t_proceso* proceso) {
+    char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+    t_list* cola = dictionary_get(diccionarioColasDeEstados, estados[proceso->estadoActual]);
+    list_remove_element(cola, proceso);
 }

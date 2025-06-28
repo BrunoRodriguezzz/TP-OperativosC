@@ -32,6 +32,7 @@ typedef struct { // Esta es la informacion que maneja el Kernel del proceso.
     int metricas[ESTADOS_CANTIDAD]; // Contador de veces que estuvo en cada estado.
     int64_t tiempos[ESTADOS_CANTIDAD]; // Tiempo que estuvo en cada estado.
     t_temporal* temporizador; // Temporizador propio del proceso. 
+    estado_proceso estadoActual; // Estado actual del proceso
 } t_proceso;
 
 t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso);
@@ -49,5 +50,6 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
 void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo);
 bool ordenEstimacion(void* a, void* b);
 void agregarReadySegunAlgoritmo(t_proceso* proceso);
+void removerDeCola(t_proceso* proceso);
 
 #endif /* _T_PROCESO_H */
