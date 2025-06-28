@@ -107,7 +107,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
           crearProceso(rutaArchivo, tamanio);
-          list_destroy_and_destroy_elements(listaProceso, free); // ! Puede traernos problemas si se libera el nombre del arhivo.
+          list_destroy_and_destroy_elements(listaProceso, free); // ! Puede traernos problemas si se libera el nombre del archivo.
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso). Resolver cuando se implmente en CPU.
           break;
         case EXIT: // Nos llega sin parametros.
@@ -119,7 +119,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
-          int pid = atoi(list_get(lista, 0)); // Obtengo el PID del proceso
+          int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           log_debug(loggerKernel, "El tamaño de la lista es: %d", list_size(lista));
           log_debug(loggerKernel, "El PID que me llego es: %d", pid);
           t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
