@@ -278,7 +278,7 @@ int ejecutar_read(t_instruccion* instruccion) {
 
     return 0;
 }
-1
+
 
  int ejecutar_io(t_instruccion* instruccion) {
      if (instruccion->num_parametros < 2) {
