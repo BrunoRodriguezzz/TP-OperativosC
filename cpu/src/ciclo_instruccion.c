@@ -192,6 +192,7 @@ bool esBloquente(t_instruccion* instruccion){
         case opcode_IO:
         case opcode_DUMP_MEMORY:
         case opcode_INIT_PROC:
+        case EXIT:
             return true;
         default:
             return false;
