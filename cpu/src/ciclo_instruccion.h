@@ -34,7 +34,8 @@ typedef struct{
 
 char* fetch();
 t_instruccion* decode(char* instruccion);
-bool execute(t_instruccion* instruccion);
+void execute(t_instruccion* instruccion);
+bool esBloquente(t_instruccion* instruccion);
 void ejecutar_instruccion(t_list* instruccion);
 tipo_opcode obtener_opcode(char* nombre);
 int ejecutar_noop();
