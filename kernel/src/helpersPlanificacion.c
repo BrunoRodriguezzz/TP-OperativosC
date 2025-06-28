@@ -303,7 +303,7 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
 
         // Pasamos a la cola de SUSP_BLOCKED 
         pthread_mutex_lock(&cola_susp_block);
-          t_list* colaSuspBloqueados = dictionary_get(diccionarioColasDeEstados, "SUSP_BLOCKED");
+          t_list* colaSuspBloqueados = dictionary_get(diccionarioColasDeEstados, "SUSPBLOCKED");
           list_add(colaSuspBloqueados, proceso);
         pthread_mutex_unlock(&cola_susp_block);
 
