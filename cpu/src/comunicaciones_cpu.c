@@ -28,7 +28,7 @@ char* recibir_instruccion(){
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
     t_list* lista = recibir_paquete(conexion_memoria);
     log_debug(logger, "tamaño lista: %d", list_size(lista));
-    log_debug(logger, "primer elemento de la lista: %d", list_get(lista, 1));
+    log_debug(logger, "primer elemento de la lista: %p", list_get(lista, 1));
 
     log_debug(logger, "codigo de operacion: %d", codigo_operacion);
 

@@ -25,18 +25,31 @@ void ciclo_instruccion(){
 
         //3.EXECUTE
         pthread_mutex_lock(&mutex_pcb);
-        execute(instruccion); 
+        bool seguir = execute(instruccion); 
         pthread_mutex_unlock(&mutex_pcb);
         
-        // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
-        // (Asumiendo que execute() ya envió el paquete al Kernel)
-        if ((instruccion->opcode) == opcode_EXIT) {
+        if(!seguir){
+            if(instruccion->opcode == opcode_EXIT){
+                log_info(logger, "Proceso finalizado por EXIT");
+            } else{
+                log_info(logger, "Proceso bloqueado. Devolviendo control al Kernel");
+            }
             continuar_ejecucion = false;
-            log_info(logger, "Proceso finalizado por EXIT");
             pthread_mutex_lock(&mutex_pcb);
             limpiar_proceso_actual();
             pthread_mutex_unlock(&mutex_pcb);
+            destruir_instruccion(instruccion);
+            break;
         }
+        // 3. Verificar si fue EXIT (sin necesidad de recibir confirmación)
+        // (Asumiendo que execute() ya envió el paquete al Kernel)
+        // if ((instruccion->opcode) == opcode_EXIT) {
+        //     continuar_ejecucion = false;
+        //     log_info(logger, "Proceso finalizado por EXIT");
+        //     pthread_mutex_lock(&mutex_pcb);
+        //     limpiar_proceso_actual();
+        //     pthread_mutex_unlock(&mutex_pcb);
+        // }
 
         //4. verifica si hay interrupciones
         if(atomic_load(&interrupt_flag)){
@@ -135,7 +148,7 @@ tipo_opcode obtener_opcode(char* nombre){
     return -1;
 }
 
-void execute(t_instruccion* instruccion){ 
+bool execute(t_instruccion* instruccion){ 
 
     tipo_opcode opcode = instruccion->opcode;
     char** params = instruccion->parametros;
@@ -165,20 +178,20 @@ void execute(t_instruccion* instruccion){
             log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
                 PCB_CPU->PID, params[0], params[1]);
                 evita_incrementar_pc = ejecutar_io(instruccion);
-            break;
+            return false; //proceso bloqueado
         case opcode_INIT_PROC:
             log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
                 PCB_CPU->PID, params[0], params[1]);
                 evita_incrementar_pc = ejecutar_init_proc(instruccion);
-            break;
+            return false; //proceso bloqueado
         case opcode_DUMP_MEMORY:
             log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY", PCB_CPU->PID);
             evita_incrementar_pc = ejecutar_dump_memory(instruccion);
-            break;
+            return false; //proceso bloqueado
         case opcode_EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", PCB_CPU->PID);
             evita_incrementar_pc = ejecutar_exit(instruccion);
-            break;
+            return false; //proceso bloqueado
         default:
             log_error(logger, "Instrucción desconocida para PID %d", PCB_CPU->PID);
             break;
