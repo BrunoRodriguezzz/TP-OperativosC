@@ -27,9 +27,18 @@ int dump(t_proceso* proceso) {
     return rta; // Devuelvo la respuesta de si se pudo guardar el dump o no.
 }
 
+char* generar_timestamp_manual() {
+    time_t now = time(NULL);
+    struct tm* t = localtime(&now);
+    char* buffer = malloc(20); // YYYY-MM-DD_HH-MM-SS + null
+    strftime(buffer, 20, "%Y-%m-%d_%H-%M-%S", t);
+    return buffer;
+}
+
+
 char* generarRutaArchivoDump(int pid) {
     // 1) Timestamp con guiones y sin barras
-    char* timestamp = temporal_get_string_time("%Y-%m-%d_%H-%M-%S");
+    char* timestamp = generar_timestamp_manual();
     
     // 2) Convertir PID a string
     char* pid_str = string_itoa(pid);
@@ -101,7 +110,6 @@ int guardarDumpEnArchivo(char* rutaArchivo, t_dump* contenidoDump) {
         void* contenido = list_get(contenidoDump->contenido_memoria, i);
         fwrite(contenido, config_memoria->tam_pagina, 1, archivo); // Escribo cada contenido de memoria del proceso
     }
-
 
     fclose(archivo); // Cierro el archivo
     log_debug(loggerMemoria, "Dump guardado correctamente en: %s", rutaArchivo);

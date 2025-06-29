@@ -120,10 +120,8 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
-          log_debug(loggerKernel, "El tamaño de la lista es: %d", list_size(lista));
-          log_debug(loggerKernel, "El PID que me llego es: %d", pid);
           t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
-          bloquearProceso(procesoDump); // Paso el proceso a BLOCKED 
+          bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 
           if(pedirDumpMemoria(pid)) { // Es bloqueante.
             desbloquearProceso(procesoDump); // Desbloqueo el proceso que estaba bloqueado por el dump de memoria
           }
@@ -133,23 +131,23 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           break;
         case IO: {
-                // 1) Recibo los parámetros de la syscall
-                t_list* args = recibir_paquete(conexionCPU->conexion);
-                char* id_io    = list_get(args, 0);
-                int   tiempo_ms = atoi(list_get(args, 1));
-                list_destroy_and_destroy_elements(args, free);
+            // 1) Recibo los parámetros de la syscall
+            t_list* args = recibir_paquete(conexionCPU->conexion);
+            char* id_io    = list_get(args, 0);
+            int   tiempo_ms = atoi(list_get(args, 1));
+            list_destroy_and_destroy_elements(args, free);
 
-                // 2) Obtengo el t_proceso que está ejecutando esta CPU
-                t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
+            // 2) Obtengo el t_proceso que está ejecutando esta CPU
+            t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
 
-                // 3) Delego toda la lógica de I/O al io_manager
-                manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
-                break;
-            }
-            default: {
-                log_error(loggerKernel, "Operación desconocida: %d", codigoOperacion);
-                break;
-            }
+            // 3) Delego toda la lógica de I/O al io_manager
+            manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
+            break;
+          }
+        default: {
+          log_error(loggerKernel, "Operación desconocida: %d", codigoOperacion);
+          break;
+        }
       }
   }
 }
@@ -226,8 +224,13 @@ void solicitarSWAP(t_proceso* proceso) {
 
 // -----------------------------------------BLOQUEO / DESBLOQUEO-----------------------------------------
 
-void bloquearProceso(t_proceso* proceso) { //TODO: Revisar.
+void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
   // Entiendo que siempre que lo bloquea estaba en EXEC.
+
+  // La cpu esta libre:
+  cpu->libre = true; // La CPU queda libre
+  cpu->pidEjecutando = -1; // No hay ningun proceso ejecutando
+  sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
 
   pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
   t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");

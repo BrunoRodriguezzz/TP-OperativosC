@@ -26,7 +26,7 @@ bool estaLibre(void* conexionCPU);
 void enviarInterruptCPU(t_conexionCPU* cpu, int motivo);
 
 // Bloqueo / desbloqueo
-void bloquearProceso(t_proceso* p);
+void bloquearProceso(t_proceso* p, t_conexionCPU* cpu);
 void desbloquearProceso(t_proceso* p);
 void iniciarTemporizador(void* arg);
 

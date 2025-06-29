@@ -44,7 +44,13 @@ void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int 
     }
 
     // bloqueo y encolo
-    bloquearProceso(proceso);
+    t_conexionCPU* cpu = encontrarCpuPorPid(proceso->pcb->PID);
+    if (cpu == NULL) {
+        log_error(loggerKernel, "No se encontró CPU para PID %d", proceso->pcb->PID);
+        finalizarProceso(proceso);
+        return;
+    }
+    bloquearProceso(proceso, cpu);
     queue_push(dev->cola_bloqueados, proceso);
 
     // intento despachar a instancia libre
