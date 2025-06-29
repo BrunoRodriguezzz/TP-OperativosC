@@ -120,7 +120,9 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
+          int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
           t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
+          procesoDump->pcb->PC = pc; // Actualizo el PC del proceso
           bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 
           if(pedirDumpMemoria(pid)) { // Es bloqueante.
             desbloquearProceso(procesoDump); // Desbloqueo el proceso que estaba bloqueado por el dump de memoria

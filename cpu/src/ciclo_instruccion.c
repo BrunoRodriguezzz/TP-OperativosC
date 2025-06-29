@@ -356,9 +356,9 @@ int ejecutar_dump_memory(t_instruccion* instruccion){
 
 void enviar_instruccion_dump_memory_a_kernel() {
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = DUMP_MEMORY;  
-
+    paquete->codigo_operacion = DUMP_MEMORY;
     agregar_a_paquete(paquete, &PCB_CPU->PID, sizeof(int));
+    agregar_a_paquete(paquete, &PCB_CPU->PC, sizeof(int)); // Agregar PC actual
     log_debug(logger, "Enviando DUMP_MEMORY para PID: %d", PCB_CPU->PID);
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
