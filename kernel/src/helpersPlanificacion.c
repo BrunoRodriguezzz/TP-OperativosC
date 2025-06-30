@@ -101,7 +101,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
           t_list* listaProceso = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
           char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
-          int tamanio = atoi(list_get(listaProceso, 1)); // TODO: Esta parte puede estar mal.
+          int tamanio = *(int*) list_get(listaProceso, 1); // TODO: Esta parte puede estar mal.
           crearProceso(rutaArchivo, tamanio);
           list_destroy_and_destroy_elements(listaProceso, free); // ! Puede traernos problemas si se libera el nombre del archivo.
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso). Resolver cuando se implmente en CPU.
@@ -112,6 +112,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           // Esto no se si es asi pero bueno entiendo que funciona asi:
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
+          sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
           return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.

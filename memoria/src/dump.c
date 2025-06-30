@@ -59,7 +59,6 @@ char* generarRutaArchivoDump(int pid) {
     return rutaCompleta;
 }
 
-
 t_dump* conseguirContenidoDump(t_proceso* proceso) {
     t_dump* dump = malloc(sizeof(t_dump)); // Reservo memoria para el dump
     dump->proceso = proceso; // Asigno el proceso al dump
@@ -81,7 +80,7 @@ t_dump* conseguirContenidoDump(t_proceso* proceso) {
     dump->contenido_memoria = contenidoPaginas; // Asigno el contenido de las páginas al dump
 
     free(pid);
-    list_destroy_and_destroy_elements(listaPaginas, free); // Destruyo la lista de páginas y libero la memoria de cada página
+    list_destroy(listaPaginas); // Destruyo la lista de páginas y libero la memoria de cada página
 
     return dump; // Devuelvo el dump con el contenido del proceso
 }
