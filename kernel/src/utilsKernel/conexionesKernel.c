@@ -59,7 +59,7 @@ bool solicitarEspacioMemoria(int tamanio) { // Cada conexión es efímera
         t_list* lst = recibir_paquete(conn);
         int r;
         memcpy(&r, list_get(lst,0), sizeof(int));
-        list_destroy(lst);
+        list_destroy_and_destroy_elements(lst, free);
         ok = (r == 1);
         if (!ok) log_error(loggerKernel, "Memoria denegada (rta=%d)", r);
     } else {

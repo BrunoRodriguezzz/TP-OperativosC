@@ -26,7 +26,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
         return NULL;
     }
     
-    nuevoProceso->rutaArchivoPseudocodigo = strdup(rutaArchivoPseudocodigo);
+    nuevoProceso->rutaArchivoPseudocodigo = strdup(rutaArchivoPseudocodigo); // -> Puedo liberar la rutaArchivoPseudocodigo que me llega por parametro
     nuevoProceso->tamanioProceso = tamanioProceso;
     nuevoProceso->estimacion = configKernel->estimacionInicial; // Estimación inicial
     
@@ -36,29 +36,31 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     agregarNew(nuevoProceso); // Agregar a la cola NEW, una especie de monitor.
     nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
     aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
+
+    //! free(rutaArchivoPseudocodigo); // Libero la memoria del archivo FALLA
     
     return nuevoProceso;
 }
 
 void agregarNew(t_proceso* proceso) { 
     // Es el unico q no tiene gestionar métricas o temporizadores. (porque siempre se cargan en ready)
-    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
-        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
-        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, "NEW");
-        list_add(colaNew, proceso);
-        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+    pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
+    t_list* colaNew = dictionary_get(diccionarioColasDeEstados, "NEW");
+
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) { // -> Lo único que cambia es el orden de ingreso a la cola.
+        list_add(colaNew, proceso); // FIFO -> Al final de la cola
         sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP") == 0) {
-        pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola de NEW
-        t_list* colaNew = dictionary_get(diccionarioColasDeEstados, "NEW");
-        list_add_sorted(colaNew, proceso, ordenTamanio);
-        pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+        list_add_sorted(colaNew, proceso, ordenTamanio); // PMCP -> Ordenado por tamaño del proceso, de menor a mayor
         sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador largo plazo pueda actuar.
     }
     else {
         log_error(loggerKernel, "Algoritmo inválido en la configuracion: %s", configKernel->algoritmo_ingreso_a_ready);
     }
+
+    pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
+    // El post no está por fuera porque en caso de una algoritmo inválido, no quiero que se desbloquee el planificador de largo plazo.
 }
 
 void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //Puedo pasar de NEW -> READY o BLOCKED -> READY o SUSP_BLOCKED -> SUSP_READY.
@@ -76,18 +78,17 @@ void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //P
 }
 
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
-    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) {
-        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
+    pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+    t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
+
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) { // Solo cambia el orden de ingreso a la cola.
         list_add(colaReady, proceso);
-        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
     }
     else { // Es SJF o SRT (SJF con desalojo)
-        pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
         list_add_sorted(colaReady, proceso, ordenEstimacion);
-        pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
     }
+
+    pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
 }
 
 void destruirProceso(t_proceso* proceso) {
@@ -102,15 +103,13 @@ void destruirProceso(t_proceso* proceso) {
 }
 
 void inicializarMetricas(int vector[ESTADOS_CANTIDAD]) {
-    for (int i = 0; i < ESTADOS_CANTIDAD; i++)
-    {
+    for (int i = 0; i < ESTADOS_CANTIDAD; i++) {
         vector[i] = 0;
     }
 }
 
 void inicializarTiempos(int64_t vector[ESTADOS_CANTIDAD]) {
-    for (int i = 0; i < ESTADOS_CANTIDAD; i++)
-    {
+    for (int i = 0; i < ESTADOS_CANTIDAD; i++) {
         vector[i] = 0;
     }
 }
@@ -132,8 +131,14 @@ bool ordenEstimacion(void* a, void* b) {
 }
 
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
-    t_proceso* proceso = (t_proceso*) arg; // TODO: Incrementar veces en EXIT +1
+    t_proceso* proceso = (t_proceso*) arg; 
     removerDeCola(proceso);
+    aumentarContadorEnEstado(EXIT_ESTADO, proceso);
+
+    // Consigo el tiempo que estuvo en el estado antes de ser finalizado
+    proceso->tiempos[proceso->estadoActual] += temporal_gettime(proceso->temporizador);
+    temporal_destroy(proceso->temporizador); // Destruyo el temporizador del proceso
+
     if(informarFinalizacionProceso(proceso->pcb->PID)) {
         sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.
 

@@ -19,19 +19,20 @@ void* planificadorLargoPlazo() {
     }
 }
 
-void procesarCola(char* estado, pthread_mutex_t* mutex, void (*accion)(t_proceso*)) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
+void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*)) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
     pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
-    t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
+    t_list* cola = dictionary_get(diccionarioColasDeEstados, estado); // Obtengo la cola del estado: SUSP_READY o NEW
     pthread_mutex_unlock(mutex); // Desbloqueo el mutex
     t_proceso* proceso;
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-            accion(proceso); // Llamo a la función pasada como parámetro
-            pasarProcesoAReady(proceso, NEW);
-            pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
-            list_remove(cola, 0);
-            pthread_mutex_unlock(mutex); // Desbloqueo el mutex
+            if(accion(proceso)) { // Se creo el proceso o salio bien el SWAP_OUT
+                pasarProcesoAReady(proceso, NEW);
+                pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
+                list_remove(cola, 0); // Saco el proceso de la cola
+                pthread_mutex_unlock(mutex); // Desbloqueo el mutex
+            } 
         } else {
             break;
         }
@@ -51,7 +52,7 @@ void terminal() {
     iniciarPlanificacionLargoPlazo();
 }
 
-void enviarInformacionMemoria(t_proceso* proceso) {
+bool enviarInformacionMemoria(t_proceso* proceso) {
     // Envio el tamanio, el archivo y el pid a memoria.
     int tamanio = proceso->tamanioProceso;
     char* rutaArchivo = proceso->rutaArchivoPseudocodigo;
@@ -60,8 +61,7 @@ void enviarInformacionMemoria(t_proceso* proceso) {
     // Envio a memoria
     int conexionMemoria = crearConexionMemoria();
     if (conexionMemoria == -1) {
-        log_error(loggerKernel, "No se pudo conectar a la memoria");
-        return;
+        return false; // No se pudo conectar a memoria
     }
 
     t_paquete* paquete = crear_paquete();
@@ -75,16 +75,21 @@ void enviarInformacionMemoria(t_proceso* proceso) {
 
     int respuesta;
     recv(conexionMemoria, &respuesta, sizeof(int), 0); // De esta forma espero a que memoria termine de crear el proceso.
-
     close(conexionMemoria);
+
+    if(respuesta != 1) {
+        log_error(loggerKernel, "No se pudo crear el proceso en memoria. Respuesta: %d", respuesta);
+        return false;
+    }
+    return true; // Proceso creado exitosamente en memoria
 }
 
-void solicitarSwapOut(t_proceso* proceso) {
+bool solicitarSwapOut(t_proceso* proceso) {
     // Enviar a memoria el pedido de swap out
     int conexionMemoria = crearConexionMemoria();
     if (conexionMemoria == -1) {
         log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar swap out");
-        return;
+        return false;
     }
 
     t_paquete* paquete = crear_paquete();
@@ -95,8 +100,13 @@ void solicitarSwapOut(t_proceso* proceso) {
 
     int respuesta;
     recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
-
     close(conexionMemoria);
+
+    if (respuesta != 1) {
+        log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+        return false; // No se pudo realizar el swap out
+    }
+    return true;
 }
 
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {

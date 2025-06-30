@@ -7,7 +7,7 @@
 #include <commons/collections/queue.h>
 
 // Procesos
-t_proceso* conseguirProcesoPorPID(int pid);
+t_proceso* conseguirProcesoPorPID(int pid); // Busca en la cola exec
 
 // CPU dispatch
 t_conexionCPU* encontrarCPULibre(void);

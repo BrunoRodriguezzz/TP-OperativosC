@@ -378,6 +378,7 @@ void enviar_instruccion_exit_a_kernel() {
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 }
+
 void devolver_proceso_a_kernel(){
 
     t_paquete* paquete = crear_paquete();

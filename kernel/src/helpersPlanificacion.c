@@ -1,6 +1,5 @@
 #include <helpersPlanificacion.h>
 
-
 t_proceso* conseguirProcesoPorPID(int pid) {
   pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
   t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
@@ -12,10 +11,10 @@ t_proceso* conseguirProcesoPorPID(int pid) {
     if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
       break;
     }
+    proceso = NULL; // Si no coincide, sigo buscando
   }
   if(proceso == NULL) {
     log_error(loggerKernel, "No se encontro el proceso con PID %d", pid);
-    return NULL;
   }
   return proceso; // Devuelvo el proceso
 }
@@ -26,10 +25,7 @@ t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que n
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
   log_debug(loggerKernel, "Encontre una CPU libre: %d", conexionCPU->conexion);
-  list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
-  if(conexionCPU == NULL) {
-    return NULL; // No hay CPU libres
-  }
+  // TODO: No se si es necesario liberar la lista, me parece que me da los mismos punteros de conexiones que el diccionario.
   return conexionCPU; // Devuelvo la conexión de la primera CPU libre.
 }
 
@@ -89,6 +85,7 @@ void enviarProcesoACPU(t_proceso* proceso) {
   }
   else {
     conexionCPU->libre = false; // La CPU ya no esta libre, porque le voy a enviar un proceso.
+    conexionCPU->pidEjecutando = proceso->pcb->PID; // Le asigno el PID del proceso que va a ejecutar.
     log_debug(loggerKernel, "Enviando proceso %d a la CPU %d", proceso->pcb->PID, conexionCPU->conexion);
     enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
     pthread_t hiloCPU;
@@ -132,20 +129,32 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           }
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           break;
-        case IO: {
-            // 1) Recibo los parámetros de la syscall
-            t_list* args = recibir_paquete(conexionCPU->conexion);
-            char* id_io    = list_get(args, 0);
-            int   tiempo_ms = atoi(list_get(args, 1));
-            list_destroy_and_destroy_elements(args, free);
+        case IO:
+          // 1) Recibo los parámetros de la syscall
+          t_list* args = recibir_paquete(conexionCPU->conexion);
+          char* id_io    = list_get(args, 0);
+          int   tiempo_ms = atoi(list_get(args, 1));
+          list_destroy_and_destroy_elements(args, free);
 
-            // 2) Obtengo el t_proceso que está ejecutando esta CPU
-            t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
+          // 2) Obtengo el t_proceso que está ejecutando esta CPU
+          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
 
-            // 3) Delego toda la lógica de I/O al io_manager
-            manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
-            break;
+          // 3) Delego toda la lógica de I/O al io_manager
+          manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
+          break;
+        case INTERRUPCION: // Cuando interrumpo a CPU Me manda un paquete para actualizarme el pc de ese proceso. Recibo PID y PC
+          t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
+          int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
+          int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
+          t_proceso* procesoInterrumpido = conseguirProcesoPorPID(pidInterrumpido); // Consigo el proceso por el PID
+          if(procesoInterrumpido == NULL) {
+            log_error(loggerKernel, "No se encontro el proceso con PID %d para interrumpir", pidInterrumpido);
           }
+          else {
+            procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
+          }
+          list_destroy_and_destroy_elements(listaInterrupcion, free);
+          break;
         default: {
           log_error(loggerKernel, "Operación desconocida: %d", codigoOperacion);
           break;
