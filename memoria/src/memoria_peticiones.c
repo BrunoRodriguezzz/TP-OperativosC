@@ -87,7 +87,7 @@ void* procesar_conexion(void* arg) {
                 manejar_write_memoria(cliente_fd);
                 break;
             case OP_READ_MEMORIA: //DESDE CPU
-                usleep(config_memoria->retardo_memoria); 
+                usleep(config_memoria->retardo_memoria);
                 log_debug(loggerMemoria, "CPU me hizo un pedido de lectura de memoria");
                 manejar_read_memoria(cliente_fd);
             case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
