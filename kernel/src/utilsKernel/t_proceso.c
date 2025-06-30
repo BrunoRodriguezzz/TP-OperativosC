@@ -96,9 +96,6 @@ void destruirProceso(t_proceso* proceso) {
         free(proceso->rutaArchivoPseudocodigo);
         destruirPCB(proceso->pcb);
         free(proceso);
-        proceso->rutaArchivoPseudocodigo = NULL; // Asignar NULL al puntero después de liberar la memoria
-        proceso->pcb = NULL; // Asignar NULL al puntero después de liberar la
-        proceso = NULL; // Asignar NULL al puntero después de liberar la memoria
     }
 }
 

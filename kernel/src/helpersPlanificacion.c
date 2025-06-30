@@ -108,8 +108,8 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso). Resolver cuando se implmente en CPU.
           break;
         case EXIT: // Nos llega sin parametros.
-          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
-          finalizarProceso(proceso); // Finalizo el proceso
+          t_proceso* procesoExit = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
+          finalizarProceso(procesoExit); // Finalizo el proceso
           // Esto no se si es asi pero bueno entiendo que funciona asi:
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose

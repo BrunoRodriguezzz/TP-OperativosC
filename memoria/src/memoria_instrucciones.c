@@ -47,13 +47,13 @@ void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro 
     send(socket_kernel, &rta, sizeof(int), 0);
 }
 
-t_list* obtener_instrucciones(char* path) { // Crea la lista de instrucciones correspondientes al leer el archivo
+t_list* obtener_instrucciones(char* path) {
     FILE* archivo = fopen(path, "r");
 
     log_debug(loggerMemoria, "Abriendo archivo: %s", path);
 
     if (archivo == NULL) {
-        log_error(loggerMemoria, "Error en la apertura del archivo: Error");
+        log_error(loggerMemoria, "Error en la apertura del archivo");
         free(path);
         return NULL;
     }
@@ -65,9 +65,11 @@ t_list* obtener_instrucciones(char* path) { // Crea la lista de instrucciones co
     t_list* lista_de_instrucciones = list_create();
 
     while ((read = getline(&cadena, &len, archivo)) != -1) {
-        string_trim(&cadena); // Quita espacios y saltos de línea
-        list_add(lista_de_instrucciones, strdup(cadena));
+        char* copia = strdup(cadena);      // Copiá la línea actual
+        string_trim(&copia);               // Trimmeá la copia (modifica el puntero de la copia)
+        list_add(lista_de_instrucciones, copia); // Agregá la copia trimmeada
     }
+    
 
     free(cadena);
     fclose(archivo);
@@ -75,6 +77,7 @@ t_list* obtener_instrucciones(char* path) { // Crea la lista de instrucciones co
 
     return lista_de_instrucciones;
 }
+
 
 
 t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) { // Crea el proceso
