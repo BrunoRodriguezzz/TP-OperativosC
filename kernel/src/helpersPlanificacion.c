@@ -86,7 +86,6 @@ void enviarProcesoACPU(t_proceso* proceso) {
   else {
     conexionCPU->libre = false; // La CPU ya no esta libre, porque le voy a enviar un proceso.
     conexionCPU->pidEjecutando = proceso->pcb->PID; // Le asigno el PID del proceso que va a ejecutar.
-    log_debug(loggerKernel, "Enviando proceso %d a la CPU %d", proceso->pcb->PID, conexionCPU->conexion);
     enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
     pthread_t hiloCPU;
     pthread_create(&hiloCPU, NULL, atenderCPU, (void*) conexionCPU); // Creo un hilo para atender la CPU a la que le envio el PCB.
@@ -118,6 +117,7 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
+          log_debug(loggerKernel, "me llego el pid %d y el pc %d", pid, pc);
           t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
           procesoDump->pcb->PC = pc; // Actualizo el PC del proceso
           bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 

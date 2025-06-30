@@ -18,7 +18,6 @@ int server_escuchar(int server_socket) {
 
 void* procesar_conexion(void* arg) {
     int cliente_fd = *(int*) arg;
-    log_debug(loggerMemoria, "Conexion actual: %d", cliente_fd);
     free(arg); // libera el malloc del main
 	while (1) {
         int cod_op = recibir_operacion(cliente_fd);
