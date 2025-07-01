@@ -48,7 +48,7 @@ int traducir_a_fisica(int direccion_logica) {
     int tabla_actual = obtener_tabla_nivel_1(pid); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
     int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
 
-    for (int nivel = 1; nivel <= cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
+    for (int nivel = 1; nivel < cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
         int divisor = (int)pow(cant_entradas_tabla, cantidad_niveles - nivel);
         int cociente =(int)floor(nro_pagina / divisor);
 
