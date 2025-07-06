@@ -41,7 +41,6 @@ int handshakeKernel(int socket_cliente, char** identificador) {
 }
 
 bool solicitarEspacioMemoria(int tamanio) { // Cada conexión es efímera
-    log_debug(loggerKernel, "Solicitando espacio memoria: %d", tamanio);
     int conn = crearConexionMemoria();
     if (conn == -1) {
         log_error(loggerKernel, "No se pudo conectar a la memoria");

@@ -132,7 +132,7 @@ void* atenderCPU(void* arg) {
           // 1) Recibo los parámetros de la syscall
           t_list* args = recibir_paquete(conexionCPU->conexion);
           char* id_io = list_get(args, 0);
-          int tiempo_ms = atoi(list_get(args, 1));
+          int tiempo_ms = *(int*) list_get(args, 1);
           
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
           t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
@@ -324,7 +324,7 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
                  proceso->pcb->PID);
 
         // Le avisamos a memoria que tiene que swapear el proceso
-        pedirDumpMemoria(proceso->pcb->PID); // --> hay más espacio en memoria entonces hay que replanificar 
+        solicitarSWAP(proceso); // Le pedimos a memoria que haga el SWAP del proceso
         sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
     } else {
         // Loggeamos si el proceso ya se había despertado antes por I/O

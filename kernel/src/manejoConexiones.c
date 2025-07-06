@@ -28,7 +28,6 @@ void* recibirConexionesDispatch(void* arg) {
         int cliente_fd = esperarCliente(server_fd_dispatch);
         char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "CPU Dispatch conectada, ID: %s", identificador);
 
         t_conexionCPU* cpu = malloc(sizeof(t_conexionCPU));
         cpu->conexion = cliente_fd;
@@ -46,7 +45,6 @@ void* recibirConexionesInterrupt(void* arg) {
         int cliente_fd = esperarCliente(server_fd_interrupt);
         char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "CPU Interrupt conectada, ID: %s", identificador);
 
         int* fd_ptr = malloc(sizeof(int));
         *fd_ptr = cliente_fd;
@@ -58,10 +56,8 @@ void* recibirConexionesInterrupt(void* arg) {
 void* recibirConexionesIO(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_io);
-        log_debug(loggerKernel, "I/O conectada");
         char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "Instancia I/O ID: %s", identificador);
 
         // Registro la nueva instancia en el manejador de I/O
         registrarInstanciaIo(cliente_fd, identificador);
