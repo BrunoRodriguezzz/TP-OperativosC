@@ -99,12 +99,11 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
       switch (codigoOperacion) { // TODO: Ir completando.
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
-          t_list* listaProceso = recibir_paquete(conexionCPU->conexion); // TODO: Ver como nos lo manda memoria
-          char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
-          int tamanio = *(int*) list_get(listaProceso, 1); // TODO: Esta parte puede estar mal.
+          t_list* listaProceso = recibir_paquete(conexionCPU->conexion);
+          char* rutaArchivo = list_remove(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
+          int tamanio = *(int*) list_get(listaProceso, 1);
           crearProceso(rutaArchivo, tamanio);
-          list_destroy_and_destroy_elements(listaProceso, free); // ! Puede traernos problemas si se libera el nombre del archivo.
-          // TODO: Como inmediatamente vuelve a ejecutar tenemos dos opciones: No hacer nada (si CPU no se bloquea) o avisarle a memoria que ya no tiene que esperar (o mandarle el mismo proceso). Resolver cuando se implmente en CPU.
+          list_destroy_and_destroy_elements(listaProceso, free);
           break;
         case EXIT: // Nos llega sin parametros.
           t_proceso* procesoExit = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
@@ -135,13 +134,13 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           t_list* args = recibir_paquete(conexionCPU->conexion);
           char* id_io    = list_get(args, 0);
           int   tiempo_ms = atoi(list_get(args, 1));
-          list_destroy_and_destroy_elements(args, free);
-
+          
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
           t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
-
+          
           // 3) Delego toda la lógica de I/O al io_manager
           manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
+          list_destroy_and_destroy_elements(args, free);
           break;
         case INTERRUPCION: // Cuando interrumpo a CPU Me manda un paquete para actualizarme el pc de ese proceso. Recibo PID y PC
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso

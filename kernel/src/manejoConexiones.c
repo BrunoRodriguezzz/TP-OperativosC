@@ -2,21 +2,21 @@
 
 void iniciarConexionesKernel() {
     // Creo los sockets servidor
-    server_fd_dispatch  = crearConexionServidor(configKernel->puerto_escucha_dispatch);
+    server_fd_dispatch = crearConexionServidor(configKernel->puerto_escucha_dispatch);
     server_fd_interrupt = crearConexionServidor(configKernel->puerto_escucha_interrupt);
-    server_fd_io        = crearConexionServidor(configKernel->puerto_escucha_io);
+    server_fd_io = crearConexionServidor(configKernel->puerto_escucha_io);
 
     // Inicializo diccionarios
-    conexionesCPUDispatch   = dictionary_create();
-    conexionesCPUInterrupt  = dictionary_create();
-    conexionesIO            = dictionary_create();
+    conexionesCPUDispatch = dictionary_create();
+    conexionesCPUInterrupt = dictionary_create();
+    conexionesIO = dictionary_create();
 
     log_info(loggerKernel, "Servidor listo para recibir conexiones de CPU y IO");
 
     pthread_t hiloDispatch, hiloInterrupt, hiloIO;
-    pthread_create(&hiloDispatch,  NULL, (void*) recibirConexionesDispatch,  NULL);
+    pthread_create(&hiloDispatch, NULL, (void*) recibirConexionesDispatch, NULL);
     pthread_create(&hiloInterrupt, NULL, (void*) recibirConexionesInterrupt, NULL);
-    pthread_create(&hiloIO,        NULL, (void*) recibirConexionesIO,      NULL);
+    pthread_create(&hiloIO, NULL, (void*) recibirConexionesIO, NULL);
 
     pthread_detach(hiloDispatch);
     pthread_detach(hiloInterrupt);
@@ -31,8 +31,8 @@ void* recibirConexionesDispatch(void* arg) {
         log_debug(loggerKernel, "CPU Dispatch conectada, ID: %s", identificador);
 
         t_conexionCPU* cpu = malloc(sizeof(t_conexionCPU));
-        cpu->conexion      = cliente_fd;
-        cpu->libre         = true;
+        cpu->conexion = cliente_fd;
+        cpu->libre = true;
         cpu->pidEjecutando = -1;
         cpu->identificador = identificador;
         dictionary_put(conexionesCPUDispatch, identificador, cpu);
@@ -65,6 +65,7 @@ void* recibirConexionesIO(void* arg) {
 
         // Registro la nueva instancia en el manejador de I/O
         registrarInstanciaIo(cliente_fd, identificador);
+        free(identificador); // ! Revisar si es correcto liberar el identificador acá
     }
 }
 
