@@ -24,8 +24,7 @@ t_proceso* conseguirProcesoPorPID(int pid) {
 t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
-  log_debug(loggerKernel, "Encontre una CPU libre: %d", conexionCPU->conexion);
-  // TODO: No se si es necesario liberar la lista, me parece que me da los mismos punteros de conexiones que el diccionario.
+  list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   return conexionCPU; // Devuelvo la conexión de la primera CPU libre.
 }
 
@@ -93,14 +92,14 @@ void enviarProcesoACPU(t_proceso* proceso) {
   }
 }
 
-void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
+void* atenderCPU(void* arg) {
   t_conexionCPU* conexionCPU =  (t_conexionCPU*) arg; 
   while (1) {
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
-      switch (codigoOperacion) { // TODO: Ir completando.
+      switch (codigoOperacion) {
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
           t_list* listaProceso = recibir_paquete(conexionCPU->conexion);
-          char* rutaArchivo = list_remove(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
+          char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = *(int*) list_get(listaProceso, 1);
           crearProceso(rutaArchivo, tamanio);
           list_destroy_and_destroy_elements(listaProceso, free);
@@ -117,8 +116,8 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
-          log_debug(loggerKernel, "me llego el pid %d y el pc %d", pid, pc);
           t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
+          actualizarEstimacion(procesoDump); // Actualizo la estimacion del proceso
           procesoDump->pcb->PC = pc; // Actualizo el PC del proceso
           bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 
           if(pedirDumpMemoria(pid)) { // Es bloqueante.
@@ -132,8 +131,8 @@ void* atenderCPU(void* arg) { // TODO: Agregar codigos de operacion a las utils.
         case IO:
           // 1) Recibo los parámetros de la syscall
           t_list* args = recibir_paquete(conexionCPU->conexion);
-          char* id_io    = list_get(args, 0);
-          int   tiempo_ms = atoi(list_get(args, 1));
+          char* id_io = list_get(args, 0);
+          int tiempo_ms = atoi(list_get(args, 1));
           
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
           t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
@@ -174,14 +173,13 @@ void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
                   "[Interrupt] cpu es NULL, no se puede interrumpir");
         return;
     }
-
     // Busco la conexion de interrupt de esa CPU
     int conexionInterrupt = (int)(intptr_t)dictionary_get(conexionesCPUInterrupt, cpu->identificador);
     send(conexionInterrupt, &motivo, sizeof(motivo), 0);
 }
 
 //-----------------------------------------MEMORIA-----------------------------------------
-bool pedirDumpMemoria(int pid) { // TODO: Implementar
+bool pedirDumpMemoria(int pid) { 
   int conexionMemoria = crearConexionMemoria();
   if(conexionMemoria == -1) {
     log_error(loggerKernel, "No se pudo conectar a la memoria");
@@ -202,11 +200,7 @@ bool pedirDumpMemoria(int pid) { // TODO: Implementar
   return true; 
 }
 
-// Le avisamos a memoria que tiene que swapear el proceso
-// solicitarSWAP(proceso); // --> hay más espacio en memoria entonces hay que replanificar 
-// sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
-
-void solicitarSWAP(t_proceso* proceso) {
+void solicitarSWAP(t_proceso* proceso) { // TODO: Esta sin probar.
   // Tenemos que avisarle a memoria que swapee el proceso.
   int conexionMemoria = crearConexionMemoria(); // Creamos la conexion con memoria
   if (conexionMemoria == -1) {

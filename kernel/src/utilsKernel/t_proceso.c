@@ -36,8 +36,6 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     agregarNew(nuevoProceso); // Agregar a la cola NEW, una especie de monitor.
     nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
     aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
-
-    //! free(rutaArchivoPseudocodigo); // Libero la memoria del archivo FALLA
     
     return nuevoProceso;
 }
