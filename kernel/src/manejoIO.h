@@ -13,12 +13,14 @@
 #include <helpersPlanificacion.h>
 
 typedef struct {
+    char * id_io;
     t_list*  instancias;      // Lista de t_instancia_io*
     t_queue* cola_bloqueados; // Procesos en espera de esta I/O
 } t_dispositivo_io;
 typedef struct {
     int     fd;         // Socket hacia la instancia de I/O
     bool    ocupado;    // Indica si la instancia está atendiendo un proceso
+    int pid_actual;
     t_dispositivo_io* dispositivo;
 } t_instancia_io;
 
@@ -28,5 +30,6 @@ void iniciar_manejoIo(void);
 void registrarInstanciaIo(int fd_io, const char* id_io);
 void* atenderInstanciaIo(void* arg);
 void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int socket_cpu);
-
+t_instancia_io* buscar_instancia_libre(t_dispositivo_io* dev);
+void free_dispositivo_io(void* v);
 #endif // IO_MANAGER_H
