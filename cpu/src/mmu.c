@@ -1,29 +1,55 @@
-/* 
-que hacemos aca?
-
-1) dividimos la dir logica en
-                -->nro de pag
-                -->desplazamiento
-2) consultar TLB
-
-3) si no esta en la TLB --> pedirle a memoria el marco de pag (frame)
-
-4) armar dir fisica 
-        dir fisica = marco * tam pag + desplaz 
-
-*/
-
-//uint32_t traducir_a_fisica(int pid, uint32_t dir_logica){
-    
-//    uint32_t nro_pagina = 
-
-
-
-//}
-
-// la dirección lógica no es simplemente un número
-
 #include "mmu.h"
+
+// int traducir_a_fisica(int direccion_logica) {
+//     pthread_mutex_lock(&mutex_pcb);
+//     int pid = PCB_CPU->PID;
+//     pthread_mutex_unlock(&mutex_pcb);
+
+//     int nro_pagina = direccion_logica / tamanio_pagina(); // elimino el desplazamiento de la direccion lógica
+
+//     int desplazamiento = direccion_logica % tamanio_pagina();
+
+//     // Buscar en la TLB
+//     int marco_tlb = buscar_en_tlb(pid, nro_pagina);
+//     if (marco_tlb != -1) { // Si encuentra el marco (TLB HIT), evito hacer toda la paginación jerárquica. Si no lo encuentra (TLB MISS), busco en las tablas de páginas
+//         log_info(logger, "TLB HIT para PID %d, página %d → marco %d", pid, nro_pagina, marco_tlb);
+//         return marco_tlb * tamanio_pagina() + desplazamiento;
+//     }
+
+//     log_info(logger, "TLB MISS para PID %d, página %d", pid, nro_pagina);
+
+//     // Si no está en la TLB, procedo a buscar en las tablas de páginas
+
+//     int tabla_actual = obtener_tabla_nivel_1(pid); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
+//     int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
+
+//     for (int nivel = 1; nivel < cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
+//         int divisor = (int)pow(cant_entradas_tabla, cantidad_niveles - nivel);
+//         int cociente =(int)floor(nro_pagina / divisor);
+
+//         int entrada_nivel = cociente % cant_entradas_tabla; // obtengo la parte de la direccion lógica que corresponde a ese nivel
+
+//         tabla_actual = obtener_tabla_siguiente(tabla_actual, entrada_nivel);
+
+//         if (tabla_actual == -1) {
+//             log_error(logger, "Error al obtener tabla de nivel %d para PID %d", nivel, pid);
+//             return -1;
+//         }
+//     }
+
+//     int ultima_entrada = nro_pagina % cant_entradas_tabla;
+
+//     int marco_final = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
+
+//     if (marco_final == -1) {
+//         log_error(logger, "Error al obtener dirección física para PID %d", pid);
+//         return -1;
+//     }
+
+//     agregar_a_tlb(pid, nro_pagina, marco_final); // Después de hacer toda la traducción jerárquica, lo guardo el marco en la TLB para que despues no tenga que acceder a memoria otra vez
+
+//     return marco_final * tamanio_pagina() + desplazamiento;
+// }
 
 int traducir_a_fisica(int direccion_logica) {
     pthread_mutex_lock(&mutex_pcb);
@@ -45,26 +71,13 @@ int traducir_a_fisica(int direccion_logica) {
 
     // Si no está en la TLB, procedo a buscar en las tablas de páginas
 
-    int tabla_actual = obtener_tabla_nivel_1(pid); // TODO: pedirle a Memoria cuál es la tabla de primer nivel asociada al proceso con ese pid
     int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
 
-    for (int nivel = 1; nivel < cantidad_niveles; nivel++) { // obtengo la posición en cada nivel
-        int divisor = (int)pow(cant_entradas_tabla, cantidad_niveles - nivel);
-        int cociente =(int)floor(nro_pagina / divisor);
+    // Calculo la entrada del último nivel
+    int divisor = pow(cant_entradas_tabla, 0);
+    int entrada_final = nro_pagina % cant_entradas_tabla;
 
-        int entrada_nivel = cociente % cant_entradas_tabla; // obtengo la parte de la direccion lógica que corresponde a ese nivel
-
-        tabla_actual = obtener_tabla_siguiente(tabla_actual, entrada_nivel);
-
-        if (tabla_actual == -1) {
-            log_error(logger, "Error al obtener tabla de nivel %d para PID %d", nivel, pid);
-            return -1;
-        }
-    }
-
-    int ultima_entrada = nro_pagina % cant_entradas_tabla;
-
-    int marco_final = obtener_direccion_fisica(tabla_actual, ultima_entrada, conexion_memoria);
+    int marco_final = obtener_frame_directamente(pid, entrada_final);
 
     if (marco_final == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
@@ -74,6 +87,31 @@ int traducir_a_fisica(int direccion_logica) {
     agregar_a_tlb(pid, nro_pagina, marco_final); // Después de hacer toda la traducción jerárquica, lo guardo el marco en la TLB para que despues no tenga que acceder a memoria otra vez
 
     return marco_final * tamanio_pagina() + desplazamiento;
+}
+
+int obtener_frame_directamente(int pid, int entrada_final) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_PEDIR_FRAME_FINAL;
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &entrada_final, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (codigo_operacion != OP_RESPUESTA_FRAME) {
+        log_error(logger, "Operacion inesperada al pedir marco final");
+        return -1;
+    }
+
+    int size;
+    void* buffer = recibir_buffer(&size, conexion_memoria);
+
+    int frame;
+    memcpy(&frame, buffer, sizeof(int));
+    eliminar_buffer(buffer);
+
+    return frame;
 }
 
 int tamanio_pagina() {
