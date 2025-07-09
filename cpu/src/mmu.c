@@ -223,4 +223,6 @@ int obtener_cantidad_entradas_tabla(int pid) {
     t_list* informacion = recibir_paquete(conexion_memoria);
     CANT_ENTRADAS_TABLA = *(int*)list_remove(informacion, 0);
     list_destroy_and_destroy_elements(informacion, free);
+
+    return CANT_ENTRADAS_TABLA;
 }

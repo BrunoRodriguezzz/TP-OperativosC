@@ -23,6 +23,10 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     
     while(1) { // si cpu es la encargada de terminar la conexion, entonces hay que poner una condicion para que salga. Se me ocurre usar algo tipo: atomic_store(&cpu_terminada, true);
         op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
+        if(codigo_operacion != PEDIDO_PCB) {
+            log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
+            exit(1);
+        }
         log_info(logger, "Esperando PCB del Kernel");
         
         pthread_mutex_lock(&mutex_pcb);

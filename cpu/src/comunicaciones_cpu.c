@@ -20,6 +20,10 @@ void pedir_instruccion_memoria(){
 char* recibir_instruccion(){
     
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (codigo_operacion != PEDIDO_INSTRUCCION) {
+        log_error(logger, "Error al recibir instrucción de Memoria");
+        return NULL;
+    }
     t_list* lista = recibir_paquete(conexion_memoria);
 
     char* instruccion = list_get(lista, 1); // Obtengo la instrucción de la lista
