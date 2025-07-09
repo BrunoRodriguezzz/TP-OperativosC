@@ -113,6 +113,7 @@ void* atenderCPU(void* arg) {
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
       switch (codigoOperacion) {
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
+          log_info(loggerKernel, "## (%d) - Solicitó syscall: INIT_PROC", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           t_list* listaProceso = recibir_paquete(conexionCPU->conexion);
           char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = *(int*) list_get(listaProceso, 1);
@@ -120,6 +121,7 @@ void* atenderCPU(void* arg) {
           list_destroy_and_destroy_elements(listaProceso, free);
           break;
         case EXIT: // Nos llega sin parametros.
+          log_info(loggerKernel, "## (%d) - Solicitó syscall: EXIT", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           t_proceso* procesoExit = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
           finalizarProceso(procesoExit); // Finalizo el proceso
           // Esto no se si es asi pero bueno entiendo que funciona asi:
@@ -128,6 +130,7 @@ void* atenderCPU(void* arg) {
           sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
           return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
+          log_info(loggerKernel, "## (%d) - Solicitó syscall: DUMP_MEMORY", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
@@ -144,6 +147,7 @@ void* atenderCPU(void* arg) {
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           break;
         case IO:
+          log_info(loggerKernel, "## (%d) - Solicitó syscall: IO", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           // 1) Recibo los parámetros de la syscall
           t_list* args = recibir_paquete(conexionCPU->conexion);
           char* id_io = list_get(args, 0);
@@ -153,7 +157,7 @@ void* atenderCPU(void* arg) {
           t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
           
           bloquearProceso(proceso, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
-          
+          log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", proceso->pcb->PID, id_io); // LOG OBLIGATORIO
           // 3) Delego toda la lógica de I/O al io_manager
           manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
           list_destroy_and_destroy_elements(args, free);

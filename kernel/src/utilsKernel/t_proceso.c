@@ -37,6 +37,8 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
     aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
     
+    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW", nuevoProceso->pcb->PID); // LOG OBLIGATORIO
+
     return nuevoProceso;
 }
 
@@ -138,11 +140,8 @@ bool ordenEstimacion(void* a, void* b) {
 void finalizarProceso(void* arg) { // Este proceso es bloqueante, por lo que tiene que usarse desde un hilo.
     t_proceso* proceso = (t_proceso*) arg; 
     removerDeCola(proceso);
-    aumentarContadorEnEstado(EXIT_ESTADO, proceso);
 
-    // Consigo el tiempo que estuvo en el estado antes de ser finalizado
-    proceso->tiempos[proceso->estadoActual] += temporal_gettime(proceso->temporizador);
-    temporal_destroy(proceso->temporizador); // Destruyo el temporizador del proceso
+    actualizarMetricas(proceso->estadoActual, EXIT_ESTADO, proceso); // Actualizo las métricas del proceso
 
     if(informarFinalizacionProceso(proceso->pcb->PID)) {
         sem_post(&habilitar_largo_plazo); // Se libero espacio -> aviso al planificador de largo plazo.

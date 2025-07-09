@@ -93,9 +93,11 @@ void* atenderInstanciaIo(void* arg) {
                 t_proceso* p = conseguirProcesoPorPIDEstado(pid_hecho, "BLOCKED");
                 if (!p) { // No estaba en BLOCKED --> PUEDE ESTAR EN SUSP_BLOCKED
                     p = conseguirProcesoPorPIDEstado(pid_hecho, "SUSPBLOCKED");
-
                 }
-                if (p) desbloquearProceso(p);
+                if (p){
+                    desbloquearProceso(p);
+                    log_info(loggerKernel, "## (%d) finalizó I/O y pasa a READY", p->pcb->PID); // TODO: LOG OBLIGATORIO, CORREGIR
+                } 
 
                 // 4) vuelvo a despachar para ver si hay más pedidos
                 while (!queue_is_empty(dev->cola_bloqueados)) {

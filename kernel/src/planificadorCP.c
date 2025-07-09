@@ -79,6 +79,8 @@ void planificarConDesalojo() {
 
             // Métricas y temporizador: EXEC → READY
             actualizarMetricas(EXEC, READY, candidato);
+            
+            log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidato->pcb->PID); // LOG OBLIGATORIO
 
             // Reencolo al candidato en READY (manteniendo SJF)
             pthread_mutex_lock(&cola_ready);

@@ -320,7 +320,6 @@ void ejecutar_read(t_instruccion* instruccion) {
 int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
     // // 1) Aviso al Kernel de la syscall por dispatch:
     // enviar_operacion(conexion_kernel_dispatch, IO);
-
     // 2) Empaqueto los argumentos y envío:
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = IO;
