@@ -50,8 +50,6 @@ void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro 
 t_list* obtener_instrucciones(char* path) {
     FILE* archivo = fopen(path, "r");
 
-    log_debug(loggerMemoria, "Abriendo archivo: %s", path);
-
     if (archivo == NULL) {
         log_error(loggerMemoria, "Error en la apertura del archivo");
         free(path);
@@ -113,7 +111,6 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     int program_counter = PCB->PC;
     int pid = PCB->PID;
 
-    log_debug(loggerMemoria, "Buscando instruccion");
     //lista de instrucciones del proceso
     t_list* lista_de_instrucciones = obtener_lista_instrucciones(pid);
 
@@ -313,8 +310,6 @@ void enviarDatosCPU(int socket_cpu) {
     agregar_a_paquete(paquete, &tamanio_pagina, sizeof(int));
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
-
-    log_debug(loggerMemoria, "Enviando cantidad de entradas a CPU: %d", entradas);
 }
 
 int procesarPedidoFrame(t_list* infoFrame) {

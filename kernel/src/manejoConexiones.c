@@ -57,7 +57,6 @@ void* recibirConexionesIO(void* arg) {
         int cliente_fd = esperarCliente(server_fd_io);
         char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "Nueva conexión de interrupción: %s", identificador);
         // Registro la nueva instancia en el manejador de I/O
         registrarInstanciaIo(cliente_fd, identificador);
         free(identificador); // ! Revisar si es correcto liberar el identificador acá

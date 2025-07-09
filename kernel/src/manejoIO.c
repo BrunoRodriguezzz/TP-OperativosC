@@ -126,7 +126,6 @@ void* atenderInstanciaIo(void* arg) {
                 free(inst);
 
                 // 3) si ya no quedan instancias
-                log_debug(loggerKernel, "Instancias en la device '%s': %d", dev->id_io, list_size(dev->instancias));
                 if (list_is_empty(dev->instancias)) {
                     // a) finalizo todos los pedidos pendientes
                     while (!queue_is_empty(dev->cola_bloqueados)) {

@@ -240,7 +240,6 @@ void solicitarSWAP(t_proceso* proceso) { // TODO: Esta sin probar.
     liberar_conexion(conexionMemoria); // Liberamos la conexion
     return; // No se pudo realizar el SWAP
   }
-  log_debug(loggerKernel, "SWAP del proceso %d solicitado correctamente", proceso->pcb->PID);
   liberar_conexion(conexionMemoria); // Liberamos la conexion
 }
 
@@ -277,9 +276,6 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
             proceso->pcb->PID, res);
     } else {
         pthread_detach(hiloTemp);
-        log_debug(loggerKernel,
-            "Hilo temporizador lanzado para proceso %d, tiempo=%d ms",
-            proceso->pcb->PID, configKernel->tiempo_suspension);
     }
   } 
   else { // El proceso no estaba en EXEC -> PROBLEMA
@@ -295,7 +291,6 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         usleep(configKernel->tiempo_suspension); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
     } 
 
-    log_debug(loggerKernel, "Temporizador expirado para proceso %d", PID);
     // Cuando termina hay que ver si el proceso sigue bloqueado, o si pasado ese tiempo ya cambio su estado
     bool sigueBloqueado = false;
 
@@ -338,8 +333,6 @@ void desbloquearProceso(t_proceso* proceso) {
   - El proceso estaba en estado BLOCK (por una IO) y lo paso a READY.
   - El proceso estaba en estado SUSP_BLOCK (estuvo mucho tiempo en BLOCK) y lo paso a SUSP_READY.
   */
-
-  log_debug(loggerKernel, "Desbloqueando proceso %d", proceso->pcb->PID);
 
   pthread_mutex_lock(&cola_block); // Bloqueo el mutex para la cola de BLOCK
   t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED"); //Obtengo la lista de procesos bloqueados

@@ -26,13 +26,11 @@ void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso
     t_proceso* proceso;
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
-        if (solicitarEspacioMemoria(proceso->tamanioProceso)) {
-            if(accion(proceso)) { // Se creo el proceso o salio bien el SWAP_OUT
-                pasarProcesoAReady(proceso, NEW);
-                pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
-                list_remove(cola, 0); // Saco el proceso de la cola
-                pthread_mutex_unlock(mutex); // Desbloqueo el mutex
-            } 
+        if (solicitarEspacioMemoria(proceso->tamanioProceso) && accion(proceso)) { // Si hay espacio en memoria y se pudo realizar la accion
+            pasarProcesoAReady(proceso, NEW);
+            pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
+            list_remove(cola, 0); // Saco el proceso de la cola
+            pthread_mutex_unlock(mutex); // Desbloqueo el mutex
         } else {
             break;
         }
@@ -71,7 +69,6 @@ bool enviarInformacionMemoria(t_proceso* proceso) {
     agregar_a_paquete(paquete, &pid, sizeof(int));
     enviar_paquete(paquete, conexionMemoria);
     eliminar_paquete(paquete);
-    log_debug(loggerKernel, "Enviado a memoria: Tamanio: %d, Archivo: %s, PID: %d", tamanio, rutaArchivo, pid);
 
     int respuesta;
     recv(conexionMemoria, &respuesta, sizeof(int), 0); // De esta forma espero a que memoria termine de crear el proceso.
@@ -104,6 +101,7 @@ bool solicitarSwapOut(t_proceso* proceso) {
 
     if (respuesta != 1) {
         log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+        finalizarProceso(proceso);
         return false; // No se pudo realizar el swap out
     }
     return true;

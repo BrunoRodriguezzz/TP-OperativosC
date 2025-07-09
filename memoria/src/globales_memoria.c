@@ -61,7 +61,6 @@ void inicializar_bit_map() {
     for (int i = 0; i < cantidad_marcos; i++) {
         list_add(bit_map, (void*) false); // Inicializar todos los marcos como libres
     }
-    log_debug(loggerMemoria, "Bit map inicializado con %d marcos", cantidad_marcos);
 }
 
 void finalizar_proceso(t_proceso* proceso) {

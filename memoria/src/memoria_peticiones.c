@@ -21,7 +21,6 @@ void* procesar_conexion(void* arg) {
     free(arg); // libera el malloc del main
 	while (1) {
         int cod_op = recibir_operacion(cliente_fd);
-        log_debug(loggerMemoria, "Recibí una operación de código: %d", cod_op);
         switch (cod_op) {
             case SOLMEMORIAKERNEL: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder 
@@ -33,7 +32,6 @@ void* procesar_conexion(void* arg) {
             case INIT_PROC: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
-                log_debug(loggerMemoria, "Iniciando proceso");
                 iniciar_proceso(cliente_fd); 
                 log_debug(loggerMemoria, "Proceso iniciado correctamente");   
                 break;
@@ -57,7 +55,6 @@ void* procesar_conexion(void* arg) {
                 break;
             case DUMP_MEMORY: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
-                log_debug(loggerMemoria, "Kernel me pidio un dump de memoria");
                 t_list* listaDump = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pidDump = *(int*) list_get(listaDump, 0); // Obtengo el PID del paquete
                 log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pidDump); // LOG OBLIGATORIO
@@ -76,19 +73,15 @@ void* procesar_conexion(void* arg) {
                 break;
             case PEDIDO_INSTRUCCION: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
-                log_debug(loggerMemoria, "CPU me pidio una intruccion");
                 pcb* PCB = recibirPCB(cliente_fd);
-                log_debug(loggerMemoria, "Recibi pcb, PID: %d PC: %d", PCB->PID, PCB->PC);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
                 break;
             case OP_WRITE_MEMORIA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
-                log_debug(loggerMemoria, "CPU me hizo un pedido de escritura de memoria");
                 manejar_write_memoria(cliente_fd);
                 break;
             case OP_READ_MEMORIA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria);
-                log_debug(loggerMemoria, "CPU me hizo un pedido de lectura de memoria");
                 manejar_read_memoria(cliente_fd);
             case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
@@ -98,7 +91,6 @@ void* procesar_conexion(void* arg) {
                 break;
             case OP_PEDIR_FRAME_FINAL: // DESDE CPU
                 usleep(config_memoria->retardo_memoria*config_memoria->cant_niveles); // Retardo por cada nivel de tabla
-                log_debug(loggerMemoria, "CPU me pidio un frame");
                 t_list* infoFrame = recibir_paquete(cliente_fd);
                 int frame = procesarPedidoFrame(infoFrame);
                 t_paquete* paquete = crear_paquete();
