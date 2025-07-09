@@ -125,7 +125,7 @@ int pedir_frame_a_memoria(int pid, int* entradas) {
     paquete->codigo_operacion = OP_PEDIR_FRAME_FINAL;
 
     agregar_a_paquete(paquete, &pid, sizeof(int));
-    for(int nivel=0; nivel < cantidad_niveles-1; nivel++){
+    for(int nivel=0; nivel < cantidad_niveles; nivel++){
         agregar_a_paquete(paquete, &entradas[nivel], sizeof(int));
     }
     enviar_paquete(paquete, conexion_memoria);

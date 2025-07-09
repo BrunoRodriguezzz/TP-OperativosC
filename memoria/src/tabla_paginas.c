@@ -347,7 +347,7 @@ int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
     t_list* entradasNiv; 
     for(int nivel = 1; nivel < config_memoria->cant_niveles; nivel++){
         entradasNiv = tabla->entradas;
-        tabla = list_get(entradasNiv, *(int*)list_get(infoFrame, nivel-1));
+        tabla = list_get(entradasNiv, *(int*)list_get(infoFrame, nivel));
     }
     entradasNiv = tabla->entradas; // Entradas de nivel final
     int ultima_entrada = *(int*) list_get(infoFrame, (config_memoria->cant_niveles)-1);
