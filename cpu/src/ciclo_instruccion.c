@@ -225,6 +225,7 @@ void ejecutar_goto(t_instruccion* instruccion) {
 }
 
 void ejecutar_write(t_instruccion* instruccion){
+    log_debug(logger, "ejecutar_write");
     char** params = instruccion->parametros;
 
     if (instruccion->num_parametros < 2) { // estaba esto --> params[0] == NULL || params[1] == NULL  ||||||  creo q con este nuevo parametro que agregue (num_parametros) nos podemos ahorrar muchos condicionales largos
@@ -235,7 +236,11 @@ void ejecutar_write(t_instruccion* instruccion){
     int dir_logica = atoi(params[0]);
     char* dato = params[1];
 
+    log_debug(logger, "antes de traducir_a_fisica");
+    
     int dir_fisica = traducir_a_fisica(dir_logica);
+
+    log_debug(logger, "direccion fisica: %d", dir_fisica);
 
     if (dir_fisica == -1) {
         log_error(logger, "WRITE: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
@@ -247,6 +252,24 @@ void ejecutar_write(t_instruccion* instruccion){
 
     log_info(logger, "PID: %d - Acción: WRITE - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, dato);
 
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = OP_WRITE_MEMORIA;
+    log_debug(logger, "Enviando WRITE a memoria para PID %d", PCB_CPU->PID);
+
+    int tamanio = strlen(dato) + 1;
+    //le enviamos los datos del write a memoria
+    agregar_a_paquete(paquete, &PCB_CPU->PID, sizeof(int));
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    agregar_a_paquete(paquete, dato, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    int res;
+    recv(conexion_memoria, &res, sizeof(int), MSG_WAITALL);
+    if(res == 1){
+        log_debug(logger, "Escritura exitosa en memoria para PID %d", PCB_CPU->PID);
+    }
 }
 
 void ejecutar_read(t_instruccion* instruccion) {
@@ -312,7 +335,7 @@ int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
     
     // int pid_terminado = ntohl(pid_net);
     // return pid_terminado;
-    return;
+    return 1;
 }
 
 

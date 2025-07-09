@@ -229,7 +229,7 @@ void manejar_write_memoria(int socket_cliente) {
 
     log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
 
-    int ok = OP_RTA_WRITE;  // o definí OP_OK si querés --> Aca hubo chati °_°
+    int ok = 1;
     send(socket_cliente, &ok, sizeof(int), 0);
 
     list_destroy_and_destroy_elements(parametros, free);

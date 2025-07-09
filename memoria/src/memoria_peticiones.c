@@ -21,7 +21,7 @@ void* procesar_conexion(void* arg) {
     free(arg); // libera el malloc del main
 	while (1) {
         int cod_op = recibir_operacion(cliente_fd);
-        // TODO: Recibir siempre paquete.
+        log_debug(loggerMemoria, "Recibí una operación de código: %d", cod_op);
         switch (cod_op) {
             case SOLMEMORIAKERNEL: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder 

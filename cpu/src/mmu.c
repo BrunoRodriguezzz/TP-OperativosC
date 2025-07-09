@@ -71,7 +71,8 @@ int traducir_a_fisica(int direccion_logica) {
 
     // Si no está en la TLB, procedo a buscar en las tablas de páginas
 
-    int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
+    int cant_entradas_tabla = obtener_cantidad_entradas_tabla(pid); // TODO: pensar en paginacion jerárquica
+    log_debug(logger, "Cantidad de entradas en la tabla: %d", cant_entradas_tabla);
 
     // Calculo la entrada del último nivel
     int* entradas = malloc(sizeof(int) * cantidad_niveles);
@@ -81,7 +82,9 @@ int traducir_a_fisica(int direccion_logica) {
     }
 
     int marco_final = pedir_frame_a_memoria(pid, entradas);
-    free(entradas);
+    log_debug(logger, "Marco final obtenido: %d", marco_final);
+   
+     free(entradas);
 
     if (marco_final == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
@@ -203,6 +206,21 @@ int obtener_direccion_fisica(int tabla_final, int entrada, int conexion_memoria)
     return frame * tamanio_pagina();  // Multiplicás por tamaño de página para obtener base física
 }
 
-int obtener_cantidad_entradas_tabla() {
-    return CANT_ENTRADAS_TABLA;
+int obtener_cantidad_entradas_tabla(int pid) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = PEDIDO_CANT_ENTRADAS_A_TABLA;
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, conexion_memoria);
+    eliminar_paquete(paquete);
+
+    op_code codigo_operacion = recibir_operacion(conexion_memoria);
+    if (codigo_operacion != PEDIDO_CANT_ENTRADAS_A_TABLA) {
+        log_error(logger, "Operacion inesperada al pedir cantidad de entradas a tabla");
+        return -1;
+    }
+
+    t_list* informacion = recibir_paquete(conexion_memoria);
+    CANT_ENTRADAS_TABLA = *(int*)list_remove(informacion, 0);
+    list_destroy_and_destroy_elements(informacion, free);
 }
