@@ -302,6 +302,25 @@ void enviarDatosCPU(int socket_cpu) {
     // Conseguir los datos.
     int entradas = config_memoria->entradas_por_tabla; // Cantidad de entradas por tabla
     int tamanio_pagina = config_memoria->tam_pagina; // Tamaño de la página
+    int cant_niveles = config_memoria->cant_niveles;
+
+    // Armo paquete
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = PEDIDOS_DE_CPU;
+    agregar_a_paquete(paquete, &entradas, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio_pagina, sizeof(int));
+    agregar_a_paquete(paquete, &cant_niveles, sizeof(int));
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+
+    log_debug(loggerMemoria, "Enviando cantidad de entradas a CPU: %d, tamanio de paginas: %d, cantidad de niveles: %d", entradas, tamanio_pagina, cant_niveles);
+}
+
+
+void enviarEntradasCPU(int socket_cpu) {
+    // Conseguir los datos.
+    int entradas = config_memoria->entradas_por_tabla; // Cantidad de entradas por tabla
+    int tamanio_pagina = config_memoria->tam_pagina; // Tamaño de la página
 
     // Armo paquete
     t_paquete* paquete = crear_paquete();
@@ -311,6 +330,7 @@ void enviarDatosCPU(int socket_cpu) {
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 }
+
 
 int procesarPedidoFrame(t_list* infoFrame) {
     int pid = *(int*) list_remove(infoFrame, 0);

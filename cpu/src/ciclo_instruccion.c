@@ -71,7 +71,7 @@ void escribir_en_memoria_paginas_modificadas_de_cache(int pid) {
     pagina_modificada* modificadas = extraer_paginas_modificadas(pid, &cantidad);
 
     for (int i = 0; i < cantidad; i++) {
-        int direccion_logica = modificadas[i].pagina * tamanio_pagina();
+        int direccion_logica = modificadas[i].pagina * TAM_PAGINA;
         int direccion_fisica = traducir_a_fisica(direccion_logica);
         escribir_en_memoria(pid, direccion_fisica, modificadas[i].contenido, strlen(modificadas[i].contenido) + 1);
         free(modificadas[i].contenido);
@@ -247,7 +247,7 @@ void ejecutar_write(t_instruccion* instruccion){
         return; // TODO: no se si estaria bien devolver 1 
     }
 
-    int pagina = dir_logica / tamanio_pagina();
+    int pagina = dir_logica / TAM_PAGINA;
     escribir_en_cache(PCB_CPU->PID, pagina, dato);  // escritura en caché
 
     log_info(logger, "PID: %d - Acción: WRITE - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, dato);
@@ -290,7 +290,7 @@ void ejecutar_read(t_instruccion* instruccion) {
         return; // TODO: no se si estaria bien devolver 1 
     }
 
-    int pagina = dir_logica / tamanio_pagina();
+    int pagina = dir_logica / TAM_PAGINA;
     char* datos = leer_de_cache(PCB_CPU->PID, pagina);
 
     if (datos == NULL) {

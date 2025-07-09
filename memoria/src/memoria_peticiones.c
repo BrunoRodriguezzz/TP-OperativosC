@@ -83,9 +83,12 @@ void* procesar_conexion(void* arg) {
             case OP_READ_MEMORIA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria);
                 manejar_read_memoria(cliente_fd);
-            case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
+            case PEDIDOS_DE_CPU: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
                 t_list* informacion = recibir_paquete(cliente_fd);
+                if((*(int*) list_get(informacion, 0)) != 1){
+                    log_error(loggerMemoria, "Error al pedir los datos de la config a memoria");
+                }
                 list_destroy_and_destroy_elements(informacion, free);
                 enviarDatosCPU(cliente_fd);
                 break;
@@ -93,12 +96,20 @@ void* procesar_conexion(void* arg) {
                 usleep(config_memoria->retardo_memoria*config_memoria->cant_niveles); // Retardo por cada nivel de tabla
                 t_list* infoFrame = recibir_paquete(cliente_fd);
                 int frame = procesarPedidoFrame(infoFrame);
+                log_debug(loggerMemoria, "frame: %d", frame);
                 t_paquete* paquete = crear_paquete();
                 paquete->codigo_operacion = OP_RESPUESTA_FRAME;
                 agregar_a_paquete(paquete, &frame, sizeof(int));
                 enviar_paquete(paquete, cliente_fd);
                 eliminar_paquete(paquete);
                 list_destroy_and_destroy_elements(infoFrame, free);
+                break;
+            // case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
+            //     usleep(config_memoria->retardo_memoria); 
+            //     t_list* informacion = recibir_paquete(cliente_fd);
+            //     list_destroy_and_destroy_elements(informacion, free);
+            //     enviarEntradasCPU(cliente_fd);
+            //     break;
             default: // Se desconcto --> Return
                 return NULL;
             }

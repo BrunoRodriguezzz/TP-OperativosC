@@ -22,6 +22,7 @@ extern sem_t sem_esperar_pcb;
 extern pthread_mutex_t mutex_pcb;
 extern pthread_mutex_t mutex_cache;
 extern pthread_mutex_t mutex_tlb;
+extern pthread_mutex_t mutex_mmu;
 
 extern int entradas_tlb;
 extern char* algoritmo_tlb;

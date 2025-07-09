@@ -25,7 +25,6 @@ extern int conexion_memoria;
 extern int TAM_PAGINA;
 
 // Funciones auxiliares externas
-extern int tamanio_pagina();
 extern int traducir_a_fisica(int dir_logica);
 extern void escribir_en_memoria(int pid, int dir_fisica, char* contenido, int tam);
 

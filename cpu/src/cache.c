@@ -191,7 +191,7 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
 }
 
 int traducir_pagina_a_fisica(int pid, int pagina) {
-    int direccion_logica = pagina * tamanio_pagina();
+    int direccion_logica = pagina * TAM_PAGINA;
     return traducir_a_fisica(direccion_logica);
 }
 

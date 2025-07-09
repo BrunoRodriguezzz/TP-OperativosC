@@ -23,6 +23,10 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     
     while(1) { // si cpu es la encargada de terminar la conexion, entonces hay que poner una condicion para que salga. Se me ocurre usar algo tipo: atomic_store(&cpu_terminada, true);
         op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
+        if(codigo_operacion != PCB) {
+            log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
+            exit(1);
+        }
         log_info(logger, "Esperando PCB del Kernel");
         
         pthread_mutex_lock(&mutex_pcb);
@@ -90,7 +94,7 @@ void conectar_con_memoria() {
 
     log_info(logger, "conectado a memoria");
 
-    obtener_entradas_a_tabla();
+    obtener_datos_memoria();
 
     while (1) {
         sem_wait(&sem_esperar_pcb);
@@ -99,9 +103,37 @@ void conectar_con_memoria() {
 
 }
 
-void obtener_entradas_a_tabla() {
+// void obtener_cantidad_niveles() {
+//     t_paquete* paquete = crear_paquete();
+//     paquete->codigo_operacion = PEDIDO_CANT_NIVELES;
+
+//     int envio = 1;
+
+//     agregar_a_paquete(paquete, &envio, sizeof(int));
+//     enviar_paquete(paquete, conexion_memoria);
+//     eliminar_paquete(paquete);
+
+//     op_code codigo_operacion = recibir_operacion(conexion_memoria);
+//     if (codigo_operacion != PEDIDO_CANT_NIVELES) {
+//         log_error(logger, "Error al recibir la respuesta de Memoria para obtener cantidad de niveles");
+//         exit(1);
+//     }
+
+//     t_list* lista = recibir_paquete(conexion_memoria);
+//     if (list_size(lista) < 1) {
+//         log_error(logger, "Error al recibir la lista de niveles desde Memoria");
+//         list_destroy(lista);
+//         exit(1);
+//     }
+    
+//     memcpy(&cantidad_niveles, list_get(lista, 0), sizeof(int)); // es global cantidad_niveles
+
+//     list_destroy_and_destroy_elements(lista, free);
+// }
+
+void obtener_datos_memoria() {
     t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = PEDIDO_CANT_ENTRADAS_A_TABLA;
+    paquete->codigo_operacion = PEDIDOS_DE_CPU;
 
     int envio = 1;
 
@@ -110,7 +142,7 @@ void obtener_entradas_a_tabla() {
     eliminar_paquete(paquete);
 
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
-    if (codigo_operacion != PEDIDO_CANT_ENTRADAS_A_TABLA) {
+    if (codigo_operacion != PEDIDOS_DE_CPU) {
         log_error(logger, "Error al recibir la respuesta de Memoria para obtener entradas a tabla");
         exit(1);
     }
@@ -124,6 +156,7 @@ void obtener_entradas_a_tabla() {
     
     memcpy(&CANT_ENTRADAS_TABLA, list_get(lista, 0), sizeof(int)); // es global CANT_ENTRADAS_TABLA
     memcpy(&TAM_PAGINA, list_get(lista, 1), sizeof(int)); // es global TAM_PAGINA
+    memcpy(&cantidad_niveles, list_get(lista, 2), sizeof(int)); // es global cantidad_niveles
 
     list_destroy_and_destroy_elements(lista, free);
 }
