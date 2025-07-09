@@ -14,7 +14,24 @@ t_proceso* conseguirProcesoPorPID(int pid) {
     proceso = NULL; // Si no coincide, sigo buscando
   }
   if(proceso == NULL) {
-    log_error(loggerKernel, "No se encontro el proceso con PID %d", pid);
+    log_error(loggerKernel, "No se encontro el proceso con PID %d en EXEC", pid);
+  }
+  return proceso; // Devuelvo el proceso
+}
+
+t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
+  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, estado);
+  t_proceso* proceso;
+  // Busco el proceso en la cola de EXEC
+  for(int i = 0; i < list_size(colaExec); i++) {
+    proceso = list_get(colaExec, i);
+    if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
+      break;
+    }
+    proceso = NULL; // Si no coincide, sigo buscando
+  }
+  if(proceso == NULL) {
+    log_error(loggerKernel, "No se encontro el proceso con PID %d, en el estado: %s", pid, estado);
   }
   return proceso; // Devuelvo el proceso
 }
@@ -136,6 +153,8 @@ void* atenderCPU(void* arg) {
           
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
           t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
+          
+          bloquearProceso(proceso, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
           
           // 3) Delego toda la lógica de I/O al io_manager
           manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
@@ -280,36 +299,24 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         usleep((useconds_t)tiempo_ms * 1000ULL); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
     } 
 
+    log_debug(loggerKernel, "Temporizador expirado para proceso %d", PID);
     // Cuando termina hay que ver si el proceso sigue bloqueado, o si pasado ese tiempo ya cambio su estado
     bool sigueBloqueado = false;
+
+    t_proceso* proceso = conseguirProcesoPorPIDEstado(PID, "BLOCKED"); // Consigo el proceso por el PID
+
+    if(proceso == NULL) {
+      log_error(loggerKernel, "No se encontró el proceso con PID %d en BLOCKED", PID);
+      return; // Si no lo encuentro, no hago nada más
+    }
 
     // 1) bloqueamos la cola de BLOCKED y verificamos si el proceso está o no
     pthread_mutex_lock(&cola_block);
       t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED");
-      t_proceso* proceso;
-      // Recorremos la lista para ver si está todavía:
-      for (int i = 0; i < list_size(colaBloqueados); i++) {
-          proceso = list_get(colaBloqueados, i);
-          if (proceso != NULL && proceso->pcb->PID == PID) {
-              sigueBloqueado = true;
-              break;
-          }
-      }
+      sigueBloqueado = list_remove_element(colaBloqueados, proceso); // Intentamos remover el proceso de la cola de BLOCKED
     pthread_mutex_unlock(&cola_block);
 
     if (sigueBloqueado) {
-        // Lo sacamos de BLOCKED y lo agregamos a SUSP_BLOCKED:
-        pthread_mutex_lock(&cola_block);
-          for (int i = 0; i < list_size(colaBloqueados); i++) {
-            t_proceso* p = list_get(colaBloqueados, i);
-            if (p->pcb->PID == proceso->pcb->PID) {
-             // Removemos en la posición i y salimos del loop
-            list_remove(colaBloqueados, i);
-            }
-            break; 
-          }
-        pthread_mutex_unlock(&cola_block);
-
         // Pasamos a la cola de SUSP_BLOCKED 
         pthread_mutex_lock(&cola_susp_block);
           t_list* colaSuspBloqueados = dictionary_get(diccionarioColasDeEstados, "SUSPBLOCKED");
@@ -320,16 +327,14 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         actualizarMetricas(BLOCKED, SUSP_BLOCKED, proceso);
         
         // Log para debug:
-        log_info(loggerKernel, "Proceso %d: timer expirado, pasó a SUSP_BLOCKED",
-                 proceso->pcb->PID);
+        log_info(loggerKernel, "Proceso %d: timer expirado, pasó a SUSP_BLOCKED", proceso->pcb->PID);
 
         // Le avisamos a memoria que tiene que swapear el proceso
         solicitarSWAP(proceso); // Le pedimos a memoria que haga el SWAP del proceso
         sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
     } else {
         // Loggeamos si el proceso ya se había despertado antes por I/O
-        log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED",
-                 PID);
+        log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
     }
 
     // Liberamos memoria si habíamos alocado algo para el hilo (en este ejemplo, no asignamos nada extra).
@@ -341,6 +346,8 @@ void desbloquearProceso(t_proceso* proceso) {
   - El proceso estaba en estado BLOCK (por una IO) y lo paso a READY.
   - El proceso estaba en estado SUSP_BLOCK (estuvo mucho tiempo en BLOCK) y lo paso a SUSP_READY.
   */
+
+  log_debug(loggerKernel, "Desbloqueando proceso %d", proceso->pcb->PID);
 
   pthread_mutex_lock(&cola_block); // Bloqueo el mutex para la cola de BLOCK
   t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED"); //Obtengo la lista de procesos bloqueados
@@ -357,7 +364,7 @@ void desbloquearProceso(t_proceso* proceso) {
     pthread_mutex_unlock(&cola_susp_block); // Desbloqueo el mutex
 
     if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
-      pasarProcesoAReady(proceso, SUSP_BLOCKED); // TODO: Está mal tiene que pasar a SUSP_READY
+      pasarSuspReady(proceso); 
     }
     else { // No estaba en ninguna cola de bloqueados -> PROBLEMA
       log_error(loggerKernel, "El proceso %d no estaba en ninguna cola de bloqueados", proceso->pcb->PID);

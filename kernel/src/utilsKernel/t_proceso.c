@@ -75,6 +75,16 @@ void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //P
     }
 }
 
+void pasarSuspReady(t_proceso* proceso) {
+    pthread_mutex_lock(&cola_SUSP_READY); // Bloqueo el mutex para la cola de SUSP_READY
+    t_list* colaSuspReady = dictionary_get(diccionarioColasDeEstados, "SUSPREADY");
+    list_add(colaSuspReady, proceso); // Agrego el proceso a la cola de SUSP_READY
+    pthread_mutex_unlock(&cola_SUSP_READY); // Desbloqueo el mutex
+
+    actualizarMetricas(SUSP_BLOCKED, SUSP_READY, proceso); // Actualizo las métricas del proceso
+    sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador de largo plazo pueda actuar.
+}
+
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
     pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
     t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");

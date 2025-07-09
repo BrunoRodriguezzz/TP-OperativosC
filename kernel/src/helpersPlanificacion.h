@@ -8,6 +8,7 @@
 
 // Procesos
 t_proceso* conseguirProcesoPorPID(int pid); // Busca en la cola exec
+t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado);
 
 // CPU dispatch
 t_conexionCPU* encontrarCPULibre(void);

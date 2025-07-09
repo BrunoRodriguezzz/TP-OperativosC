@@ -9,6 +9,7 @@
 #include <unistd.h> // For usleep
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 void tabla_paginas_crear(t_proceso* proceso);
 int calcular_numero_paginas(int tamanioProceso);
@@ -21,6 +22,7 @@ void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string);
 t_list* obtenerContenido(t_list* paginas);
 void marcar_como_libre_bitmap(t_list* paginas);
 void cargar_pagina_en_memoria(void* pagina, int marco, int PID);
+int conseguirFrame(t_tabla* tabla, t_list* infoFrame);
 
 // Debugging
 void imprimir_tabla_rec(t_tabla* tabla, int nivel_actual, int entrada_padre);

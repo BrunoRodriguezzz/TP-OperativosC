@@ -20,7 +20,14 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
 
     // Consigo todas las páginas correspondientes al proceso.
     char* pid_string = string_itoa(proceso->PID);
-    t_list* listaPaginas = obtenerPaginasProceso(proceso);
+    t_list* listaPaginas = obtenerPaginasProceso(proceso); // Consigue todos los marcos del proceso
+
+    if(listaPaginas == NULL) { // No hay páginas para el proceso
+        log_error(loggerMemoria, "No se encontraron páginas para el proceso con PID %d", proceso->PID);
+        free(pid_string); // Liberar la cadena de PID
+        return -1; // Error al intentar hacer swap_in
+    }
+
     int cantidad_paginas = list_size(listaPaginas);
 
     // Consigo el contenido de esas página
@@ -61,7 +68,7 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     marcar_como_libre_bitmap(listaPaginas);
 
     // Libero las lista de páginas
-    list_destroy_and_destroy_elements(listaPaginas, free);
+    list_destroy(listaPaginas); // ! Revisar posibles memory leaks
 
     // Como ese contenido se copia (no es el espacio original) es necesario liberar la memoria de los contenidos.
     list_destroy_and_destroy_elements(contenidoPaginas, free); 

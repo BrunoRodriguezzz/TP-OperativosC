@@ -51,5 +51,6 @@ void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_
 bool ordenEstimacion(void* a, void* b);
 void agregarReadySegunAlgoritmo(t_proceso* proceso);
 void removerDeCola(t_proceso* proceso);
+void pasarSuspReady(t_proceso* proceso);
 
 #endif /* _T_PROCESO_H */

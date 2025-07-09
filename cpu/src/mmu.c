@@ -74,10 +74,14 @@ int traducir_a_fisica(int direccion_logica) {
     int cant_entradas_tabla = obtener_cantidad_entradas_tabla(); // TODO: pensar en paginacion jerárquica
 
     // Calculo la entrada del último nivel
-    int divisor = pow(cant_entradas_tabla, 0);
-    int entrada_final = nro_pagina % cant_entradas_tabla;
+    int* entradas = malloc(sizeof(int) * cantidad_niveles);
+    for (int nivel = 0; nivel < cantidad_niveles; nivel++) {
+        int divisor = (int)pow(cant_entradas_tabla, cantidad_niveles - nivel - 1);
+        entradas[nivel] = (nro_pagina / divisor) % cant_entradas_tabla;
+    }
 
-    int marco_final = obtener_frame_directamente(pid, entrada_final);
+    int marco_final = pedir_frame_a_memoria(pid, entradas);
+    free(entradas);
 
     if (marco_final == -1) {
         log_error(logger, "Error al obtener dirección física para PID %d", pid);
@@ -89,12 +93,14 @@ int traducir_a_fisica(int direccion_logica) {
     return marco_final * tamanio_pagina() + desplazamiento;
 }
 
-int obtener_frame_directamente(int pid, int entrada_final) {
+int pedir_frame_a_memoria(int pid, int* entradas) {
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = OP_PEDIR_FRAME_FINAL;
 
     agregar_a_paquete(paquete, &pid, sizeof(int));
-    agregar_a_paquete(paquete, &entrada_final, sizeof(int));
+    for(int nivel=0; nivel < cantidad_niveles-1; nivel++){
+        agregar_a_paquete(paquete, &entradas[nivel], sizeof(int));
+    }
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 

@@ -283,16 +283,15 @@ void ejecutar_read(t_instruccion* instruccion) {
 
  void ejecutar_io(t_instruccion* instruccion) {
      if (instruccion->num_parametros < 2) {
-         log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
-         return;
+        log_error(logger, "IO: faltan parámetros (dispositivo y tiempo)");
+        return;
      }
      char* dispositivo = instruccion->parametros[0];
      int   tiempo      = atoi(instruccion->parametros[1]);
 
-    int pid_finalizado = enviar_instruccion_io_a_kernel(dispositivo, tiempo);
+    enviar_instruccion_io_a_kernel(dispositivo, tiempo);
 
-     log_debug(logger, "Kernel liberó PID %d tras IO %s/%dms",
-               pid_finalizado, dispositivo, tiempo);
+     log_debug(logger, "Kernel liberó Proceso tras IO %s/%dms", dispositivo, tiempo);
  }
 
 int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
@@ -308,11 +307,12 @@ int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
     eliminar_paquete(paquete);
 
     // 3) Espero la confirmación por el canal de interrupciones:
-    int32_t pid_net;
-    recv(conexion_kernel_interrupt, &pid_net, sizeof(pid_net), MSG_WAITALL);
-    // Si tu Kernel envía en host order, omite ntohl. Si usa htonl/ntohl:
-    int pid_terminado = ntohl(pid_net);
-    return pid_terminado;
+    // int32_t pid_net;
+    // recv(conexion_kernel_interrupt, &pid_net, sizeof(pid_net), MSG_WAITALL);
+    
+    // int pid_terminado = ntohl(pid_net);
+    // return pid_terminado;
+    return;
 }
 
 

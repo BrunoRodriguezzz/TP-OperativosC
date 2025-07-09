@@ -28,5 +28,6 @@ void manejar_write_memoria(int socket_cliente);
 void manejar_read_memoria(int socket_cliente);
 int realizar_dump(int pid);
 void enviarDatosCPU(int socket_cpu);
+int procesarPedidoFrame(t_list* infoFrame); // Procesa el pedido de frame desde CPU
 
 #endif

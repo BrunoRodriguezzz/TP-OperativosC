@@ -316,3 +316,21 @@ void enviarDatosCPU(int socket_cpu) {
 
     log_debug(loggerMemoria, "Enviando cantidad de entradas a CPU: %d", entradas);
 }
+
+int procesarPedidoFrame(t_list* infoFrame) {
+    int pid = *(int*) list_remove(infoFrame, 0);
+    
+    char* pid_string = string_itoa(pid);
+    pthread_mutex_lock(&m_diccionario_de_procesos);
+    t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+    
+    if(tabla == NULL) {
+        log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID %d", pid);
+        free(pid_string);
+        return -1; // Error al encontrar la tabla
+    }
+    free(pid_string);
+
+    return conseguirFrame(tabla, infoFrame);
+}

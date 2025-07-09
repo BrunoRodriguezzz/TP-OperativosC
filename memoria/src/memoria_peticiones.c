@@ -92,11 +92,21 @@ void* procesar_conexion(void* arg) {
                 manejar_read_memoria(cliente_fd);
             case PEDIDO_CANT_ENTRADAS_A_TABLA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
-                log_debug(loggerMemoria, "CPU me pidio la cantidad de entradas a la tabla");
                 t_list* informacion = recibir_paquete(cliente_fd);
                 list_destroy_and_destroy_elements(informacion, free);
                 enviarDatosCPU(cliente_fd);
                 break;
+            case OP_PEDIR_FRAME_FINAL: // DESDE CPU
+                usleep(config_memoria->retardo_memoria*config_memoria->cant_niveles); // Retardo por cada nivel de tabla
+                log_debug(loggerMemoria, "CPU me pidio un frame");
+                t_list* infoFrame = recibir_paquete(cliente_fd);
+                int frame = procesarPedidoFrame(infoFrame);
+                t_paquete* paquete = crear_paquete();
+                paquete->codigo_operacion = OP_RESPUESTA_FRAME;
+                agregar_a_paquete(paquete, &frame, sizeof(int));
+                enviar_paquete(paquete, cliente_fd);
+                eliminar_paquete(paquete);
+                list_destroy_and_destroy_elements(infoFrame, free);
             default: // Se desconcto --> Return
                 return NULL;
             }
@@ -104,7 +114,6 @@ void* procesar_conexion(void* arg) {
 	return 0;
 
 }
-
 
 int procesar_solicitud_memoria(int cliente_fd){
     t_list* lista = recibir_paquete(cliente_fd);

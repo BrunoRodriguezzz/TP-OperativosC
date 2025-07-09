@@ -21,6 +21,7 @@ void tabla_paginas_crear(t_proceso* proceso) {
 int calcular_numero_paginas(int tamanioProceso) {
     // Calculo el número de páginas que necesito
     int numeroPaginas = tamanioProceso / config_memoria->tam_pagina;
+    numeroPaginas = MAX(numeroPaginas, 1);
     if (tamanioProceso % config_memoria->tam_pagina != 0) {
         numeroPaginas++;
     }
@@ -340,4 +341,16 @@ void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) 
     // FALTA: Actualizar métricas de escritura
 
     log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, config_memoria->tam_pagina); // indica que se escribio correctamente en la pagina
+}
+
+int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
+    t_list* entradasNiv; 
+    for(int nivel = 1; nivel < config_memoria->cant_niveles; nivel++){
+        entradasNiv = tabla->entradas;
+        tabla = list_get(entradasNiv, *(int*)list_get(infoFrame, nivel-1));
+    }
+    entradasNiv = tabla->entradas; // Entradas de nivel final
+    int ultima_entrada = *(int*) list_get(infoFrame, (config_memoria->cant_niveles)-1);
+
+    return ultima_entrada;
 }

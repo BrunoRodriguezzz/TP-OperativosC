@@ -45,7 +45,11 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
 
 void manejarSyscallIo(t_proceso* proc, const char* id_io, int t_ms, int sock_cpu) {
     t_dispositivo_io* dev = dictionary_get(dispositivosIO, (char*) id_io);
-    if (!dev) { /* error y finalizo proc */ }
+    if (!dev) { 
+        log_error(loggerKernel, "Dispositivo de I/O '%s' no registrado", id_io);
+        finalizarProceso(proc);
+        return;
+     }
 
     // 1) armo el pedido y lo encolo
     t_pedido_io* pedido = crear_pedido_io(proc->pcb->PID, t_ms, sock_cpu);

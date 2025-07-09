@@ -23,6 +23,7 @@ void iniciar_conexiones_io(char* identificador) {
     // 3) Ahora sí entro al loop de peticiones
     esperarPeticionesKernel();
 }
+
 int realizarHandshake(char* identificador) {
 
     t_paquete* paquete = malloc(sizeof(t_paquete));
@@ -75,17 +76,15 @@ void esperarPeticionesKernel(void) {
             case PEDIDO_IO: {
                 t_pedido_io* pedido = recibir_pedido_io(socketKernel);
                 if (pedido != NULL) {
-                    log_info(logger, "Recibido pedido de IO: PID: %d, Tiempo: %d",
-                             pedido->PID, pedido->tiempo);
-
-                    usleep(pedido->tiempo);
-                    log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d",
-                             pedido->PID, pedido->tiempo);
+                    log_info(logger, "Recibido pedido de IO: PID: %d, Tiempo: %d", pedido->PID, pedido->tiempo);
+                    log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pedido->PID, pedido->tiempo);
                     usleep(pedido->tiempo);
                     log_info(logger, "## PID: %d - Fin de IO", pedido->PID);
-
-                    // envío PID de vuelta al kernel para indicar fin de I/O
-                    send(socketKernel, &(pedido->PID), sizeof(int), 0);
+                    t_paquete* respuesta = crear_paquete();
+                    respuesta->codigo_operacion = IO_RESPONSE;
+                    agregar_a_paquete(respuesta, &pedido->PID, sizeof(int));
+                    enviar_paquete(respuesta, socketKernel);
+                    eliminar_paquete(respuesta);
                     destruir_pedido_io(pedido);
                 } else {
                     log_error(logger, "Error al recibir el pedido de IO");
