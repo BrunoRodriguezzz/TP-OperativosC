@@ -80,7 +80,7 @@ void* atenderInstanciaIo(void* arg) {
     while (1) {
         int op = recibir_operacion(inst->fd);   // IO_RESPONSE o –1 si se desconecta
         switch (op) {
-            case IO_RESPONSE: {
+            case IO_RESPONSE: 
                 // 1) recibo el paquete con el PID
                 t_list* respuesta = recibir_paquete(inst->fd);
                 int pid_hecho = *(int*) list_get(respuesta, 0);
@@ -90,60 +90,68 @@ void* atenderInstanciaIo(void* arg) {
                 inst->ocupado = false;
 
                 // 3) desbloqueo el proceso en kernel 
-                t_proceso* p = conseguirProcesoPorPID(pid_hecho);
+                t_proceso* p = conseguirProcesoPorPIDEstado(pid_hecho, "BLOCKED");
+                if (!p) { // No estaba en BLOCKED --> PUEDE ESTAR EN SUSP_BLOCKED
+                    p = conseguirProcesoPorPIDEstado(pid_hecho, "SUSPBLOCKED");
+
+                }
                 if (p) desbloquearProceso(p);
 
                 // 4) vuelvo a despachar para ver si hay más pedidos
                 while (!queue_is_empty(dev->cola_bloqueados)) {
-                t_instancia_io* inst = buscar_instancia_libre(dev);
-                if (!inst) break;
-                t_pedido_io* pedido = queue_pop(dev->cola_bloqueados);
-                inst->ocupado    = true;
-                inst->pid_actual = pedido->PID;      
-                enviar_pedido_io(pedido, inst->fd);
-                destruir_pedido_io(pedido);
-    }
-                break;
-            }
-
-            case -1: {
-            // 1) aviso y, si estaba ocupado, finalizo el proceso
-            if (inst->ocupado) {
-                t_proceso* p = conseguirProcesoPorPID(inst->pid_actual);
-                if (p) finalizarProceso(p);
-            }
-
-            // 2) quito esta instancia de la lista
-            for (int i = 0; i < list_size(dev->instancias); i++) {
-                if (list_get(dev->instancias, i) == inst) {
-                    list_remove(dev->instancias, i);
+                    t_instancia_io* inst = buscar_instancia_libre(dev);
+                    if (!inst) break;
+                    t_pedido_io* pedido = queue_pop(dev->cola_bloqueados);
+                    inst->ocupado    = true;
+                    inst->pid_actual = pedido->PID;      
+                    enviar_pedido_io(pedido, inst->fd);
+                    destruir_pedido_io(pedido);
                     break;
                 }
-            }
-            free(inst);
-
-            // 3) si ya no quedan instancias
-            if (list_is_empty(dev->instancias)) {
-                // a) finalizo todos los pedidos pendientes
-                while (!queue_is_empty(dev->cola_bloqueados)) {
-                    t_pedido_io* rem = queue_pop(dev->cola_bloqueados);
-                    t_proceso* p2 = conseguirProcesoPorPID(rem->PID);
-                    if (p2) finalizarProceso(p2);
-                    destruir_pedido_io(rem);
+                break;
+            case -1: 
+                // 1) aviso y, si estaba ocupado, finalizo el proceso
+                if (inst->ocupado) {
+                    t_proceso* p = conseguirProcesoPorPID(inst->pid_actual);
+                    if (p) finalizarProceso(p);
                 }
-                // b) remuevo el dispositivo completo
-                dictionary_remove_and_destroy(
-                    dispositivosIO,
-                    dev->id_io,
-                    free_dispositivo_io
-                );
-                free(dev->id_io);
-            }
 
-            // 4) cierro el hilo
-            pthread_exit(NULL);
+                // 2) quito esta instancia de la lista
+                for (int i = 0; i < list_size(dev->instancias); i++) {
+                    if (list_get(dev->instancias, i) == inst) {
+                        list_remove(dev->instancias, i);
+                        break;
+                    }
+                }
+                free(inst);
+
+                // 3) si ya no quedan instancias
+                log_debug(loggerKernel, "Instancias en la device '%s': %d", dev->id_io, list_size(dev->instancias));
+                if (list_is_empty(dev->instancias)) {
+                    // a) finalizo todos los pedidos pendientes
+                    while (!queue_is_empty(dev->cola_bloqueados)) {
+                        t_pedido_io* rem = queue_pop(dev->cola_bloqueados);
+                        // 3) desbloqueo el proceso en kernel 
+                        t_proceso* p2 = conseguirProcesoPorPIDEstado(rem->PID, "BLOCKED");
+                        if (!p2) { // No estaba en BLOCKED --> PUEDE ESTAR EN SUSP_BLOCKED
+                            p2 = conseguirProcesoPorPIDEstado(rem->PID, "SUSPBLOCKED");
+
+                        }
+                        if (p2) finalizarProceso(p2);
+                        destruir_pedido_io(rem);
+                    }
+                    // b) remuevo el dispositivo completo
+                    dictionary_remove_and_destroy(
+                        dispositivosIO,
+                        dev->id_io,
+                        free_dispositivo_io
+                    );
+                }
+
+                // 4) cierro el hilo
+                pthread_exit(NULL);
+            default:
+                log_error(loggerKernel, "Operación desconocida %d recibida en instancia de I/O '%s'", op, dev->id_io);
+            }
         }
-    }
-    return NULL;
-}
 }

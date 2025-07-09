@@ -205,7 +205,7 @@ void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_
 }
 
 void removerDeCola(t_proceso* proceso) {
-    char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
+    char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_BLOCKED", "SUSPREADY", "EXIT"};
     t_list* cola = dictionary_get(diccionarioColasDeEstados, estados[proceso->estadoActual]);
     list_remove_element(cola, proceso);
 }

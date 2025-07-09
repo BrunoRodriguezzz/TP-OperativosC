@@ -4,7 +4,7 @@ t_proceso* conseguirProcesoPorPID(int pid) {
   pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
   t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
   pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
-  t_proceso* proceso;
+  t_proceso* proceso = NULL; // Inicializo el proceso como NULL
   // Busco el proceso en la cola de EXEC
   for(int i = 0; i < list_size(colaExec); i++) {
     proceso = list_get(colaExec, i);
@@ -12,26 +12,24 @@ t_proceso* conseguirProcesoPorPID(int pid) {
       break;
     }
     proceso = NULL; // Si no coincide, sigo buscando
-  }
-  if(proceso == NULL) {
-    log_error(loggerKernel, "No se encontro el proceso con PID %d en EXEC", pid);
   }
   return proceso; // Devuelvo el proceso
 }
 
 t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
-  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, estado);
-  t_proceso* proceso;
+  t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
+  t_proceso* proceso = NULL;
+
   // Busco el proceso en la cola de EXEC
-  for(int i = 0; i < list_size(colaExec); i++) {
-    proceso = list_get(colaExec, i);
+  for(int i = 0; i < list_size(cola); i++) {
+    proceso = list_get(cola, i);
     if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
       break;
     }
     proceso = NULL; // Si no coincide, sigo buscando
   }
   if(proceso == NULL) {
-    log_error(loggerKernel, "No se encontro el proceso con PID %d, en el estado: %s", pid, estado);
+    return NULL; // Si no lo encuentro, devuelvo NULL
   }
   return proceso; // Devuelvo el proceso
 }
@@ -292,11 +290,9 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
 
 void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para que la entienda la pthreadAdd commentMore actions
     int PID = *(int*) arg; // Lo casteo para que lo entienda como un proceso
-    int tiempo_ms = configKernel->tiempo_suspension;  // por ejemplo: 4500 ms
     
-    
-    if (tiempo_ms > 0) {
-        usleep((useconds_t)tiempo_ms * 1000ULL); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
+    if (configKernel->tiempo_suspension > 0) {
+        usleep(configKernel->tiempo_suspension); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
     } 
 
     log_debug(loggerKernel, "Temporizador expirado para proceso %d", PID);
@@ -306,7 +302,6 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
     t_proceso* proceso = conseguirProcesoPorPIDEstado(PID, "BLOCKED"); // Consigo el proceso por el PID
 
     if(proceso == NULL) {
-      log_error(loggerKernel, "No se encontró el proceso con PID %d en BLOCKED", PID);
       return; // Si no lo encuentro, no hago nada más
     }
 
