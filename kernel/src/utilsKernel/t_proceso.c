@@ -187,6 +187,7 @@ bool informarFinalizacionProceso(int pid) {
 }
 
 void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo, t_proceso* proceso) {
+    proceso->estadoActual = estadoNuevo; // Actualizo el estado actual del proceso
     aumentarContadorEnEstado(estadoNuevo, proceso); 
 
     // Actualizo los tiempos

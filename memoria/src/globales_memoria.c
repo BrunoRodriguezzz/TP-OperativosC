@@ -23,6 +23,7 @@ pthread_mutex_t m_diccionario_de_procesos;
 pthread_mutex_t m_diccionario_de_metricas;
 pthread_mutex_t m_diccionario_de_paginas_por_proceso;
 pthread_mutex_t m_memoria_usuario;
+pthread_mutex_t m_diccionario_de_registro_de_swap;
 
 void iniciarMemoria() {
     // Semáforos
@@ -32,6 +33,7 @@ void iniciarMemoria() {
     pthread_mutex_init(&m_diccionario_de_metricas, NULL);
     pthread_mutex_init(&m_diccionario_de_paginas_por_proceso, NULL);
     pthread_mutex_init(&m_memoria_usuario, NULL);
+    pthread_mutex_init(&m_diccionario_de_registro_de_swap, NULL);
 
     // Diccionario
     diccionario_de_metricas = dictionary_create();
@@ -148,4 +150,6 @@ void cerrar_memoria() {
     pthread_mutex_destroy(&m_diccionario_de_procesos);
     pthread_mutex_destroy(&m_diccionario_de_metricas);
     pthread_mutex_destroy(&m_diccionario_de_paginas_por_proceso);
+    pthread_mutex_destroy(&m_memoria_usuario);
+    pthread_mutex_destroy(&m_diccionario_de_registro_de_swap);
 }

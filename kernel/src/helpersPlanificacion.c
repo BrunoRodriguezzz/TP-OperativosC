@@ -320,9 +320,6 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
 
         // Actualizamos métricas de estado: BLOCKED → SUSP_BLOCKED
         actualizarMetricas(BLOCKED, SUSP_BLOCKED, proceso);
-        
-        // Log para debug:
-        log_info(loggerKernel, "Proceso %d: timer expirado, pasó a SUSP_BLOCKED", proceso->pcb->PID);
 
         // Le avisamos a memoria que tiene que swapear el proceso
         solicitarSWAP(proceso); // Le pedimos a memoria que haga el SWAP del proceso
@@ -350,6 +347,7 @@ void desbloquearProceso(t_proceso* proceso) {
   pthread_mutex_unlock(&cola_block); // Desbloqueo el mutex
 
   if(result) { // Estaba en BLOCKED -> Tengo que pasarlo de Blocked a Ready
+    log_debug(loggerKernel, "Proceso %d estaba en BLOCKED, pasandolo a READY", proceso->pcb->PID);
     pasarProcesoAReady(proceso, BLOCKED); // Lo paso a READY
   } 
   else { // Estaba en SUSP_BLOCKED -> Tengo que pasarlo de SUSP_BLOCKED a SUSP_READY
@@ -359,6 +357,7 @@ void desbloquearProceso(t_proceso* proceso) {
     pthread_mutex_unlock(&cola_susp_block); // Desbloqueo el mutex
 
     if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
+      log_debug(loggerKernel, "Proceso %d estaba en SUSP_BLOCKED, pasandolo a SUSP_READY", proceso->pcb->PID);
       pasarSuspReady(proceso); 
     }
     else { // No estaba en ninguna cola de bloqueados -> PROBLEMA

@@ -70,6 +70,7 @@ extern pthread_mutex_t m_diccionario_de_procesos;
 extern pthread_mutex_t m_diccionario_de_metricas;
 extern pthread_mutex_t m_diccionario_de_paginas_por_proceso;
 extern pthread_mutex_t m_memoria_usuario;
+extern pthread_mutex_t m_diccionario_de_registro_de_swap;
 
 // Diccionarios
 extern t_dictionary* diccionario_de_procesos;

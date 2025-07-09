@@ -20,7 +20,7 @@ void pedir_instruccion_memoria(){
 char* recibir_instruccion(){
     
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
-    if (codigo_operacion != PEDIDO_INSTRUCCION) {
+    if (codigo_operacion != INSTRUCCION) {
         log_error(logger, "Error al recibir instrucción de Memoria");
         return NULL;
     }

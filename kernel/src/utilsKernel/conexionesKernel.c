@@ -60,7 +60,6 @@ bool solicitarEspacioMemoria(int tamanio) { // Cada conexión es efímera
         memcpy(&r, list_get(lst,0), sizeof(int));
         list_destroy_and_destroy_elements(lst, free);
         ok = (r == 1);
-        if (!ok) log_error(loggerKernel, "Memoria denegada (rta=%d)", r);
     } else {
         log_error(loggerKernel, "Respuesta inesperada de memoria: %d", op);
     }

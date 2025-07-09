@@ -66,6 +66,7 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     // Libero los elementos que ya no vayan a ser usados.
 
     marcar_como_libre_bitmap(listaPaginas);
+    paginasDisponibles += cantidad_paginas; // Actualizo las páginas disponibles
 
     // Libero las lista de páginas
     list_destroy(listaPaginas); // ! Revisar posibles memory leaks
@@ -87,7 +88,12 @@ void crear_r_swap(int pid, int cant_pag, int SEEK) { // Crea el registo
     nuevo_registro->numero_paginas = cant_pag;
     nuevo_registro->offset = SEEK;
 
-    dictionary_put(diccionario_de_registro_de_swap, string_itoa(pid), nuevo_registro); // TODO: Usar mutex.
+    char* pid_string = string_itoa(pid);
+    pthread_mutex_lock(&m_diccionario_de_registro_de_swap);
+    dictionary_put(diccionario_de_registro_de_swap, pid_string, nuevo_registro); // TODO: Usar mutex.
+    pthread_mutex_unlock(&m_diccionario_de_registro_de_swap);
+    
+    free(pid_string); // Liberar la cadena de PID
     
 }
 
@@ -163,6 +169,6 @@ void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     }
 
     fclose(archivo); // Cierro el archivo
-    list_destroy_and_destroy_elements(marcos, free); // Libero la lista de marcos
+    list_destroy(marcos); // ! Posibles memory leak.
     free(pid_string); // Liberar la cadena de PID
 }

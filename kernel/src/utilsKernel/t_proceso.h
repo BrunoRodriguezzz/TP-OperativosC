@@ -18,8 +18,8 @@ typedef enum {
     READY,
     EXEC,
     BLOCKED,
-    SUSP_READY,
     SUSP_BLOCKED,
+    SUSP_READY,
     EXIT_ESTADO,
     ESTADOS_CANTIDAD
 } estado_proceso;
