@@ -20,23 +20,24 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
     // duplicamos la clave para el dictionary
     char* key = strdup(id_io);
     t_dispositivo_io* dev = dictionary_get(dispositivosIO, key);
-    if (!dev) {
+    if (!dev) { // No estaba en el diccionario --> Hay que crearla y agregarla
         dev = malloc(sizeof(*dev));
-        dev->instancias      = list_create();
+        dev->instancias = list_create();
         dev->cola_bloqueados = queue_create();
-        dev->id_io           = strdup(id_io);         
+        dev->id_io = strdup(id_io);         
         dictionary_put(dispositivosIO, dev->id_io, dev);
     }
 
     // creamos la instancia y le asignamos el dispositivo
     t_instancia_io* inst = malloc(sizeof(*inst));
-    inst->fd          = fd_io;
-    inst->ocupado     = false;
+    inst->fd = fd_io;
+    inst->ocupado = false;
     inst->dispositivo = dev;         
 
     // la agregamos a la lista de instancias de este dispositivo
     list_add(dev->instancias, inst);
 
+    free(key); // liberamos la clave duplicada
     // hilo para atender la instancia de I/O
     pthread_t tid;
     pthread_create(&tid, NULL, atenderInstanciaIo, inst);
@@ -90,10 +91,7 @@ void* atenderInstanciaIo(void* arg) {
                 inst->ocupado = false;
 
                 // 3) desbloqueo el proceso en kernel 
-                t_proceso* p = conseguirProcesoPorPIDEstado(pid_hecho, "BLOCKED");
-                if (!p) { // No estaba en BLOCKED --> PUEDE ESTAR EN SUSP_BLOCKED
-                    p = conseguirProcesoPorPIDEstado(pid_hecho, "SUSPBLOCKED");
-                }
+                t_proceso* p = buscarProcesoIO(pid_hecho);
                 if (p){
                     desbloquearProceso(p);
                     log_info(loggerKernel, "## (%d) finalizó I/O y pasa a READY", p->pcb->PID); // TODO: LOG OBLIGATORIO, CORREGIR
@@ -114,7 +112,7 @@ void* atenderInstanciaIo(void* arg) {
             case -1: 
                 // 1) aviso y, si estaba ocupado, finalizo el proceso
                 if (inst->ocupado) {
-                    t_proceso* p = conseguirProcesoPorPID(inst->pid_actual);
+                    t_proceso* p = buscarProcesoIO(inst->pid_actual);
                     if (p) finalizarProceso(p);
                 }
 
@@ -133,11 +131,7 @@ void* atenderInstanciaIo(void* arg) {
                     while (!queue_is_empty(dev->cola_bloqueados)) {
                         t_pedido_io* rem = queue_pop(dev->cola_bloqueados);
                         // 3) desbloqueo el proceso en kernel 
-                        t_proceso* p2 = conseguirProcesoPorPIDEstado(rem->PID, "BLOCKED");
-                        if (!p2) { // No estaba en BLOCKED --> PUEDE ESTAR EN SUSP_BLOCKED
-                            p2 = conseguirProcesoPorPIDEstado(rem->PID, "SUSPBLOCKED");
-
-                        }
+                        t_proceso* p2 = buscarProcesoIO(rem->PID);
                         if (p2) finalizarProceso(p2);
                         destruir_pedido_io(rem);
                     }
@@ -155,4 +149,12 @@ void* atenderInstanciaIo(void* arg) {
                 log_error(loggerKernel, "Operación desconocida %d recibida en instancia de I/O '%s'", op, dev->id_io);
             }
         }
+}
+
+t_proceso* buscarProcesoIO(int pid) {
+    t_proceso* proceso = conseguirProcesoPorPIDEstado(pid, "BLOCKED"); // Puede estar en BLOCKED
+    if (!proceso) {
+        proceso = conseguirProcesoPorPIDEstado(pid, "SUSPBLOCKED"); // Se pudo haber terminado el Timer y estar en SUSP_BLOCKED
+    }
+    return proceso;
 }

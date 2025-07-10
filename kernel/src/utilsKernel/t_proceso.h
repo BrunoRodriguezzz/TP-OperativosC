@@ -13,17 +13,6 @@
 //Declaración de cada una de las colas de procesos como un diccionario.
 extern t_dictionary* diccionarioColasDeEstados;
 
-typedef enum {
-    NEW,
-    READY,
-    EXEC,
-    BLOCKED,
-    SUSP_BLOCKED,
-    SUSP_READY,
-    EXIT_ESTADO,
-    ESTADOS_CANTIDAD
-} estado_proceso;
-
 typedef struct { // Esta es la informacion que maneja el Kernel del proceso.
     pcb* pcb; // PCB del proceso
     char* rutaArchivoPseudocodigo;

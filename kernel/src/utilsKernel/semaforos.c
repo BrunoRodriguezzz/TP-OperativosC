@@ -18,6 +18,8 @@ pthread_mutex_t cola_block; // Mutex para proteger el acceso a la cola de proces
 pthread_mutex_t cola_susp_block; // Mutex para proteger el acceso a la cola de procesos en SUSP_BLOCK
 pthread_mutex_t cola_conexionesIO; // Mutex para proteger el acceso a las conexiones de IO
 
+pthread_mutex_t* lista_mutex[ESTADOS_CANTIDAD]; // ORDEN: NEW, READY, EXEC, BLOCKED, SUSP_BLOCKED, SUSP_READY, EXIT
+
 // --------- Funciones ---------
 
 void inicializarSemaforos() { // TODO ir completando
@@ -37,6 +39,8 @@ void inicializarSemaforos() { // TODO ir completando
     pthread_mutex_init(&cola_conexionesIO, NULL);
     pthread_mutex_init(&cola_block, NULL);
     pthread_mutex_init(&cola_susp_block, NULL);
+
+    inicializarVectorMutex(lista_mutex); // Inicializo el vector de mutexes para las colas de procesos
 }
 
 void destruirSemaforos() { // TODO ir completando
@@ -54,4 +58,14 @@ void destruirSemaforos() { // TODO ir completando
     pthread_mutex_destroy(&cola_conexionesIO);
     pthread_mutex_destroy(&cola_block);
     pthread_mutex_destroy(&cola_susp_block);
+}
+
+void inicializarVectorMutex(pthread_mutex_t* vector[ESTADOS_CANTIDAD]) {
+    vector[NEW] = &cola_new;
+    vector[READY] = &cola_ready;
+    vector[EXEC] = &cola_exec;
+    vector[BLOCKED] = &cola_block;
+    vector[SUSP_BLOCKED] = &cola_susp_block;
+    vector[SUSP_READY] = &cola_SUSP_READY;
+    vector[EXIT_ESTADO] = &cola_exit;
 }

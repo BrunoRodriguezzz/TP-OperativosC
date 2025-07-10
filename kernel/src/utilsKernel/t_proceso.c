@@ -65,7 +65,7 @@ void agregarNew(t_proceso* proceso) {
 
 void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //Puedo pasar de NEW -> READY o BLOCKED -> READY o SUSP_BLOCKED -> SUSP_READY.
     // Solo pasa a READY, eliminarlo de NEW no es responsabilidad de esta función.
-    agregarReadySegunAlgoritmo(proceso);
+    agregarReadySegunAlgoritmo(proceso); // Lo agrega a la cola de READY según el algoritmo de ingreso a READY.
 
     actualizarMetricas(estadoAnterior, READY, proceso); // Actualizo las métricas del proceso
 
@@ -95,7 +95,7 @@ void agregarReadySegunAlgoritmo(t_proceso* proceso) {
         list_add(colaReady, proceso);
     }
     else { // Es SJF o SRT (SJF con desalojo)
-        list_add_sorted(colaReady, proceso, ordenEstimacion);
+        list_add_sorted(colaReady, proceso, ordenEstimacion); 
     }
 
     pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
@@ -104,6 +104,7 @@ void agregarReadySegunAlgoritmo(t_proceso* proceso) {
 void destruirProceso(t_proceso* proceso) {
     if (proceso != NULL) {
         free(proceso->rutaArchivoPseudocodigo);
+        temporal_destroy(proceso->temporizador);
         destruirPCB(proceso->pcb);
         free(proceso);
     }
@@ -201,11 +202,19 @@ void actualizarMetricas(estado_proceso estadoActual, estado_proceso estadoNuevo,
 void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_proceso estadoNuevo) {
     char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
 
-    log_info(loggerKernel, "##  (%d) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
+    log_info(loggerKernel, "## (%d) Pasa del estado %s al estado %s", proceso->pcb->PID, estados[estadoActual], estados[estadoNuevo]);
 }
 
 void removerDeCola(t_proceso* proceso) {
-    char *estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_BLOCKED", "SUSPREADY", "EXIT"};
-    t_list* cola = dictionary_get(diccionarioColasDeEstados, estados[proceso->estadoActual]);
-    list_remove_element(cola, proceso);
+    char* estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_BLOCKED", "SUSPREADY", "EXIT"};
+    bool eliminado = false;
+
+    pthread_mutex_lock(lista_mutex[proceso->estadoActual]); // Bloqueo el mutex correspondiente al estado actual del proceso
+    t_list* cola = dictionary_get(diccionarioColasDeEstados, estados[proceso->estadoActual]); // Consigo el diccionario correspondiente al estado actual del proceso
+    eliminado = list_remove_element(cola, proceso); // Intento eliminar el proceso de la cola correspondiente
+    pthread_mutex_unlock(lista_mutex[proceso->estadoActual]); // Desbloqueo el mutex correspondiente al estado actual del proceso
+
+    if(!eliminado) {
+        log_error(loggerKernel, "El proceso %d no se pudo eliminar de la cola %s", proceso->pcb->PID, estados[proceso->estadoActual]);
+    }
 }

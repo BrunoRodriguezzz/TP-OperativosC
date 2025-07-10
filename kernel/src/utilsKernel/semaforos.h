@@ -3,6 +3,7 @@
 
 #include <semaphore.h>
 #include <pthread.h>
+#include <commons/collections/list.h>
 
 extern sem_t habilitar_largo_plazo;
 extern sem_t habilitar_corto_plazo_desalojo; // Semáforo que se usa con desalojo
@@ -19,7 +20,21 @@ extern pthread_mutex_t cola_conexionesIO; // Mutex para proteger el acceso a las
 extern pthread_mutex_t cola_block; // Mutex para proteger el acceso a la cola de procesos en BLOCK
 extern pthread_mutex_t cola_susp_block; // Mutex para proteger el acceso a la cola de procesos en SUSP_BLOCK
 
+typedef enum {
+    NEW,
+    READY,
+    EXEC,
+    BLOCKED,
+    SUSP_BLOCKED,
+    SUSP_READY,
+    EXIT_ESTADO,
+    ESTADOS_CANTIDAD
+} estado_proceso;
+
+extern pthread_mutex_t* lista_mutex[ESTADOS_CANTIDAD]; // ORDEN: NEW, READY, EXEC, BLOCKED, SUSP_BLOCKED, SUSP_READY, EXIT
+
 void inicializarSemaforos();
 void destruirSemaforos();
+void inicializarVectorMutex(pthread_mutex_t* vector[ESTADOS_CANTIDAD]);
 
 #endif /* _SEMAFOROS_H_ */

@@ -32,4 +32,6 @@ void* atenderInstanciaIo(void* arg);
 void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int socket_cpu);
 t_instancia_io* buscar_instancia_libre(t_dispositivo_io* dev);
 void free_dispositivo_io(void* v);
+t_proceso* buscarProcesoIO(int pid);
+
 #endif // IO_MANAGER_H

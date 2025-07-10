@@ -1,21 +1,5 @@
 #include <helpersPlanificacion.h>
 
-t_proceso* conseguirProcesoPorPID(int pid) {
-  pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
-  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
-  pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
-  t_proceso* proceso = NULL; // Inicializo el proceso como NULL
-  // Busco el proceso en la cola de EXEC
-  for(int i = 0; i < list_size(colaExec); i++) {
-    proceso = list_get(colaExec, i);
-    if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
-      break;
-    }
-    proceso = NULL; // Si no coincide, sigo buscando
-  }
-  return proceso; // Devuelvo el proceso
-}
-
 t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
   t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
   t_proceso* proceso = NULL;
@@ -122,7 +106,7 @@ void* atenderCPU(void* arg) {
           break;
         case EXIT: // Nos llega sin parametros.
           log_info(loggerKernel, "## (%d) - Solicitó syscall: EXIT", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
-          t_proceso* procesoExit = conseguirProcesoPorPID(conexionCPU->pidEjecutando); 
+          t_proceso* procesoExit = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC"); 
           finalizarProceso(procesoExit); // Finalizo el proceso
           // Esto no se si es asi pero bueno entiendo que funciona asi:
           conexionCPU->libre = true; // La CPU queda libre
@@ -134,7 +118,7 @@ void* atenderCPU(void* arg) {
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
-          t_proceso* procesoDump = conseguirProcesoPorPID(pid); // Consigo el proceso por el PID
+          t_proceso* procesoDump = conseguirProcesoPorPIDEstado(pid, "EXEC"); // Consigo el proceso por el PID
           actualizarEstimacion(procesoDump); // Actualizo la estimacion del proceso
           procesoDump->pcb->PC = pc; // Actualizo el PC del proceso
           bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 
@@ -154,7 +138,7 @@ void* atenderCPU(void* arg) {
           int tiempo_ms = *(int*) list_get(args, 1);
           
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
-          t_proceso* proceso = conseguirProcesoPorPID(conexionCPU->pidEjecutando);
+          t_proceso* proceso = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC");
           
           bloquearProceso(proceso, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
           log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", proceso->pcb->PID, id_io); // LOG OBLIGATORIO
@@ -166,7 +150,7 @@ void* atenderCPU(void* arg) {
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
           int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
           int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
-          t_proceso* procesoInterrumpido = conseguirProcesoPorPID(pidInterrumpido); // Consigo el proceso por el PID
+          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); // Consigo el proceso por el PID
           if(procesoInterrumpido == NULL) {
             log_error(loggerKernel, "No se encontro el proceso con PID %d para interrumpir", pidInterrumpido);
           }
