@@ -82,7 +82,7 @@ bool enviarInformacionMemoria(t_proceso* proceso) {
 }
 
 bool procesarSuspReady(t_proceso* proceso) {
-    return true; // No hay que hacer nada.
+    return solicitarSwapOut(proceso); //Estaba en SUSP_READY --> Hay que hacer un SWAP_OUT
 }
 
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {

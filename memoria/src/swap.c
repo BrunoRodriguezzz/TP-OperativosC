@@ -33,8 +33,6 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     // Consigo el contenido de esas página
     t_list* contenidoPaginas = obtenerContenido(listaPaginas);
 
-    
-
     if(!list_is_empty(contenidoPaginas)) { // Hay contenido que guardar.
         // Abro el archivo
         FILE* archivo = fopen(config_memoria->path_swap, "r+b");
@@ -66,7 +64,9 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     // Libero los elementos que ya no vayan a ser usados.
 
     marcar_como_libre_bitmap(listaPaginas);
+    pthread_mutex_lock(&m_paginasDisponibles);
     paginasDisponibles += cantidad_paginas; // Actualizo las páginas disponibles
+    pthread_mutex_unlock(&m_paginasDisponibles);
 
     // Libero las lista de páginas
     list_destroy(listaPaginas); // ! Revisar posibles memory leaks
@@ -123,6 +123,11 @@ int swap_out(int pid) {
         log_error(loggerMemoria, "No hay suficiente memoria disponible para traer de vuelta el proceso con PID %d", pid);
         return -1;
     }
+
+    pthread_mutex_lock(&m_paginasDisponibles);
+    paginasDisponibles -= registro->numero_paginas; // Actualizo las páginas disponibles
+    pthread_mutex_unlock(&m_paginasDisponibles);
+
     // Abro el archivo de swap --> 2)
     FILE* archivo = fopen(config_memoria->path_swap, "rb");
     if (!archivo) { // Hubo un error al abrir el archivo
@@ -131,8 +136,12 @@ int swap_out(int pid) {
     }
     // Consigo la información del registro de swap --> 3)
     fseek(archivo, registro->offset, SEEK_SET); // Me muevo al offset del registro de swap
-    cargar_informacion_en_memoria(archivo, registro); // Carga la información en memoria de usuario (pasos 3, 4, 5, 6)
-
+    if(!cargar_informacion_en_memoria(archivo, registro)) { // No se pudo cargar la información en memoria --> SALIO MAL
+        fclose(archivo);
+        pthread_mutex_lock(&m_paginasDisponibles);
+        paginasDisponibles += registro->numero_paginas; // No use estas páginas, las vuelvo a marcar como disponibles
+        pthread_mutex_unlock(&m_paginasDisponibles);
+    }
     // Actualizo las métricas del proceso --> 7) 
     pthread_mutex_lock(&m_diccionario_de_metricas);
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
@@ -145,7 +154,7 @@ int swap_out(int pid) {
     return 1; // Salio bien
 }
 
-void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
+bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     // Primero consigo el proceso del PID
     char* pid_string = string_itoa(registro->PID);  
     pthread_mutex_lock(&m_diccionario_de_procesos);
@@ -154,7 +163,15 @@ void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
 
     // Creo la tabla de páginas
     tabla_paginas_crear(proceso); // Paso 4 --> Crear la tabla de páginas del proceso
+    pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
+    pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
+
+    if(tabla == NULL) {
+        log_error(loggerMemoria, "No existe la tabla de páginas para el proceso con PID %d", proceso->PID);
+        free(pid_string); // Liberar la cadena de PID
+        return false; // Error al intentar cargar la información en memoria
+    }
 
     // Paso 5 --> Marcar como ocupadas las páginas que se leyeron --> No es necesario, al crear la tabla de páginas ya se marcan las páginas ocupadas.
     
@@ -171,4 +188,6 @@ void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     fclose(archivo); // Cierro el archivo
     list_destroy(marcos); // ! Posibles memory leak.
     free(pid_string); // Liberar la cadena de PID
+
+    return true; // Salio bien
 }

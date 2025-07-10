@@ -112,9 +112,12 @@ void destruir_proceso(t_proceso* proceso) {
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
-
-    destruir_tabla(tabla); // Liberar la tabla de páginas
-
+    log_debug(loggerMemoria, "Destruyendo tabla de páginas del proceso PID: %d", proceso->PID);
+    if(tabla != NULL) {
+        destruir_tabla(tabla);
+    }
+    
+    log_debug(loggerMemoria, "Destruyendo proceso PID: %d", proceso->PID);
     // Liberar el proceso
     pthread_mutex_lock(&m_diccionario_de_procesos);
     dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, free);
@@ -123,13 +126,15 @@ void destruir_proceso(t_proceso* proceso) {
 }
 
 void destruir_tabla(t_tabla* tabla) { 
-    if (!tabla) return;
+    if (!tabla || !tabla->entradas) return;
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada* ent = list_get(tabla->entradas, i);
-        if (ent->tipo == ENTRADA_TABLA) {
-            destruir_tabla(ent->ptr.tabla);
+        if(ent != NULL) {
+            if (ent->tipo == ENTRADA_TABLA) {
+                destruir_tabla(ent->ptr.tabla);
+            }
+            free(ent);
         }
-        free(ent);
     }
     list_destroy(tabla->entradas);
     free(tabla);

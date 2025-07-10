@@ -36,6 +36,7 @@ int int_pow(int base, int exp) {
 }
 
 t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir) {
+    t_list* marcosReservados = list_create(); // Lista para almacenar los marcos reservados
     if (paginas_por_cubrir <= 0) return NULL; // Caso borde
     
     t_tabla* tabla = malloc(sizeof(t_tabla));
@@ -60,12 +61,13 @@ t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir) {
 
         if (nivel_restantes == 1) {
             ent->tipo = ENTRADA_MARCO;
-            ent->ptr.marco = conseguir_marco_libre();
+            ent->ptr.marco = conseguir_marco_libre(); // Me esta devolviendo -1
             if (ent->ptr.marco == -1) { // Asumiendo -1 = error
                 free(ent);
                 goto error;
             }
         } else {
+            list_add(marcosReservados, (void*)(intptr_t)ent->ptr.marco); // Reservar marco
             ent->tipo = ENTRADA_TABLA;
             ent->ptr.tabla = crear_nivel(nivel_restantes-1, paginas_a_pasar);
             if (!ent->ptr.tabla) {
@@ -75,9 +77,12 @@ t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir) {
         }
         list_add(tabla->entradas, ent);
     }
+    list_destroy(marcosReservados); // Liberar lista de marcos reservados
     return tabla;
 
-error: // No entiendo como funciona el goto, pero es una forma de manejar errores
+error: 
+    marcar_como_libre_bitmap(marcosReservados); // Liberar los marcos reservados
+    list_destroy(marcosReservados); // Liberar la lista de marcos reservados
     // Liberar recursos creados hasta el error
     for (int j = 0; j < list_size(tabla->entradas); j++) {
         t_entrada* e = list_get(tabla->entradas, j);

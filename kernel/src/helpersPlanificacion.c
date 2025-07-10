@@ -233,6 +233,7 @@ void solicitarSWAP(t_proceso* proceso) { // TODO: Esta sin probar.
   }
   if (respuesta == -1) {
     log_error(loggerKernel, "No se pudo realizar el SWAP del proceso %d", proceso->pcb->PID);
+    finalizarProceso(proceso); // Finalizo el proceso si no se pudo realizar el SWAP
     liberar_conexion(conexionMemoria); // Liberamos la conexion
     return; // No se pudo realizar el SWAP
   }
@@ -259,7 +260,6 @@ bool solicitarSwapOut(t_proceso* proceso) {
 
   if (respuesta != 1) {
       log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
-      finalizarProceso(proceso);
       return false; // No se pudo realizar el swap out
   }
   return true;
@@ -371,8 +371,7 @@ void desbloquearProceso(t_proceso* proceso) {
 
     if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
       log_debug(loggerKernel, "Proceso %d estaba en SUSP_BLOCKED, pasandolo a SUSP_READY", proceso->pcb->PID);
-      solicitarSwapOut(proceso); //Estaba en SUSP_BLOCKED --> Hay que hacer un SWAP_OUT
-      pasarSuspReady(proceso); 
+      pasarSuspReady(proceso); // Si no se puede lo finalizo.
     }
     else { // No estaba en ninguna cola de bloqueados -> PROBLEMA
       log_error(loggerKernel, "El proceso %d no estaba en ninguna cola de bloqueados", proceso->pcb->PID);

@@ -200,6 +200,10 @@ int terminar_proceso(int pid) {
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
+    pthread_mutex_lock(&m_paginasDisponibles);
+    paginasDisponibles += calcular_numero_paginas(proceso->tamanio); // Actualizo las páginas disponibles
+    pthread_mutex_unlock(&m_paginasDisponibles);
+
     destruir_proceso(proceso); // Destruyo el proceso
     free(pid_string);   
     return 1;

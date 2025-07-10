@@ -8,6 +8,6 @@
 int swap_in(t_proceso* proceso);
 void crear_r_swap(int pid, int cant_pag, int SEEK);
 int swap_out(int pid);
-void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro);
+bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro);
 
 #endif
