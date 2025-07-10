@@ -1,10 +1,14 @@
 #include <helpersPlanificacion.h>
 
 t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
+  pthread_mutex_t* mutex = obtenerMutexPorEstado(estado); // Obtengo el mutex correspondiente al estado
+  if (mutex == NULL) {
+    log_error(loggerKernel, "No se pudo obtener el semáforo para el estado %s", estado);
+    return NULL; // Si no se pudo obtener el mutex, devuelvo NULL
+  }
+  pthread_mutex_lock(mutex); // Bloqueo el mutex correspondiente al estado
   t_list* cola = dictionary_get(diccionarioColasDeEstados, estado);
   t_proceso* proceso = NULL;
-
-  // Busco el proceso en la cola de EXEC
   for(int i = 0; i < list_size(cola); i++) {
     proceso = list_get(cola, i);
     if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
@@ -12,9 +16,7 @@ t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
     }
     proceso = NULL; // Si no coincide, sigo buscando
   }
-  if(proceso == NULL) {
-    return NULL; // Si no lo encuentro, devuelvo NULL
-  }
+  pthread_mutex_unlock(mutex); // Desbloqueo el mutex correspondiente al estado
   return proceso; // Devuelvo el proceso
 }
 
@@ -46,6 +48,7 @@ t_conexionCPU* encontrarCpuPorPid(int PID) {
 int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
     int indiceProc = -1;
     int64_t estMax = -1;
+    pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
     int size = list_size(colaExec);
     for (int i = 0; i < size; i++) {
         t_proceso* proc = list_get(colaExec, i);
@@ -55,6 +58,7 @@ int buscarIndiceConMayorEstimacion(t_list* colaExec) {
             indiceProc = i;
         }
     }
+    pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
     return indiceProc;
 }
 
@@ -108,7 +112,6 @@ void* atenderCPU(void* arg) {
           log_info(loggerKernel, "## (%d) - Solicitó syscall: EXIT", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           t_proceso* procesoExit = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC"); 
           finalizarProceso(procesoExit); // Finalizo el proceso
-          // Esto no se si es asi pero bueno entiendo que funciona asi:
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
           sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
@@ -136,21 +139,23 @@ void* atenderCPU(void* arg) {
           t_list* args = recibir_paquete(conexionCPU->conexion);
           char* id_io = list_get(args, 0);
           int tiempo_ms = *(int*) list_get(args, 1);
+          int pcIO = *(int*) list_get(args, 2);
           
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
-          t_proceso* proceso = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC");
-          
-          bloquearProceso(proceso, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
-          log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", proceso->pcb->PID, id_io); // LOG OBLIGATORIO
+          t_proceso* procesoIO = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC");
+          procesoIO->pcb->PC = pcIO; // Actualizo el PC del proceso con el que me llega de la CPU
+          actualizarEstimacion(procesoIO); // Actualizo la estimacion del proceso
+          bloquearProceso(procesoIO, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
+          log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", procesoIO->pcb->PID, id_io); // LOG OBLIGATORIO
           // 3) Delego toda la lógica de I/O al io_manager
-          manejarSyscallIo(proceso, id_io, tiempo_ms, conexionCPU -> conexion);
+          manejarSyscallIo(procesoIO, id_io, tiempo_ms, conexionCPU -> conexion);
           list_destroy_and_destroy_elements(args, free);
-          break;
+          return NULL; // Salgo del hilo de la CPU, ya que el proceso se bloqueó por I/O.
         case INTERRUPCION: // Cuando interrumpo a CPU Me manda un paquete para actualizarme el pc de ese proceso. Recibo PID y PC
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
           int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
           int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
-          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); // Consigo el proceso por el PID
+          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); // TODO: No se si estará en EXEC.
           if(procesoInterrumpido == NULL) {
             log_error(loggerKernel, "No se encontro el proceso con PID %d para interrumpir", pidInterrumpido);
           }
@@ -159,6 +164,9 @@ void* atenderCPU(void* arg) {
           }
           list_destroy_and_destroy_elements(listaInterrupcion, free);
           break;
+        case -1: // Se desconecto --> EXPLOTO TODO
+          conexionCPU->libre = false; // Por las dudas.
+          return NULL; // Salgo del hilo de la CPU, ya que se desconecto.
         default: {
           log_error(loggerKernel, "Operación desconocida: %d", codigoOperacion);
           break;
@@ -180,7 +188,7 @@ void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
     }
     // Busco la conexion de interrupt de esa CPU
     int conexionInterrupt = (int)(intptr_t)dictionary_get(conexionesCPUInterrupt, cpu->identificador);
-    send(conexionInterrupt, &motivo, sizeof(motivo), 0);
+    send(conexionInterrupt, &motivo, sizeof(motivo), 0); // ! HUELE A CACA
 }
 
 //-----------------------------------------MEMORIA-----------------------------------------
@@ -229,6 +237,32 @@ void solicitarSWAP(t_proceso* proceso) { // TODO: Esta sin probar.
     return; // No se pudo realizar el SWAP
   }
   liberar_conexion(conexionMemoria); // Liberamos la conexion
+}
+
+bool solicitarSwapOut(t_proceso* proceso) {
+  // Enviar a memoria el pedido de swap out
+  int conexionMemoria = crearConexionMemoria();
+  if (conexionMemoria == -1) {
+      log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar swap out");
+      return false;
+  }
+
+  t_paquete* paquete = crear_paquete();
+  paquete->codigo_operacion = SWAP_OUT;
+  agregar_a_paquete(paquete, &proceso->pcb->PID, sizeof(int));
+  enviar_paquete(paquete, conexionMemoria);
+  eliminar_paquete(paquete);
+
+  int respuesta;
+  recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
+  close(conexionMemoria);
+
+  if (respuesta != 1) {
+      log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+      finalizarProceso(proceso);
+      return false; // No se pudo realizar el swap out
+  }
+  return true;
 }
 
 // -----------------------------------------BLOQUEO / DESBLOQUEO-----------------------------------------
@@ -311,8 +345,6 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         // Loggeamos si el proceso ya se había despertado antes por I/O
         log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
     }
-
-    // Liberamos memoria si habíamos alocado algo para el hilo (en este ejemplo, no asignamos nada extra).
 }
 
 void desbloquearProceso(t_proceso* proceso) { 
@@ -339,12 +371,34 @@ void desbloquearProceso(t_proceso* proceso) {
 
     if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
       log_debug(loggerKernel, "Proceso %d estaba en SUSP_BLOCKED, pasandolo a SUSP_READY", proceso->pcb->PID);
+      solicitarSwapOut(proceso); //Estaba en SUSP_BLOCKED --> Hay que hacer un SWAP_OUT
       pasarSuspReady(proceso); 
     }
     else { // No estaba en ninguna cola de bloqueados -> PROBLEMA
       log_error(loggerKernel, "El proceso %d no estaba en ninguna cola de bloqueados", proceso->pcb->PID);
     }
   }
+}
 
-  //solicitarDebloqueoMemoria(proceso); // TODO: Implementar.
+// ------------------------------------------------ AUXILIARES ------------------------------------------------
+
+pthread_mutex_t* obtenerMutexPorEstado(char* estado) {
+  if (strcmp(estado, "NEW") == 0) {
+      return &cola_new;
+  } else if (strcmp(estado, "READY") == 0) {
+      return &cola_ready;
+  } else if (strcmp(estado, "EXEC") == 0) {
+      return &cola_exec;
+  } else if (strcmp(estado, "BLOCKED") == 0) {
+      return &cola_block;
+  } else if (strcmp(estado, "SUSPBLOCKED") == 0) {
+      return &cola_susp_block;
+  } else if (strcmp(estado, "SUSPREADY") == 0) {
+      return &cola_SUSP_READY;
+  } else if (strcmp(estado, "EXIT") == 0) {
+      return &cola_exit;
+  } else {
+      log_error(loggerKernel, "Estado desconocido: %s", estado);
+      return NULL; // Devuelve NULL si el estado no es válido
+  }
 }

@@ -42,6 +42,7 @@ pcb* recibirPCB(int conexion) {
     memcpy(&nuevoPCB->PC, list_get(elementosPCB, 1), sizeof(int));
   
     list_destroy_and_destroy_elements(elementosPCB, free);
+
     return nuevoPCB;
 }
 

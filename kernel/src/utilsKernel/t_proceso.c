@@ -206,7 +206,7 @@ void logearCambioEstado(t_proceso *proceso, estado_proceso estadoActual, estado_
 }
 
 void removerDeCola(t_proceso* proceso) {
-    char* estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_BLOCKED", "SUSPREADY", "EXIT"};
+    char* estados[ESTADOS_CANTIDAD] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSPBLOCKED", "SUSPREADY", "EXIT"};
     bool eliminado = false;
 
     pthread_mutex_lock(lista_mutex[proceso->estadoActual]); // Bloqueo el mutex correspondiente al estado actual del proceso

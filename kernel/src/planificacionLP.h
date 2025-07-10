@@ -19,6 +19,6 @@ void terminal();
 void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*));
 bool enviarInformacionMemoria(t_proceso* proceso);
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio);
-bool solicitarSwapOut(t_proceso* proceso);
+bool procesarSuspReady(t_proceso* proceso);
 
 #endif /* PLANIFICACIONLP_H_ */

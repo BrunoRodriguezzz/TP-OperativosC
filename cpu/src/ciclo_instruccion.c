@@ -52,7 +52,6 @@ void ciclo_instruccion(){
         }
         destruir_instruccion(instruccion);
     }
-    
 
     log_info(logger, "Ciclo de instrucciones finalizado para PID %d", pid_aux);
 }
@@ -321,10 +320,12 @@ int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
     // // 1) Aviso al Kernel de la syscall por dispatch:
     // enviar_operacion(conexion_kernel_dispatch, IO);
     // 2) Empaqueto los argumentos y envío:
+
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = IO;
     agregar_a_paquete(paquete, dispositivo, strlen(dispositivo) + 1);
     agregar_a_paquete(paquete, &tiempo, sizeof(int));
+    agregar_a_paquete(paquete, &PCB_CPU->PC, sizeof(int)); // Agregar PC actual
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 

@@ -33,6 +33,10 @@ void iniciarTemporizador(void* arg);
 // Memoria
 bool pedirDumpMemoria(int pid);
 void solicitarSWAP(t_proceso* proceso);
+bool solicitarSwapOut(t_proceso* proceso);
+
+// Auxiliares
+pthread_mutex_t* obtenerMutexPorEstado(char* estado);
 
 // Declaracion de IO --> rompe la inclusión circular
 void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int socket_cpu);

@@ -67,7 +67,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
         exit(1);
     }
 
-    while(1){
+    while(1){ // ! CACA
         int mensaje;
         int bytes = recv(conexion_kernel_interrupt, &mensaje, sizeof(int), MSG_DONTWAIT);
 

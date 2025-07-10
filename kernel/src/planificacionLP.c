@@ -81,30 +81,8 @@ bool enviarInformacionMemoria(t_proceso* proceso) {
     return true; // Proceso creado exitosamente en memoria
 }
 
-bool solicitarSwapOut(t_proceso* proceso) {
-    // Enviar a memoria el pedido de swap out
-    int conexionMemoria = crearConexionMemoria();
-    if (conexionMemoria == -1) {
-        log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar swap out");
-        return false;
-    }
-
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = SWAP_OUT;
-    agregar_a_paquete(paquete, &proceso->pcb->PID, sizeof(int));
-    enviar_paquete(paquete, conexionMemoria);
-    eliminar_paquete(paquete);
-
-    int respuesta;
-    recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
-    close(conexionMemoria);
-
-    if (respuesta != 1) {
-        log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
-        finalizarProceso(proceso);
-        return false; // No se pudo realizar el swap out
-    }
-    return true;
+bool procesarSuspReady(t_proceso* proceso) {
+    return true; // No hay que hacer nada.
 }
 
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
