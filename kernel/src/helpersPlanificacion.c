@@ -115,6 +115,11 @@ void* atenderCPU(void* arg) {
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
           log_info(loggerKernel, "## (%d) - Solicitó syscall: INIT_PROC", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           t_list* listaProceso = recibir_paquete(conexionCPU->conexion);
+          if (list_size(listaProceso) < 2) {
+          log_error(loggerKernel, "Paquete INIT_PROC mal formado: faltan parámetros");
+          list_destroy_and_destroy_elements(listaProceso, free);
+          break;
+          }
           char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = *(int*) list_get(listaProceso, 1);
           crearProceso(rutaArchivo, tamanio);

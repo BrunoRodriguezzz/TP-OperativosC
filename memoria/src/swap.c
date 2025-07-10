@@ -32,7 +32,6 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
 
     // Consigo el contenido de esas página
     t_list* contenidoPaginas = obtenerContenido(listaPaginas);
-
     
 
     if(!list_is_empty(contenidoPaginas)) { // Hay contenido que guardar.
@@ -166,9 +165,10 @@ void cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
         void* pagina = malloc(config_memoria->tam_pagina);
         fread(pagina, config_memoria->tam_pagina, 1, archivo);
         cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
+        free(pagina);
     }
 
     fclose(archivo); // Cierro el archivo
-    list_destroy(marcos); // ! Posibles memory leak.
+    list_destroy(marcos); 
     free(pid_string); // Liberar la cadena de PID
 }

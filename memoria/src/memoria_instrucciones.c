@@ -35,6 +35,7 @@ void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro 
     
     // Leemos el archivo y lo pasamos a una lista
     t_list* instrucciones = obtener_instrucciones(path);
+    free(path);
     
     // Creamos el proceso asignado al PID
     t_proceso* proceso = crear_proceso(pid, tamanio, instrucciones);
@@ -94,6 +95,7 @@ t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) { // Crea 
     inicializar_metricas(nuevas_metricas);
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
 
+    free(pid_string);
     log_info(loggerMemoria, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
 
     return nuevo_proceso;

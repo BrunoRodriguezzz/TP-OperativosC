@@ -52,7 +52,7 @@ void iniciarMemoria() {
 
     // Inicializar memoria de usuario
     paginasDisponibles = config_memoria->tam_memoria / config_memoria->tam_pagina;
-    memoriaUsuario = malloc(config_memoria->tam_memoria);
+    memoriaUsuario = calloc(1, config_memoria->tam_memoria);
 }
 
 void inicializar_bit_map() {

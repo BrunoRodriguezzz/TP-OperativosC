@@ -12,9 +12,12 @@ void tabla_paginas_crear(t_proceso* proceso) {
         return; // Manejo de error
     }
     log_debug(loggerMemoria, "Tabla de páginas creada para el PID: %d con %d páginas", proceso->PID, paginas);
+    
+    char* pid_str = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    dictionary_put(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID), raiz);
+    dictionary_put(diccionario_de_paginas_por_proceso, pid_str, raiz);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
+    free(pid_str);
 }
 
 
@@ -170,6 +173,9 @@ t_list* obtenerContenido(t_list* paginas) {
             perror("Error al asignar memoria para la página");
             exit(EXIT_FAILURE);
         }
+
+        memset(contenido, 0, config_memoria->tam_pagina);
+
         // Copio el contenido de la memoria de usuario al espacio reservado
         pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
         memcpy(contenido, memoriaUsuario + (marco * config_memoria->tam_pagina), config_memoria->tam_pagina);
