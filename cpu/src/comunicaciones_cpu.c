@@ -21,7 +21,7 @@ char* recibir_instruccion(){
     
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
     if (codigo_operacion != INSTRUCCION) {
-        log_error(logger, "Error al recibir instrucción de Memoria");
+        log_error(logger, "Error al recibir instrucción de Memoria, código de operación inesperado: %d", codigo_operacion);
         return NULL;
     }
     t_list* lista = recibir_paquete(conexion_memoria);
@@ -29,7 +29,7 @@ char* recibir_instruccion(){
     char* instruccion = list_get(lista, 1); // Obtengo la instrucción de la lista
 
     if (instruccion == NULL) {
-        log_error(logger, "Error al recibir instrucción desde Memoria");
+        log_error(logger, "Error al recibir instrucción desde Memoria, resultado nulo");
         list_destroy(lista);
         return NULL;
     }

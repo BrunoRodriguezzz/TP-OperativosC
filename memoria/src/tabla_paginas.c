@@ -66,8 +66,8 @@ t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir) {
                 free(ent);
                 goto error;
             }
-        } else {
             list_add(marcosReservados, (void*)(intptr_t)ent->ptr.marco); // Reservar marco
+        } else {
             ent->tipo = ENTRADA_TABLA;
             ent->ptr.tabla = crear_nivel(nivel_restantes-1, paginas_a_pasar);
             if (!ent->ptr.tabla) {
@@ -167,7 +167,7 @@ void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string) {
 }
 
 t_list* obtenerContenido(t_list* paginas) {
-    t_list* listaContenido = list_create();
+    t_list* listaContenido = list_create(); // TODO: hay que liberarlo con list_destroy_and_destroy_elements(listaContenido, free);
     for (int i = 0; i < list_size(paginas); i++) { // Itero según las páginas que haya.
         int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físico
         void* contenido = malloc(config_memoria->tam_pagina); // Reservo memoria para la página
@@ -188,7 +188,7 @@ t_list* obtenerContenido(t_list* paginas) {
 void marcar_como_libre_bitmap(t_list* paginas) {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < list_size(paginas); i++) { // Itero según las páginas que haya.
-        int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físico
+        int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físicoS
         list_replace(bit_map, marco, (void*)false); // Marcar como libre
     }
     pthread_mutex_unlock(&m_bit_map);
@@ -348,14 +348,40 @@ void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) 
     log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, config_memoria->tam_pagina); // indica que se escribio correctamente en la pagina
 }
 
-int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
-    t_list* entradasNiv; 
-    for(int nivel = 1; nivel < config_memoria->cant_niveles; nivel++){
-        entradasNiv = tabla->entradas;
-        tabla = list_get(entradasNiv, *(int*)list_get(infoFrame, nivel));
-    }
-    entradasNiv = tabla->entradas; // Entradas de nivel final
-    int ultima_entrada = *(int*) list_get(infoFrame, (config_memoria->cant_niveles)-1);
+// int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
+//     t_list* entradasNiv; 
+//     for(int nivel = 1; nivel < config_memoria->cant_niveles; nivel++){
+//         entradasNiv = tabla->entradas;
+//         tabla = list_get(entradasNiv, *(int*)list_get(infoFrame, nivel));
+//     }
+//     entradasNiv = tabla->entradas; // Entradas de nivel final
+//     int ultima_entrada = *(int*) list_get(infoFrame, (config_memoria->cant_niveles)-1);
 
-    return ultima_entrada;
+//     return ultima_entrada;
+// }
+
+int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
+    for (int nivel = 0; nivel < config_memoria->cant_niveles - 1; nivel++) {
+        int entrada_indice = *(int*)list_get(infoFrame, nivel);
+        t_entrada* entrada = list_get(tabla->entradas, entrada_indice);
+        if (entrada->tipo != ENTRADA_TABLA) {
+            log_error(loggerMemoria, "Entrada no es una tabla en el nivel %d", nivel);
+            return -1;
+        }
+        tabla = entrada->ptr.tabla;
+    }
+
+    int ultima_entrada = *(int*)list_get(infoFrame, config_memoria->cant_niveles - 1);
+    t_entrada* entrada_final = list_get(tabla->entradas, ultima_entrada);
+
+    if (entrada_final->tipo != ENTRADA_MARCO) {
+        log_error(loggerMemoria, "Entrada final no es un marco físico");
+        return -1;
+    }
+    if (entrada_final->tipo == ENTRADA_TABLA) {
+        log_error(loggerMemoria, "Entrada final es una tabla, no se puede obtener marco físico");
+        return -1;
+    }
+
+    return entrada_final->ptr.marco;
 }
