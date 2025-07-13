@@ -234,12 +234,8 @@ void ejecutar_write(t_instruccion* instruccion){
 
     int dir_logica = atoi(params[0]);
     char* dato = params[1];
-
-    log_debug(logger, "antes de traducir_a_fisica");
     
     int dir_fisica = traducir_a_fisica(dir_logica);
-
-    log_debug(logger, "direccion fisica: %d", dir_fisica);
 
     if (dir_fisica == -1) {
         log_error(logger, "WRITE: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);

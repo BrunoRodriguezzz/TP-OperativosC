@@ -132,7 +132,7 @@ void* atenderCPU(void* arg) {
             finalizarProceso(procesoDump); // Finalizo el proceso
           }
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
-          break;
+          return NULL;
         case IO:
           log_info(loggerKernel, "## (%d) - Solicitó syscall: IO", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           // 1) Recibo los parámetros de la syscall

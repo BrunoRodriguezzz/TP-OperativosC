@@ -98,7 +98,6 @@ error:
 int conseguir_marco_libre() {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < (config_memoria->tam_memoria / config_memoria->tam_pagina); i++) {
-        log_debug(loggerMemoria, "Revisando marco %d: %s", i, (bool)(intptr_t)list_get(bit_map, i) ? "Ocupado" : "Libre");
         if (!(bool)(intptr_t)list_get(bit_map, i)) { // Si el marco está libre. Convierto el puntero a entero y luego a booleano
             list_replace(bit_map, i, (void*)(intptr_t)true); // Marcar como ocupado
             pthread_mutex_unlock(&m_bit_map);

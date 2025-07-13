@@ -136,13 +136,16 @@ int pedir_frame_a_memoria(int pid, int* entradas) {
         log_error(logger, "Operacion inesperada al pedir marco final, codigo: %d", codigo_operacion);
         return -1;
     }
+    t_list* respuesta = recibir_paquete(conexion_memoria);
+    int frame = *(int*)list_get(respuesta, 0);
+    //int size;
+    //void* buffer = recibir_buffer(&size, conexion_memoria);
 
-    int size;
-    void* buffer = recibir_buffer(&size, conexion_memoria);
+    // int frame;
+    // memcpy(&frame, buffer, sizeof(int));
+    //eliminar_buffer(buffer);
 
-    int frame;
-    memcpy(&frame, buffer, sizeof(int));
-    eliminar_buffer(buffer);
+    list_destroy(respuesta);
 
     return frame;
 }

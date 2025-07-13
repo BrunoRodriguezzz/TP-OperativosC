@@ -26,7 +26,6 @@ void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro 
 
     // Reduzco el tamaño de páginas disponibles
     pthread_mutex_lock(&m_paginasDisponibles);
-    log_debug(loggerMemoria, "Tengo disponibles: %d y voy a ocupar: %d", paginasDisponibles, calcular_numero_paginas(tamanio));
     paginasDisponibles -= calcular_numero_paginas(tamanio);
     pthread_mutex_unlock(&m_paginasDisponibles);
 
@@ -133,7 +132,6 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     }
 
     char* instruccion = list_get(lista_de_instrucciones, program_counter);
-    log_debug(loggerMemoria, "Voy a enviar: %s", instruccion);
 
     if(instruccion == NULL){
         log_error(loggerMemoria, "Instruccion en PC %d del PID %d es NULL", program_counter, pid);

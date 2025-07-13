@@ -12,6 +12,7 @@ int buscar_en_tlb(int pid, int pagina) {
     pthread_mutex_lock(&mutex_tlb);
     if (entradas_tlb == 0 || tlb == NULL) { // si la cantidad de entradas de la TLB es cero, entonces quedará deshabilitada
         log_debug(logger, "TLB deshabilitada");
+        pthread_mutex_unlock(&mutex_tlb);
         return -1; // TLB deshabilitada
     }
 
@@ -31,6 +32,7 @@ int buscar_en_tlb(int pid, int pagina) {
 void agregar_a_tlb(int pid, int pagina, int marco) {
     pthread_mutex_lock(&mutex_tlb);
     if (entradas_tlb == 0 || tlb == NULL) {
+        pthread_mutex_unlock(&mutex_tlb);
         return; // TLB deshabilitada
     }
 
@@ -40,6 +42,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
     for (int i = 0; i < entradas_tlb; i++) {
         if (!tlb[i].valido) {
             tlb[i] = (entrada_tlb){pid, pagina, marco, tiempo, true}; // esto es un equivalente a asignar cada atributo de tlb[i]
+            pthread_mutex_unlock(&mutex_tlb);
             return;
         }
     }
