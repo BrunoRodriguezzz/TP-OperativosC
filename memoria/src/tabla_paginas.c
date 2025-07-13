@@ -63,6 +63,7 @@ t_tabla* crear_nivel(int nivel_restantes, int paginas_por_cubrir) {
             ent->tipo = ENTRADA_MARCO;
             ent->ptr.marco = conseguir_marco_libre(); // Me esta devolviendo -1
             if (ent->ptr.marco == -1) { // Asumiendo -1 = error
+                log_error(loggerMemoria, "No estoy encontrando un marco en el bitmap.");
                 free(ent);
                 goto error;
             }
@@ -97,6 +98,7 @@ error:
 int conseguir_marco_libre() {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < (config_memoria->tam_memoria / config_memoria->tam_pagina); i++) {
+        log_debug(loggerMemoria, "Revisando marco %d: %s", i, (bool)(intptr_t)list_get(bit_map, i) ? "Ocupado" : "Libre");
         if (!(bool)(intptr_t)list_get(bit_map, i)) { // Si el marco está libre. Convierto el puntero a entero y luego a booleano
             list_replace(bit_map, i, (void*)(intptr_t)true); // Marcar como ocupado
             pthread_mutex_unlock(&m_bit_map);
@@ -150,6 +152,7 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
 
 void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string) {
     if (tabla == NULL) return; // Caso base
+    log_debug(loggerMemoria, "Cant de entradas de la tabla: %d", tabla->entradas->elements_count);
 
     pthread_mutex_lock(&m_diccionario_de_metricas); // Mutex para evitar concurrencia
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);

@@ -26,6 +26,7 @@ void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro 
 
     // Reduzco el tamaño de páginas disponibles
     pthread_mutex_lock(&m_paginasDisponibles);
+    log_debug(loggerMemoria, "Tengo disponibles: %d y voy a ocupar: %d", paginasDisponibles, calcular_numero_paginas(tamanio));
     paginasDisponibles -= calcular_numero_paginas(tamanio);
     pthread_mutex_unlock(&m_paginasDisponibles);
 
@@ -200,6 +201,9 @@ int terminar_proceso(int pid) {
     pthread_mutex_lock(&m_diccionario_de_procesos);
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    t_list* marcos = obtenerPaginasProceso(proceso);
+    marcar_como_libre_bitmap(marcos); // ! Revisar posible condición de carrera
 
     pthread_mutex_lock(&m_paginasDisponibles);
     paginasDisponibles += calcular_numero_paginas(proceso->tamanio); // Actualizo las páginas disponibles
