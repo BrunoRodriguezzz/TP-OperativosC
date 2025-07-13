@@ -9,7 +9,7 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     conexion_kernel_dispatch = crearConexionCliente(ip_kernel, puerto_kernel);
     if (conexion_kernel_dispatch == -1) {
         log_error(logger, "Fallo al conectar con Kernel");
-        exit(1);
+        return;
     }
 
     // Enviar el ID del CPU al Kernel
@@ -18,14 +18,14 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     }
     else{ // mal
         log_error(logger, "Fallo al enviar el ID del CPU al Kernel");
-        exit(1);
+        return;
     }
     
     while(1) { // si cpu es la encargada de terminar la conexion, entonces hay que poner una condicion para que salga. Se me ocurre usar algo tipo: atomic_store(&cpu_terminada, true);
         op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
         if(codigo_operacion != PCB) {
             log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
-            exit(1);
+            return;
         }
         log_info(logger, "Esperando PCB del Kernel");
         
@@ -35,7 +35,7 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         
         if (PCB_CPU == NULL) {
             log_error(logger, "Fallo al recibir el PCB del Kernel");
-            exit(1);
+            return;
         }
     
         log_info(logger, "PCB recibido del Kernel");
@@ -55,7 +55,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
     conexion_kernel_interrupt = crearConexionCliente(ip_kernel, puerto_kernel);
     if (conexion_kernel_interrupt == -1) {
         log_error(logger, "Fallo al conectar con Kernel");
-        exit(1);
+        return;
     }
 
     // Enviar el ID del CPU al Kernel
@@ -64,7 +64,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
     }
     else{ // mal
         log_error(logger, "Fallo al enviar el ID del CPU al Kernel");
-        exit(1);
+        return;
     }
 
     while(1){ // ! CACA
@@ -89,7 +89,7 @@ void conectar_con_memoria() {
     
     if (conexion_memoria == -1) {
         log_error(logger, "Fallo al conectar con Memoria");
-        exit(1);
+        return;
     }
 
     log_info(logger, "conectado a memoria");
@@ -98,38 +98,19 @@ void conectar_con_memoria() {
 
     while (1) {
         sem_wait(&sem_esperar_pcb);
-        ciclo_instruccion();
+
+        pthread_mutex_lock(&mutex_pcb);
+        if (PCB_CPU == NULL) {
+            pthread_mutex_unlock(&mutex_pcb);
+            log_error(logger, "Se intentó iniciar ciclo de instrucción sin PCB cargado");
+        }
+        else {
+            pthread_mutex_unlock(&mutex_pcb);
+            ciclo_instruccion();
+        }
     }
 
 }
-
-// void obtener_cantidad_niveles() {
-//     t_paquete* paquete = crear_paquete();
-//     paquete->codigo_operacion = PEDIDO_CANT_NIVELES;
-
-//     int envio = 1;
-
-//     agregar_a_paquete(paquete, &envio, sizeof(int));
-//     enviar_paquete(paquete, conexion_memoria);
-//     eliminar_paquete(paquete);
-
-//     op_code codigo_operacion = recibir_operacion(conexion_memoria);
-//     if (codigo_operacion != PEDIDO_CANT_NIVELES) {
-//         log_error(logger, "Error al recibir la respuesta de Memoria para obtener cantidad de niveles");
-//         exit(1);
-//     }
-
-//     t_list* lista = recibir_paquete(conexion_memoria);
-//     if (list_size(lista) < 1) {
-//         log_error(logger, "Error al recibir la lista de niveles desde Memoria");
-//         list_destroy(lista);
-//         exit(1);
-//     }
-    
-//     memcpy(&cantidad_niveles, list_get(lista, 0), sizeof(int)); // es global cantidad_niveles
-
-//     list_destroy_and_destroy_elements(lista, free);
-// }
 
 void obtener_datos_memoria() {
     t_paquete* paquete = crear_paquete();
@@ -144,14 +125,14 @@ void obtener_datos_memoria() {
     op_code codigo_operacion = recibir_operacion(conexion_memoria);
     if (codigo_operacion != PEDIDOS_DE_CPU) {
         log_error(logger, "Error al recibir la respuesta de Memoria para obtener entradas a tabla");
-        exit(1);
+        return;
     }
 
     t_list* lista = recibir_paquete(conexion_memoria);
     if (list_size(lista) < 2) {
         log_error(logger, "Error al recibir la lista de entradas a tabla desde Memoria");
         list_destroy(lista);
-        exit(1);
+        return;
     }
     
     memcpy(&CANT_ENTRADAS_TABLA, list_get(lista, 0), sizeof(int)); // es global CANT_ENTRADAS_TABLA

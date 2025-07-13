@@ -172,7 +172,8 @@ t_list* obtenerContenido(t_list* paginas) {
     t_list* listaContenido = list_create(); // TODO: hay que liberarlo con list_destroy_and_destroy_elements(listaContenido, free);
     for (int i = 0; i < list_size(paginas); i++) { // Itero según las páginas que haya.
         int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físico
-        void* contenido = malloc(config_memoria->tam_pagina); // Reservo memoria para la página
+        void* contenido = calloc(1, config_memoria->tam_pagina); // Reservo memoria para la página y la inicializo a cero (lo hago porq valgrind me dice que puedo estar guardando basura en el memcpy)
+        //void* contenido = malloc(config_memoria->tam_pagina); // Reservo memoria para la página
         if (contenido == NULL) {
             perror("Error al asignar memoria para la página");
             exit(EXIT_FAILURE);
