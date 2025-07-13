@@ -51,21 +51,12 @@ int enviar_operacion(int socket_cliente, int cod_op) {
 }
 
 int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
-    t_paquete* paquete = malloc(sizeof(t_paquete));
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = HANDSHAKE;
 
-	paquete->codigo_operacion = HANDSHAKE;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = strlen(id_cpu) + 1;
-	paquete->buffer->stream = malloc(paquete->buffer->size);
-	memcpy(paquete->buffer->stream, id_cpu, paquete->buffer->size);
-
-	int bytes = paquete->buffer->size + 2*sizeof(int);
-
-	void* a_enviar = serializar_paquete(paquete, bytes);
-
-	send(socket_kernel, a_enviar, bytes, 0);
-	free(a_enviar);
-	eliminar_paquete(paquete);
+    agregar_a_paquete(paquete, id_cpu, sizeof(int));
+    enviar_paquete(paquete, socket_kernel);
+    eliminar_paquete(paquete);
 
 	int result;
 	recv(socket_kernel, &result, sizeof(int), MSG_WAITALL);
