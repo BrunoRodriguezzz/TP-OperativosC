@@ -229,7 +229,7 @@ void ejecutar_write(t_instruccion* instruccion){
 
     if (instruccion->num_parametros < 2) { // estaba esto --> params[0] == NULL || params[1] == NULL  ||||||  creo q con este nuevo parametro que agregue (num_parametros) nos podemos ahorrar muchos condicionales largos
         log_error(logger, "WRITE: Faltan parámetros (dirección y datos)");
-        return; // TODO: no se si estaria bien devolver 1 
+        return;
     }
 
     int dir_logica = atoi(params[0]);
@@ -239,7 +239,7 @@ void ejecutar_write(t_instruccion* instruccion){
 
     if (dir_fisica == -1) {
         log_error(logger, "WRITE: Error al traducir dirección lógica %u para PID %d", dir_logica, PCB_CPU->PID);
-        return; // TODO: no se si estaria bien devolver 1 
+        return;
     }
 
     int pagina = dir_logica / TAM_PAGINA;
@@ -414,12 +414,15 @@ void escribir_en_memoria(int pid, int dir_fisica, char* dato, int tam){
     agregar_a_paquete(paquete, &tam, sizeof(int));
     agregar_a_paquete(paquete, dato, tam);
 
+    log_debug(logger, "escribir_en_memoria → PID: %d - Dirección: %d - Dato: '%s' (tamaño: %d)", pid, dir_fisica, dato, tam);
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
-    op_code respuesta = recibir_operacion(conexion_memoria);
+    //op_code respuesta = recibir_operacion(conexion_memoria);
+    int respuesta;
+    recv(conexion_memoria, &respuesta, sizeof(int), MSG_WAITALL);
 
-    if (respuesta != OP_RTA_WRITE) {
+    if (respuesta != 1) {
         log_error(logger, "Error al escribir en memoria para PID %d", pid);
     } else {
         log_info(logger, "PID: %d - Escritura confirmada en Memoria", pid);
@@ -444,12 +447,18 @@ char* leer_de_memoria(int pid, int direccion_fisica, int tamanio) {
         return NULL;
     }
 
-    int size;
-    void* buffer = recibir_buffer(&size, conexion_memoria);
+    t_list* rta = recibir_paquete(conexion_memoria);
+    
+    char* datos = list_get(rta, 0);
+    list_destroy(rta);
+    // int size;
+    // void* buffer = recibir_buffer(&size, conexion_memoria);
 
-    char* datos = malloc(size);
-    memcpy(datos, buffer, size);
-    eliminar_buffer(buffer);
+    // char* datos = malloc(size);
+    // memcpy(datos, buffer, size);
+    // eliminar_buffer(buffer);
+
+    log_debug(logger, "leer_de_memoria → PID: %d - Dirección: %d - Recibido: '%s'", pid, direccion_fisica, datos ? datos : "(null)");
 
     return datos;
 }
