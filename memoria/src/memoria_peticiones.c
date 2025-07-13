@@ -2,6 +2,7 @@
 
 int server_escuchar(int server_socket) {
     int cliente_socket = esperarCliente(server_socket); // Se conecta alguien
+    log_info(loggerMemoria, "Cliente conectado - socket: %d", cliente_socket);
     int* socket_cliente = malloc(sizeof(int));
     *socket_cliente = cliente_socket;
 
@@ -41,7 +42,7 @@ void* procesar_conexion(void* arg) {
                 // Recibo unicamente el PID.
                 t_list* lista = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pid = *(int*) list_get(lista, 0); // Obtengo el PID del paquete
-                list_destroy(lista); // Destruyo la lista de paquete
+                list_destroy_and_destroy_elements(lista, free); // Destruyo la lista de paquete y libero el PID
                 int rtaSWAP = realizar_swap(pid); // Realizo el swap de memoria
                 send(cliente_fd, &rtaSWAP, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
                 break;
@@ -84,6 +85,7 @@ void* procesar_conexion(void* arg) {
             case OP_READ_MEMORIA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria);
                 manejar_read_memoria(cliente_fd);
+                break;
             case PEDIDOS_DE_CPU: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
                 t_list* informacion = recibir_paquete(cliente_fd);

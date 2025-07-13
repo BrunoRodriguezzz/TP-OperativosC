@@ -95,6 +95,7 @@ t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) { // Crea 
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
 
     log_info(loggerMemoria, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
+    free(pid_string);
 
     return nuevo_proceso;
 }
@@ -159,7 +160,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
 }
 
 t_list* obtener_lista_instrucciones(int pid) {
-    char *pid_en_string = string_itoa(pid);
+    char* pid_en_string = string_itoa(pid);
 
     if(!dictionary_has_key(diccionario_de_procesos, pid_en_string)){
         log_error(loggerMemoria, "La key no se encuentra en el diccionario %i", pid);
@@ -204,9 +205,18 @@ int terminar_proceso(int pid) {
     paginasDisponibles += calcular_numero_paginas(proceso->tamanio); // Actualizo las páginas disponibles
     pthread_mutex_unlock(&m_paginasDisponibles);
 
-    destruir_proceso(proceso); // Destruyo el proceso
-    free(pid_string);   
+    dictionary_remove(diccionario_de_procesos, pid_string);  // no lo destruye
+    destruir_proceso(proceso);
+
+    dictionary_remove_and_destroy(diccionario_de_metricas, pid_string, free);
+    dictionary_remove_and_destroy(diccionario_de_paginas_por_proceso, pid_string, destruir_tabla_wrapper);
+
+    free(pid_string);
     return 1;
+}
+
+void destruir_tabla_wrapper(void* tabla) {
+    destruir_tabla((t_tabla*)tabla);
 }
 
 void manejar_write_memoria(int socket_cliente) {

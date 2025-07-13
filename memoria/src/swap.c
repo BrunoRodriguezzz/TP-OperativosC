@@ -51,7 +51,12 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
         // Voy guardando cada uno de los void* que fui leyendoK);
         for (int i = 0; i < cantidad_paginas; i++){
             void* informacion = list_get(contenidoPaginas, i);
-            fwrite(informacion, config_memoria->tam_pagina, 1, archivo);
+            //fwrite(informacion, config_memoria->tam_pagina, 1, archivo);
+            if (fwrite(informacion, config_memoria->tam_pagina, 1, archivo) != 1) {
+                log_error(loggerMemoria, "Error al escribir en el archivo de swap para el PID %d", proceso->PID);
+                fclose(archivo);
+                return -1;
+            }
         }
 
         fclose(archivo); // Cierro el archivo.
@@ -69,7 +74,8 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     pthread_mutex_unlock(&m_paginasDisponibles);
 
     // Libero las lista de páginas
-    list_destroy(listaPaginas); // ! Revisar posibles memory leaks
+    //list_destroy_and_destroy_elements(listaPaginas, free);
+    list_destroy(listaPaginas);
 
     // Como ese contenido se copia (no es el espacio original) es necesario liberar la memoria de los contenidos.
     list_destroy_and_destroy_elements(contenidoPaginas, free); 
@@ -81,20 +87,45 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     return 1; // Salio bien.
 }
 
-void crear_r_swap(int pid, int cant_pag, int SEEK) { // Crea el registo
-    t_registro_swap* nuevo_registro = malloc(sizeof(t_registro_swap));
+// void crear_r_swap(int pid, int cant_pag, int SEEK) { // Crea el registo
+//     t_registro_swap* nuevo_registro = malloc(sizeof(t_registro_swap));
 
+//     nuevo_registro->PID = pid;
+//     nuevo_registro->numero_paginas = cant_pag;
+//     nuevo_registro->offset = SEEK;
+
+//     char* pid_string = string_itoa(pid);
+//     pthread_mutex_lock(&m_diccionario_de_registro_de_swap);
+//     dictionary_put(diccionario_de_registro_de_swap, pid_string, nuevo_registro); // TODO: Usar mutex.
+//     pthread_mutex_unlock(&m_diccionario_de_registro_de_swap);
+    
+//     free(pid_string); // Liberar la cadena de PID
+    
+// }
+
+void crear_r_swap(int pid, int cant_pag, int SEEK) {
+    char* pid_string = string_itoa(pid);
+
+    pthread_mutex_lock(&m_diccionario_de_registro_de_swap);
+
+    // Validación: evitar sobrescribir un registro existente
+    if (dictionary_has_key(diccionario_de_registro_de_swap, pid_string)) {
+        log_warning(loggerMemoria, "Ya existe un registro de swap para el PID %d. No se sobrescribe.", pid);
+        pthread_mutex_unlock(&m_diccionario_de_registro_de_swap);
+        free(pid_string);
+        return;
+    }
+
+    // Crear y guardar el nuevo registro
+    t_registro_swap* nuevo_registro = malloc(sizeof(t_registro_swap));
     nuevo_registro->PID = pid;
     nuevo_registro->numero_paginas = cant_pag;
     nuevo_registro->offset = SEEK;
 
-    char* pid_string = string_itoa(pid);
-    pthread_mutex_lock(&m_diccionario_de_registro_de_swap);
-    dictionary_put(diccionario_de_registro_de_swap, pid_string, nuevo_registro); // TODO: Usar mutex.
+    dictionary_put(diccionario_de_registro_de_swap, pid_string, nuevo_registro);
+
     pthread_mutex_unlock(&m_diccionario_de_registro_de_swap);
-    
-    free(pid_string); // Liberar la cadena de PID
-    
+    free(pid_string);
 }
 
 int swap_out(int pid) {
@@ -141,6 +172,7 @@ int swap_out(int pid) {
         pthread_mutex_lock(&m_paginasDisponibles);
         paginasDisponibles += registro->numero_paginas; // No use estas páginas, las vuelvo a marcar como disponibles
         pthread_mutex_unlock(&m_paginasDisponibles);
+        //return -1;
     }
     // Actualizo las métricas del proceso --> 7) 
     pthread_mutex_lock(&m_diccionario_de_metricas);
@@ -182,11 +214,17 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     for (int i = 0; i < registro->numero_paginas; i++) { // Paso 6 --> Cargar en la memoria de usuario la información que se leyó del swap
         void* pagina = malloc(config_memoria->tam_pagina);
         fread(pagina, config_memoria->tam_pagina, 1, archivo);
+        // if(fread(pagina, config_memoria->tam_pagina, 1, archivo) != 1) {
+        //     log_error(loggerMemoria, "Error al leer la página %d del archivo de swap para el PID %d", i, proceso->PID);
+        //     free(pagina);
+        //     return false;
+        // }
         cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
     }
 
     fclose(archivo); // Cierro el archivo
-    list_destroy(marcos); // ! Posibles memory leak.
+    //list_destroy_and_destroy_elements(marcos, free);
+    list_destroy(marcos);
     free(pid_string); // Liberar la cadena de PID
 
     return true; // Salio bien

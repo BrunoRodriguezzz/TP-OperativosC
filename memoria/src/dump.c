@@ -22,6 +22,7 @@ int dump(t_proceso* proceso) {
     
     free(rutaArchivo); // Libero la memoria de la ruta del archivo
     list_destroy_and_destroy_elements(contenidoDump->contenido_memoria, free); // Destruyo la lista de contenido de memoria y libero la memoria de cada elemento
+    free(contenidoDump);
     // No libero el proceso ni las métricas porque el proceso no lo finalizamos.
 
     return rta; // Devuelvo la respuesta de si se pudo guardar el dump o no.

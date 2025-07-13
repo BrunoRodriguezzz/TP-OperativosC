@@ -125,17 +125,37 @@ void destruir_proceso(t_proceso* proceso) {
     free(pid_string);
 }
 
+// void destruir_tabla(t_tabla* tabla) { 
+//     if (!tabla || !tabla->entradas) return;
+//     for (int i = 0; i < list_size(tabla->entradas); i++) {
+//         t_entrada* ent = list_get(tabla->entradas, i);
+//         if(ent != NULL) {
+//             if (ent->tipo == ENTRADA_TABLA) {
+//                 destruir_tabla(ent->ptr.tabla);
+//             }
+//             free(ent);
+//         }
+//     }
+//     list_destroy(tabla->entradas);
+//     free(tabla);
+// }
+
 void destruir_tabla(t_tabla* tabla) { 
     if (!tabla || !tabla->entradas) return;
+
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada* ent = list_get(tabla->entradas, i);
-        if(ent != NULL) {
-            if (ent->tipo == ENTRADA_TABLA) {
+        if (ent != NULL) {
+            log_debug(loggerMemoria, "Liberando entrada %d de tipo %d", i, ent->tipo);
+
+            if (ent->tipo == ENTRADA_TABLA && ent->ptr.tabla != NULL) {
                 destruir_tabla(ent->ptr.tabla);
             }
+
             free(ent);
         }
     }
+
     list_destroy(tabla->entradas);
     free(tabla);
 }

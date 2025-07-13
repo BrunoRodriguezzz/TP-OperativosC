@@ -97,8 +97,8 @@ error:
 int conseguir_marco_libre() {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < (config_memoria->tam_memoria / config_memoria->tam_pagina); i++) {
-        if (!list_get(bit_map, i)) { // Si el marco está libre
-            list_replace(bit_map, i, (void*)true); // Marcar como ocupado
+        if (!(bool)(intptr_t)list_get(bit_map, i)) { // Si el marco está libre. Convierto el puntero a entero y luego a booleano
+            list_replace(bit_map, i, (void*)(intptr_t)true); // Marcar como ocupado
             pthread_mutex_unlock(&m_bit_map);
             return i; // Retornar el índice del marco libre
         }
@@ -189,7 +189,7 @@ void marcar_como_libre_bitmap(t_list* paginas) {
     pthread_mutex_lock(&m_bit_map);
     for (int i = 0; i < list_size(paginas); i++) { // Itero según las páginas que haya.
         int marco = (int)(intptr_t)list_get(paginas, i); // Obtengo el marco físicoS
-        list_replace(bit_map, marco, (void*)false); // Marcar como libre
+        list_replace(bit_map, marco, (void*)(intptr_t)false); // Marcar como libre
     }
     pthread_mutex_unlock(&m_bit_map);
 }

@@ -30,4 +30,5 @@ int realizar_dump(int pid);
 void enviarDatosCPU(int socket_cpu);
 int procesarPedidoFrame(t_list* infoFrame); // Procesa el pedido de frame desde CPU
 void enviarEntradasCPU(int socket_cpu);
+void destruir_tabla_wrapper(void* tabla);
 #endif
