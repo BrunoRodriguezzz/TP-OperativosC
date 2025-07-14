@@ -42,10 +42,11 @@ void ciclo_instruccion(){
                 log_error(logger, "No hay proceso cargado al momento de la interrupción");
             } else {
                 log_info(logger, "## PID: %d - Proceso interrumpido. Devuelto al Kernel", PCB_CPU->PID);
-                devolver_proceso_a_kernel(); // lee el PCB
-                limpiar_proceso_actual(); // modific el PCB
+                devolver_proceso_a_kernel(); // le paso a kernel el PCB
+                limpiar_proceso_actual();
                 pthread_mutex_unlock(&mutex_pcb);
             }
+            atomic_store(&interrupt_flag, 0); // reseteo la flag de interrupción
             continuar_ejecucion = false;
         }
         destruir_instruccion(instruccion);
@@ -81,6 +82,11 @@ void escribir_en_memoria_paginas_modificadas_de_cache(int pid) {
 char* fetch(){
 
     pedir_instruccion_memoria(); // PEDIMOS LA INSTRUCCION A MEMORIA
+
+    if (atomic_load(&interrupt_flag)) {
+        log_debug(logger, "Interrupción detectada antes de recibir instrucción");
+        return NULL;
+    }
     
     char* instruccion = recibir_instruccion(); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write direccion valor]
 

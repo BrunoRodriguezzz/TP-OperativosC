@@ -125,9 +125,12 @@ int pedir_frame_a_memoria(int pid, int* entradas) {
     paquete->codigo_operacion = OP_PEDIR_FRAME_FINAL;
 
     agregar_a_paquete(paquete, &pid, sizeof(int));
-    for(int nivel=0; nivel < cantidad_niveles; nivel++){
-        agregar_a_paquete(paquete, &entradas[nivel], sizeof(int));
+
+    for(int nivel = 0; nivel < cantidad_niveles; nivel++) {
+        int entrada_temp = entradas[nivel];
+        agregar_a_paquete(paquete, &entrada_temp, sizeof(int));
     }
+
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
@@ -136,16 +139,22 @@ int pedir_frame_a_memoria(int pid, int* entradas) {
         log_error(logger, "Operacion inesperada al pedir marco final, codigo: %d", codigo_operacion);
         return -1;
     }
+
     t_list* respuesta = recibir_paquete(conexion_memoria);
-    int frame = *(int*)list_get(respuesta, 0);
-    //int size;
-    //void* buffer = recibir_buffer(&size, conexion_memoria);
+    if (respuesta == NULL || list_size(respuesta) < 1) {
+        log_error(logger, "Respuesta inválida al pedir frame final");
+        return -1;
+    }
 
-    // int frame;
-    // memcpy(&frame, buffer, sizeof(int));
-    //eliminar_buffer(buffer);
+    int* frame_ptr = list_get(respuesta, 0);
+    if (frame_ptr == NULL) {
+        log_error(logger, "El valor del frame es NULL");
+        list_destroy_and_destroy_elements(respuesta, free);
+        return -1;
+    }
 
-    list_destroy(respuesta);
+    int frame = *frame_ptr;
+    list_destroy_and_destroy_elements(respuesta, free);
 
     return frame;
 }

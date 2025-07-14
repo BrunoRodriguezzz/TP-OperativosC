@@ -20,6 +20,7 @@ void  actualizarEstimacion(t_proceso* p);
 
 // Comunicación con CPU
 void enviarProcesoACPU(t_proceso* p);
+void enviarProcesoCpuEspecifica(t_proceso* proceso, t_conexionCPU* conexionCPU);
 void* atenderCPU(void* arg);
 bool estaLibre(void* conexionCPU);
 void enviarInterruptCPU(t_conexionCPU* cpu, op_code motivo);

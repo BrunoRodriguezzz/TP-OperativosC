@@ -98,6 +98,10 @@ void* procesar_conexion(void* arg) {
             case OP_PEDIR_FRAME_FINAL: // DESDE CPU
                 usleep(config_memoria->retardo_memoria*config_memoria->cant_niveles); // Retardo por cada nivel de tabla
                 t_list* infoFrame = recibir_paquete(cliente_fd);
+                if (infoFrame == NULL || list_size(infoFrame) < 1) {
+                    log_error(loggerMemoria, "Error al recibir infoFrame: NULL o lista vacía");
+                    break;
+                }
                 int frame = procesarPedidoFrame(infoFrame);
                 log_debug(loggerMemoria, "frame: %d", frame);
                 t_paquete* paquete = crear_paquete();

@@ -27,9 +27,10 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
             log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
             return;
         }
-        log_info(logger, "Esperando PCB del Kernel");
         
         sem_wait(&sem_ciclo_terminado);
+        log_info(logger, "Esperando PCB del Kernel");
+
         pthread_mutex_lock(&mutex_pcb);
         PCB_CPU = recibirPCB(conexion_kernel_dispatch); // el PCB es global
         pthread_mutex_unlock(&mutex_pcb);
@@ -75,7 +76,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
             return;
         }
         else {
-            t_list* rta = recibir_paquete(conexion_memoria);
+            t_list* rta = recibir_paquete(conexion_kernel_interrupt);
             int bytes = *(int*) list_get(rta, 0);
 
             list_destroy_and_destroy_elements(rta, free);

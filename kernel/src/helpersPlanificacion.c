@@ -97,6 +97,20 @@ void enviarProcesoACPU(t_proceso* proceso) {
   }
 }
 
+void enviarProcesoCpuEspecifica(t_proceso* proceso, t_conexionCPU* conexionCPU) {
+  if(proceso == NULL || conexionCPU == NULL) { // Si entro acá estoy haciendo algo bastante mal
+    log_warning(loggerKernel, "Se está intentando hacer un envío inválido.");
+  }
+  else {
+    conexionCPU->libre = false; // La CPU ya no esta libre, porque le voy a enviar un proceso.
+    conexionCPU->pidEjecutando = proceso->pcb->PID; // Le asigno el PID del proceso que va a ejecutar.
+    enviarPCB(conexionCPU->conexion, proceso->pcb); // Envio el PCB a la CPU
+    pthread_t hiloCPU;
+    pthread_create(&hiloCPU, NULL, atenderCPU, (void*) conexionCPU); // Creo un hilo para atender la CPU a la que le envio el PCB.
+    pthread_detach(hiloCPU); 
+  }
+}
+
 void* atenderCPU(void* arg) {
   t_conexionCPU* conexionCPU =  (t_conexionCPU*) arg; 
   while (1) {
