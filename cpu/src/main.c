@@ -8,7 +8,8 @@ int main(int argc, char* argv[]) {
     sprintf(log_file_name, "cpu_%s.log", argv[1]);
     levantar_configuracion("cpu.config", log_file_name);
     sem_init(&sem_esperar_pcb, 0, 0); // no se bien donde ponerlo, aca funciona pero tal vez no es el mejor lugar. Tal vez lo mejor seria tener una funcion que inicialice las variables globales, y ahi meto eso.
-    
+    sem_init(&sem_ciclo_terminado, 0, 1);
+
     pthread_t hilo_mem;
     pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
     

@@ -27,3 +27,4 @@ pthread_mutex_t mutex_pcb = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_cache = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_mmu = PTHREAD_MUTEX_INITIALIZER;
+sem_t sem_ciclo_terminado;

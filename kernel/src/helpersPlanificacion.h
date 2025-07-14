@@ -21,9 +21,8 @@ void  actualizarEstimacion(t_proceso* p);
 // Comunicación con CPU
 void enviarProcesoACPU(t_proceso* p);
 void* atenderCPU(void* arg);
-void enviarInterruptCPU(t_conexionCPU* cpu, int motivo);
 bool estaLibre(void* conexionCPU);
-void enviarInterruptCPU(t_conexionCPU* cpu, int motivo);
+void enviarInterruptCPU(t_conexionCPU* cpu, op_code motivo);
 
 // Bloqueo / desbloqueo
 void bloquearProceso(t_proceso* p, t_conexionCPU* cpu);

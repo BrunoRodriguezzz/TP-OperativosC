@@ -29,8 +29,10 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         }
         log_info(logger, "Esperando PCB del Kernel");
         
+        sem_wait(&sem_ciclo_terminado);
         pthread_mutex_lock(&mutex_pcb);
         PCB_CPU = recibirPCB(conexion_kernel_dispatch); // el PCB es global
+        log_debug(logger, "PCB recibido del Kernel: PID %d", PCB_CPU->PID);
         pthread_mutex_unlock(&mutex_pcb);
         
         if (PCB_CPU == NULL) {
@@ -67,13 +69,25 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
         return;
     }
 
-    while(1){ // ! CACA
-        int mensaje;
-        int bytes = recv(conexion_kernel_interrupt, &mensaje, sizeof(int), MSG_DONTWAIT);
+    while(1){
+        // int mensaje;
+        // int bytes = recv(conexion_kernel_interrupt, &mensaje, sizeof(int), MSG_DONTWAIT);
 
-        if(bytes > 0){
-            log_info(logger, "## Llega interrupcion al puerto Interrupt");
-            atomic_store(&interrupt_flag, 1);
+        op_code codigo_operacion = recibir_operacion(conexion_kernel_interrupt);
+        if(codigo_operacion != INTERRUPCION) {
+            log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
+            return;
+        }
+        else {
+            t_list* rta = recibir_paquete(conexion_memoria);
+            int bytes = *(int*) list_get(rta, 0);
+
+            list_destroy_and_destroy_elements(rta, free);
+
+            if(bytes > 0){
+                log_error(logger, "## Llega interrupcion al puerto Interrupt");
+                atomic_store(&interrupt_flag, 1); // le cambio el valor a la flag sin que haya condicion de carrera
+            }
         }
 
         usleep(1000); 
@@ -97,7 +111,8 @@ void conectar_con_memoria() {
     obtener_datos_memoria();
 
     while (1) {
-        sem_wait(&sem_esperar_pcb);
+        sem_wait(&sem_esperar_pcb); 
+        //log_debug(logger, "Iniciando ciclo de instrucciones para PID %d", PCB_CPU->PID);
 
         pthread_mutex_lock(&mutex_pcb);
         if (PCB_CPU == NULL) {

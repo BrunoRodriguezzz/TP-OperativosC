@@ -53,6 +53,7 @@ void ciclo_instruccion(){
     }
 
     log_info(logger, "Ciclo de instrucciones finalizado para PID %d", pid_aux);
+    sem_post(&sem_ciclo_terminado);
 }
 
 void limpiar_proceso_actual() {

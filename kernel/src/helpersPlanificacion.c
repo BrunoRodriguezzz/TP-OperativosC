@@ -48,7 +48,10 @@ t_conexionCPU* encontrarCpuPorPid(int PID) {
 int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
     int indiceProc = -1;
     int64_t estMax = -1;
-    pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
+    if(colaExec == NULL) {
+      log_warning(loggerKernel, "Cola de ejecución vacía");
+      return indiceProc;
+    }
     int size = list_size(colaExec);
     for (int i = 0; i < size; i++) {
         t_proceso* proc = list_get(colaExec, i);
@@ -58,7 +61,6 @@ int buscarIndiceConMayorEstimacion(t_list* colaExec) {
             indiceProc = i;
         }
     }
-    pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
     return indiceProc;
 }
 
@@ -115,6 +117,7 @@ void* atenderCPU(void* arg) {
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
           sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
+          sem_post(&habilitar_corto_plazo_desalojo);
           return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           log_info(loggerKernel, "## (%d) - Solicitó syscall: DUMP_MEMORY", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
@@ -180,17 +183,28 @@ bool estaLibre(void* conexionCPU) {
   return conexion->libre; // Devuelvo si la conexión está libre
 }
 
-void enviarInterruptCPU(t_conexionCPU* cpu, int motivo) {
-    if (cpu == NULL) {
+void enviarInterruptCPU(t_conexionCPU* cpu, op_code motivo) {
+    log_info(loggerKernel,
+             "## Enviando INTERRUPCION a CPU %s (PID %d)",
+             cpu->identificador,
+             cpu->pidEjecutando);
+    int* pfd = dictionary_get(conexionesCPUInterrupt, cpu->identificador);
+    if (!pfd) {
         log_error(loggerKernel,
-                  "[Interrupt] cpu es NULL, no se puede interrumpir");
+                  "No encontré interrupt_fd para CPU %s",
+                  cpu->identificador);
         return;
     }
-    // Busco la conexion de interrupt de esa CPU
-    int conexionInterrupt = (int)(intptr_t)dictionary_get(conexionesCPUInterrupt, cpu->identificador);
-    send(conexionInterrupt, &motivo, sizeof(motivo), 0); // ! HUELE A CACA
-}
+    int fd_int = *pfd;
 
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = motivo;   
+    int flag = 1;
+    agregar_a_paquete(paquete, &flag, sizeof(flag));
+
+    enviar_paquete(paquete, fd_int);
+    eliminar_paquete(paquete);
+}
 //-----------------------------------------MEMORIA-----------------------------------------
 bool pedirDumpMemoria(int pid) { 
   int conexionMemoria = crearConexionMemoria();
@@ -274,6 +288,7 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
   cpu->libre = true; // La CPU queda libre
   cpu->pidEjecutando = -1; // No hay ningun proceso ejecutando
   sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
+  sem_post(&habilitar_corto_plazo_desalojo);
 
   pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
   t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");

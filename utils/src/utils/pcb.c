@@ -20,6 +20,7 @@ pcb* crearPCB() {
     
     return nuevoPCB;
 }
+
 void enviarPCB(int conexion, pcb* pcb) {
     t_paquete* nuevoPaquete = crear_paquete();
     nuevoPaquete->codigo_operacion = PCB;
