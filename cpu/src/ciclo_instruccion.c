@@ -1,7 +1,6 @@
 #include "ciclo_instruccion.h"
 
 void ciclo_instruccion(){
-    
     log_debug(logger,"Iniciando ciclo de instrucción");
     bool continuar_ejecucion = true;
     pthread_mutex_lock(&mutex_pcb);
@@ -256,7 +255,7 @@ void ejecutar_write(t_instruccion* instruccion){
     agregar_a_paquete(paquete, &PCB_CPU->PID, sizeof(int));
     agregar_a_paquete(paquete, &dir_fisica, sizeof(int));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    agregar_a_paquete(paquete, dato, sizeof(int));
+    agregar_a_paquete(paquete, dato, strlen(dato) + 1);
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
@@ -412,14 +411,14 @@ void escribir_en_memoria(int pid, int dir_fisica, char* dato, int tam){
     agregar_a_paquete(paquete,&pid, sizeof(int));
     agregar_a_paquete(paquete, &dir_fisica, sizeof(int));
     agregar_a_paquete(paquete, &tam, sizeof(int));
-    agregar_a_paquete(paquete, dato, tam);
+    agregar_a_paquete(paquete, dato, strlen(dato) + 1);
 
     log_debug(logger, "escribir_en_memoria → PID: %d - Dirección: %d - Dato: '%s' (tamaño: %d)", pid, dir_fisica, dato, tam);
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
     //op_code respuesta = recibir_operacion(conexion_memoria);
-    int respuesta;
+    int respuesta = 0;
     recv(conexion_memoria, &respuesta, sizeof(int), MSG_WAITALL);
 
     if (respuesta != 1) {

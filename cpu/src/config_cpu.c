@@ -55,7 +55,5 @@ void levantar_configuracion(char* path_config, char* log_file_name) {
     } else {
         cache = NULL;
     }
-
-    // Inicializar nivel de log
     
 }
