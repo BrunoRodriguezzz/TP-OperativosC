@@ -24,7 +24,7 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
     while(1) { // si cpu es la encargada de terminar la conexion, entonces hay que poner una condicion para que salga. Se me ocurre usar algo tipo: atomic_store(&cpu_terminada, true);
         op_code codigo_operacion = recibir_operacion(conexion_kernel_dispatch);
         if(codigo_operacion != PCB) {
-            log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
+            log_error(logger, "Operacion inesperada del Kernel dispatch: %d", codigo_operacion);
             return;
         }
         
@@ -72,7 +72,7 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
     while(1){
         op_code codigo_operacion = recibir_operacion(conexion_kernel_interrupt);
         if(codigo_operacion != INTERRUPCION) {
-            log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
+            log_error(logger, "Operacion inesperada del Kernel interrupt: %d", codigo_operacion);
             return;
         }
         else {
