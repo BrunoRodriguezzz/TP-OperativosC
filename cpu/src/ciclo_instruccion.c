@@ -5,7 +5,6 @@ void ciclo_instruccion(){
     bool continuar_ejecucion = true;
     pthread_mutex_lock(&mutex_pcb);
     int pid_aux = PCB_CPU->PID;
-    log_debug(logger, "PID EN EL CICLO: %d", pid_aux);
     pthread_mutex_unlock(&mutex_pcb);
 
     while(continuar_ejecucion){

@@ -32,7 +32,6 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         sem_wait(&sem_ciclo_terminado);
         pthread_mutex_lock(&mutex_pcb);
         PCB_CPU = recibirPCB(conexion_kernel_dispatch); // el PCB es global
-        log_debug(logger, "PCB recibido del Kernel: PID %d", PCB_CPU->PID);
         pthread_mutex_unlock(&mutex_pcb);
         
         if (PCB_CPU == NULL) {
@@ -70,9 +69,6 @@ void conectar_con_kernel_interrupt(void* id_cpu_) {
     }
 
     while(1){
-        // int mensaje;
-        // int bytes = recv(conexion_kernel_interrupt, &mensaje, sizeof(int), MSG_DONTWAIT);
-
         op_code codigo_operacion = recibir_operacion(conexion_kernel_interrupt);
         if(codigo_operacion != INTERRUPCION) {
             log_error(logger, "Operacion inesperada del Kernel: %d", codigo_operacion);
@@ -112,7 +108,6 @@ void conectar_con_memoria() {
 
     while (1) {
         sem_wait(&sem_esperar_pcb); 
-        //log_debug(logger, "Iniciando ciclo de instrucciones para PID %d", PCB_CPU->PID);
 
         pthread_mutex_lock(&mutex_pcb);
         if (PCB_CPU == NULL) {
