@@ -406,7 +406,7 @@ void devolver_proceso_a_kernel(){
     agregar_a_paquete(paquete, &(PCB_CPU->PID), sizeof(int));
     agregar_a_paquete(paquete, &(PCB_CPU->PC), sizeof(int));
 
-    enviar_paquete(paquete, conexion_kernel_interrupt);
+    enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 }
 

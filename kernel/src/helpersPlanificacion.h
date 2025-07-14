@@ -14,9 +14,10 @@ t_conexionCPU* encontrarCPULibre(void);
 t_conexionCPU* encontrarCpuPorPid(int PID);
 
 // Ráfagas / estimaciones
-int   buscarIndiceConMayorEstimacion(t_list* colaExec);
+t_proceso* buscarIndiceConMayorEstimacion(t_list* colaExec);
 int64_t calcularEstimacionRestante(t_proceso* p);
 void  actualizarEstimacion(t_proceso* p);
+void* maximoEstimacion(void* p1, void* p2);
 
 // Comunicación con CPU
 void enviarProcesoACPU(t_proceso* p);

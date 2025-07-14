@@ -169,15 +169,14 @@ void planificarConDesalojo() {
         // Consigo el proceso con la mayor estimación:
         pthread_mutex_lock(&cola_exec);
         t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
-        int indiceProceso = buscarIndiceConMayorEstimacion(colaExec);
+        t_proceso* candidatoDesalojo = buscarIndiceConMayorEstimacion(colaExec);
 
-        if(indiceProceso == -1) { // No pudo recorrer la lista --> ERROR
+        if(candidatoDesalojo == NULL) { // No pudo recorrer la lista --> ERROR
           log_error(loggerKernel, "No se pudo obtener el proceso con mayor estimación, finalizando el proceso nuevo PID: %d", nuevoProceso->pcb->PID);
           pthread_mutex_unlock(&cola_exec); // Habilito de nuevo el mutex
           finalizarProceso(nuevoProceso);
         }
         else { // Si encontre un proceso.
-          t_proceso* candidatoDesalojo = list_get(colaExec, indiceProceso);
           pthread_mutex_unlock(&cola_exec);
           int64_t estimacionRestante = calcularEstimacionRestante(candidatoDesalojo);
           log_debug(loggerKernel,"Estoy comparando para desalojar: Nuevo con PID: %d con estimación: %" PRId64" y en ejecución PID: %d con estimación: %" PRId64,
@@ -190,11 +189,11 @@ void planificarConDesalojo() {
             enviarInterruptCPU(cpuInt, INTERRUPCION); 
             log_debug(loggerKernel, "Mande interrupción"); // ACá deberíamos esperar a que se termine de desalojar??
 
-            candidatoDesalojo->estimacion = estimacionRestante; // Actualizo su nueva estimación
+            actualizarEstimacion(candidatoDesalojo);
             log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidatoDesalojo->pcb->PID); // LOG OBLIGATORIO
 
             pthread_mutex_lock(&cola_exec);
-            list_remove(colaExec, indiceProceso); // Elimino el candidato de la cola de EXEC
+            list_remove_element(colaExec, candidatoDesalojo); // Elimino el candidato de la cola de EXEC
             list_add(colaExec, nuevoProceso); // Agrego el nuevo proceso a la cola de EXEC
             pthread_mutex_unlock(&cola_exec);
 

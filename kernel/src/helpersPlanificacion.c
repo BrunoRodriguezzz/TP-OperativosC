@@ -45,23 +45,26 @@ t_conexionCPU* encontrarCpuPorPid(int PID) {
 }
 
 // -----------------------------------------Rafagas y estimaciones-----------------------------------------
-int buscarIndiceConMayorEstimacion(t_list* colaExec) { 
-    int indiceProc = -1;
-    int64_t estMax = -1;
-    if(colaExec == NULL) {
-      log_warning(loggerKernel, "Cola de ejecución vacía");
-      return indiceProc;
-    }
-    int size = list_size(colaExec);
-    for (int i = 0; i < size; i++) {
-        t_proceso* proc = list_get(colaExec, i);
-        int64_t estimacionRestante = calcularEstimacionRestante(proc);
-        if (estimacionRestante > estMax) { // Compara contra lo que le queda, no contra la estimacion original.
-            estMax = estimacionRestante;
-            indiceProc = i;
-        }
-    }
-    return indiceProc;
+t_proceso* buscarIndiceConMayorEstimacion(t_list* colaExec) {
+  // El mutex se utiliza por fuera de esta función.
+
+  if(list_is_empty(colaExec)) {
+    log_warning(loggerKernel, "Cola de ejecución vacía");
+    return NULL;
+  }
+  t_proceso* proceso = (t_proceso*) list_get_maximum(colaExec, maximoEstimacion);
+  return proceso;
+}
+
+void* maximoEstimacion(void* p1, void* p2) { // Se asume que todos los procesos que llegan están en EXEC.
+  t_proceso* proceso1 = (t_proceso*) p1;
+  t_proceso* proceso2 = (t_proceso*) p2;
+  if(calcularEstimacionRestante(proceso1) > calcularEstimacionRestante(proceso2)) { // Proceso 1 tiene más estimación que el proceso 2
+    return (void*) proceso1;
+  }
+  else {
+    return (void*) proceso2;
+  }
 }
 
 int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
@@ -169,6 +172,7 @@ void* atenderCPU(void* arg) {
           list_destroy_and_destroy_elements(args, free);
           return NULL; // Salgo del hilo de la CPU, ya que el proceso se bloqueó por I/O.
         case INTERRUPCION: // Cuando interrumpo a CPU Me manda un paquete para actualizarme el pc de ese proceso. Recibo PID y PC
+          log_debug(loggerKernel, "Estoy recibiendo interrupción.");
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
           int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
           int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
@@ -180,7 +184,7 @@ void* atenderCPU(void* arg) {
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
           list_destroy_and_destroy_elements(listaInterrupcion, free);
-          break;
+          return NULL;
         case -1: // Se desconecto --> EXPLOTO TODO
           conexionCPU->libre = false; // Por las dudas.
           return NULL; // Salgo del hilo de la CPU, ya que se desconecto.
