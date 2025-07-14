@@ -262,7 +262,7 @@ void manejar_read_memoria(int socket_cliente) {
     int direccion_fisica = *(int*) list_get(parametros, 1);
     int tamanio = *(int*) list_get(parametros, 2);
 
-    if(direccion_fisica < 0 || tamanio > config_memoria->tam_pagina) { // Validación de parámetros
+    if(direccion_fisica < 0 || tamanio > config_memoria->tam_pagina) {
         log_error(loggerMemoria, "Error: Dirección física %d o tamaño %d inválidos para PID %d", direccion_fisica, tamanio, pid);
         int error = -1; // Error de escritura
         send(socket_cliente, &error, sizeof(int), 0);
@@ -271,10 +271,10 @@ void manejar_read_memoria(int socket_cliente) {
     }
 
     char* datos = malloc(tamanio);
-    pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
+    pthread_mutex_lock(&m_memoria_usuario);
     memcpy(datos, memoriaUsuario + direccion_fisica, tamanio);
-    pthread_mutex_unlock(&m_memoria_usuario); // Cerramos el mutex
-    log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos);
+    pthread_mutex_unlock(&m_memoria_usuario);
+    log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Valor: %s", pid, direccion_fisica, datos); // CACONA
 
     // Enviamos todo dentro de un paquete
     t_paquete* paquete = crear_paquete();
