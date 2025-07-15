@@ -81,7 +81,9 @@ void planificarConDesalojo() {
 
             t_conexionCPU* cpuInt = encontrarCpuPorPid(candidatoDesalojo->pcb->PID);
             enviarInterruptCPU(cpuInt, INTERRUPCION); 
-            log_debug(loggerKernel, "Mande interrupción"); // ACá deberíamos esperar a que se termine de desalojar??
+            log_debug(loggerKernel, "Mande interrupción"); // ACá deberíamos esperar a que se termine de desalojar
+
+            sem_wait(&cpuInt->semaforo); // Espero a que la CPU termine de atender la interrupción.
 
             actualizarEstimacion(candidatoDesalojo);
             log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidatoDesalojo->pcb->PID); // LOG OBLIGATORIO

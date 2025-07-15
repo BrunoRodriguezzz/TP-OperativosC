@@ -14,6 +14,7 @@ typedef struct { // Esto va a ser útil para saber si la CPU está ocupada o no.
     bool libre;
     int pidEjecutando; // PID del proceso que está ejecutando
     char* identificador; // Identificador de la CPU --> Sirve para después a través de este struct encontrar la conexión interrupt.
+    sem_t semaforo; // Se usa para cuando hay desalojo no haya dos AtenderCPU al mismo tiempo.
 } t_conexionCPU;
 
 // Conexiones Cliente, son los que se conectan al kernel
@@ -30,5 +31,6 @@ int handshakeKernel(int socket_cliente, char** identificador);
 bool solicitarEspacioMemoria(int tamanio);
 int crearConexionMemoria();
 char* handshakeKernelCPU(int socket_cliente);
+t_conexionCPU* crearConexionCPU(int cliente_fd, char* identificador);
 
 #endif /* _CONEXIONES_KERNEL_H_ */

@@ -185,6 +185,7 @@ void* atenderCPU(void* arg) {
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
           list_destroy_and_destroy_elements(listaInterrupcion, free);
+          sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
           return NULL;
         case -1: // Se desconecto --> EXPLOTO TODO
           conexionCPU->libre = false; // Por las dudas.

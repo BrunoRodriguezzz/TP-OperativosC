@@ -61,6 +61,16 @@ char* handshakeKernelCPU(int socket_cliente) {
     return id;
 }
 
+t_conexionCPU* crearConexionCPU(int cliente_fd, char* identificador) {
+    t_conexionCPU* cpu = malloc(sizeof(t_conexionCPU));
+    cpu->conexion = cliente_fd;
+    cpu->libre = true;
+    cpu->pidEjecutando = -1;
+    cpu->identificador = identificador;
+    sem_init(&cpu->semaforo, 0, 0); // Inicializo el semáforo para la conexión CPU
+    return cpu;
+}
+
 bool solicitarEspacioMemoria(int tamanio) { // Cada conexión es efímera
     int conn = crearConexionMemoria();
     if (conn == -1) {

@@ -28,11 +28,7 @@ void* recibirConexionesDispatch(void* arg) {
         int cliente_fd = esperarCliente(server_fd_dispatch);
         char* identificador = handshakeKernelCPU(cliente_fd);
 
-        t_conexionCPU* cpu = malloc(sizeof(t_conexionCPU));
-        cpu->conexion = cliente_fd;
-        cpu->libre = true;
-        cpu->pidEjecutando = -1;
-        cpu->identificador = identificador;
+        t_conexionCPU* cpu = crearConexionCPU(cliente_fd, identificador);
         dictionary_put(conexionesCPUDispatch, identificador, cpu);
         log_debug(loggerKernel, "Nueva conexión de CPU: %s", identificador);
         sem_post(&CPU_disponible);
