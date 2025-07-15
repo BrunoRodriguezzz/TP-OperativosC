@@ -30,7 +30,6 @@ void* recibirConexionesDispatch(void* arg) {
 
         t_conexionCPU* cpu = crearConexionCPU(cliente_fd, identificador);
         dictionary_put(conexionesCPUDispatch, identificador, cpu);
-        log_debug(loggerKernel, "Nueva conexión de CPU: %s", identificador);
         sem_post(&CPU_disponible);
     }
 }
@@ -51,7 +50,6 @@ void* recibirConexionesIO(void* arg) {
         int cliente_fd = esperarCliente(server_fd_io);
         char* identificador;
         handshakeKernel(cliente_fd, &identificador);
-        log_debug(loggerKernel, "Nueva conexión de I/O: %s", identificador);
         // Registro la nueva instancia en el manejador de I/O
         registrarInstanciaIo(cliente_fd, identificador);
         free(identificador); // ! Revisar si es correcto liberar el identificador acá

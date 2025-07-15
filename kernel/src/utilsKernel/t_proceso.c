@@ -70,7 +70,6 @@ void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //P
     actualizarMetricas(estadoAnterior, READY, proceso); // Actualizo las métricas del proceso
 
     if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) { // Desbloqueo el semáforo para que el planificador corto plazo pueda actuar.
-        log_debug(loggerKernel, "Habilitando el planificador de corto plazo.");
         sem_post(&habilitar_corto_plazo_desalojo); 
     }
     else {

@@ -24,7 +24,6 @@ t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
 
 t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
-  log_debug(loggerKernel, "Tengo %d conexiones de CPU disponibles", list_size(listaCPUs));
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
   list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   return conexionCPU; // Devuelvo la conexión de la primera CPU libre.
@@ -173,7 +172,6 @@ void* atenderCPU(void* arg) {
           list_destroy_and_destroy_elements(args, free);
           return NULL; // Salgo del hilo de la CPU, ya que el proceso se bloqueó por I/O.
         case INTERRUPCION: // Cuando interrumpo a CPU Me manda un paquete para actualizarme el pc de ese proceso. Recibo PID y PC
-          log_debug(loggerKernel, "Estoy recibiendo interrupción.");
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
           int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
           int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
@@ -395,7 +393,6 @@ void desbloquearProceso(t_proceso* proceso) {
   pthread_mutex_unlock(&cola_block); // Desbloqueo el mutex
 
   if(result) { // Estaba en BLOCKED -> Tengo que pasarlo de Blocked a Ready
-    log_debug(loggerKernel, "Proceso %d estaba en BLOCKED, pasandolo a READY", proceso->pcb->PID);
     pasarProcesoAReady(proceso, BLOCKED); // Lo paso a READY
   } 
   else { // Estaba en SUSP_BLOCKED -> Tengo que pasarlo de SUSP_BLOCKED a SUSP_READY
@@ -405,7 +402,6 @@ void desbloquearProceso(t_proceso* proceso) {
     pthread_mutex_unlock(&cola_susp_block); // Desbloqueo el mutex
 
     if(result) { // El proceso SI estaba en la cola de SUSP_BLOCKED
-      log_debug(loggerKernel, "Proceso %d estaba en SUSP_BLOCKED, pasandolo a SUSP_READY", proceso->pcb->PID);
       pasarSuspReady(proceso); // Si no se puede lo finalizo.
     }
     else { // No estaba en ninguna cola de bloqueados -> PROBLEMA

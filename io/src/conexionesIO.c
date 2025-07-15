@@ -78,7 +78,7 @@ void esperarPeticionesKernel(void) {
                 if (pedido != NULL) {
                     log_info(logger, "Recibido pedido de IO: PID: %d, Tiempo: %d", pedido->PID, pedido->tiempo);
                     log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pedido->PID, pedido->tiempo);
-                    usleep(pedido->tiempo);
+                    usleep(pedido->tiempo * 1000); // --> Lo transformo en mili segundos
                     log_info(logger, "## PID: %d - Fin de IO", pedido->PID);
                     t_paquete* respuesta = crear_paquete();
                     respuesta->codigo_operacion = IO_RESPONSE;

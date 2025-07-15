@@ -61,7 +61,6 @@ void inicializar_bit_map() {
     for (int i = 0; i < cantidad_marcos; i++) {
         list_add(bit_map, (void*) false); // Inicializar todos los marcos como libres
     }
-    log_debug(loggerMemoria, "Bitmap creado con: %d entradas.", list_size(bit_map));
 }
 
 void finalizar_proceso(t_proceso* proceso) {
@@ -113,12 +112,10 @@ void destruir_proceso(t_proceso* proceso) {
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
-    log_debug(loggerMemoria, "Destruyendo tabla de páginas del proceso PID: %d", proceso->PID);
     if(tabla != NULL) {
         destruir_tabla(tabla);
     }
     
-    log_debug(loggerMemoria, "Destruyendo proceso PID: %d", proceso->PID);
     // Liberar el proceso
     pthread_mutex_lock(&m_diccionario_de_procesos);
     dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, free);

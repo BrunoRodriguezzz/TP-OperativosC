@@ -151,7 +151,6 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
 
 void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string) {
     if (tabla == NULL) return; // Caso base
-    log_debug(loggerMemoria, "Cant de entradas de la tabla: %d", tabla->entradas->elements_count);
 
     pthread_mutex_lock(&m_diccionario_de_metricas); // Mutex para evitar concurrencia
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);

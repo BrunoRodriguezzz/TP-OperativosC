@@ -27,7 +27,6 @@ void* procesar_conexion(void* arg) {
             case SOLMEMORIAKERNEL: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder 
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
-                log_debug(loggerMemoria, "Recibí un pedido de memoria de kernel");
                 int rta = procesar_solicitud_memoria(cliente_fd);
                 enviar_respuesta_a_kernel(cliente_fd, rta);
                 break;
@@ -35,7 +34,6 @@ void* procesar_conexion(void* arg) {
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
                 iniciar_proceso(cliente_fd); 
-                log_debug(loggerMemoria, "Proceso iniciado correctamente");   
                 break;
             case SWAP_IN: //DESDE KERNEL
                 usleep(config_memoria->retardo_swap); // En este caso como hacemos el dump, usamos el retardo de swap
@@ -103,7 +101,6 @@ void* procesar_conexion(void* arg) {
                     break;
                 }
                 int frame = procesarPedidoFrame(infoFrame);
-                log_debug(loggerMemoria, "frame: %d", frame);
                 t_paquete* paquete = crear_paquete();
                 paquete->codigo_operacion = OP_RESPUESTA_FRAME;
                 agregar_a_paquete(paquete, &frame, sizeof(int));
@@ -133,10 +130,8 @@ int procesar_solicitud_memoria(int cliente_fd){
     list_destroy(lista);
 
     pthread_mutex_lock(&m_paginasDisponibles);
-    log_debug(loggerMemoria, "Páginas disponibles: %d y me solicitaron: %d", paginasDisponibles, calcular_numero_paginas(tamanio));
     if(paginasDisponibles >= calcular_numero_paginas(tamanio)){
         pthread_mutex_unlock(&m_paginasDisponibles);
-        log_debug(loggerMemoria, "Hay suficiente memoria disponible");
         return 1;
     }
     else{

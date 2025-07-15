@@ -29,9 +29,7 @@ Cosas por hacer:
 
 void planificarConDesalojo() {
   while(1) {
-    log_debug(loggerKernel, "Estoy por planificar");
     sem_wait(&habilitar_corto_plazo_desalojo); // Si paso este semáforo es porque: Se libero una CPU o me llego un nuevo proceso.
-    log_debug(loggerKernel, "Estoy planificando");
 
     // Consigo el proceso con menor estimación
     pthread_mutex_lock(&cola_ready);
@@ -58,7 +56,6 @@ void planificarConDesalojo() {
         enviarProcesoCpuEspecifica(nuevoProceso, cpuLibre); // Envio el proceso a esa CPU en particular.
       }
       else { // No hay una CPU libre --> Tengo que intentar desalojar.
-        log_debug(loggerKernel, "Estoy intentado desalojar");
 
         // Consigo el proceso con la mayor estimación:
         pthread_mutex_lock(&cola_exec);
@@ -77,11 +74,9 @@ void planificarConDesalojo() {
           nuevoProceso->pcb->PID, nuevoProceso->estimacion, candidatoDesalojo->pcb->PID, candidatoDesalojo->estimacion);
 
           if(nuevoProceso->estimacion < estimacionRestante) { // TENGO QUE DESALOJAR
-            log_debug(loggerKernel, "Voy a desalojar");
 
             t_conexionCPU* cpuInt = encontrarCpuPorPid(candidatoDesalojo->pcb->PID);
             enviarInterruptCPU(cpuInt, INTERRUPCION); 
-            log_debug(loggerKernel, "Mande interrupción"); // ACá deberíamos esperar a que se termine de desalojar
 
             sem_wait(&cpuInt->semaforo); // Espero a que la CPU termine de atender la interrupción.
 
@@ -104,9 +99,6 @@ void planificarConDesalojo() {
             enviarProcesoCpuEspecifica(nuevoProceso, cpuInt);
             // No planifico porque ya determine que mande un proceso --> No tengo que mandar otro.
           }
-          else {
-            log_debug(loggerKernel, "NO voy a desalojar.");
-          }
         }
       }
     }
@@ -114,7 +106,6 @@ void planificarConDesalojo() {
 }
 
 void* planificadorCortoPlazo(void* arg) {
-  log_debug(loggerKernel, "Iniciando planificador de corto plazo, con algoritmo: %s", configKernel->algoritmo_corto_plazo);
   if(strcmp(configKernel->algoritmo_corto_plazo, "SRT") == 0) {
     planificarConDesalojo();
   }

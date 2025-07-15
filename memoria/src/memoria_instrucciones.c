@@ -20,8 +20,6 @@ void iniciar_proceso(int socket_kernel){  // Inicia el proceso creandolo dentro 
     memcpy(&tamanio, list_get(datos, 0), sizeof(int));
     memcpy(&pid, list_get(datos, 2), sizeof(int));
 
-    log_debug(loggerMemoria, "PID: %d - Tamaño: %d - Archivo: %s", pid, tamanio, nombre_archivo);
-
     list_destroy_and_destroy_elements(datos, free);
 
     // Reduzco el tamaño de páginas disponibles
@@ -296,7 +294,6 @@ void manejar_read_memoria(int socket_cliente) {
     metricas->lecturas_mem++;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
     free(pid_string);
-    log_debug(loggerMemoria, "Lectura de memoria exitosa para PID: %d", pid);
 }
 
 int realizar_dump(int pid) {
