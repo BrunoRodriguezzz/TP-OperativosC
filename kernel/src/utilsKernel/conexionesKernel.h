@@ -29,5 +29,6 @@ extern int server_fd_io;
 int handshakeKernel(int socket_cliente, char** identificador);
 bool solicitarEspacioMemoria(int tamanio);
 int crearConexionMemoria();
+char* handshakeKernelCPU(int socket_cliente);
 
 #endif /* _CONEXIONES_KERNEL_H_ */

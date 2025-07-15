@@ -26,8 +26,7 @@ void iniciarConexionesKernel() {
 void* recibirConexionesDispatch(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_dispatch);
-        char* identificador;
-        handshakeKernel(cliente_fd, &identificador);
+        char* identificador = handshakeKernelCPU(cliente_fd);
 
         t_conexionCPU* cpu = malloc(sizeof(t_conexionCPU));
         cpu->conexion = cliente_fd;
@@ -35,7 +34,7 @@ void* recibirConexionesDispatch(void* arg) {
         cpu->pidEjecutando = -1;
         cpu->identificador = identificador;
         dictionary_put(conexionesCPUDispatch, identificador, cpu);
-
+        log_debug(loggerKernel, "Nueva conexión de CPU: %s", identificador);
         sem_post(&CPU_disponible);
     }
 }
@@ -43,8 +42,7 @@ void* recibirConexionesDispatch(void* arg) {
 void* recibirConexionesInterrupt(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_interrupt);
-        char* identificador;
-        handshakeKernel(cliente_fd, &identificador);
+        char* identificador = handshakeKernelCPU(cliente_fd);
         int* fd_ptr = malloc(sizeof(int));
         *fd_ptr = cliente_fd;
         dictionary_put(conexionesCPUInterrupt, identificador, fd_ptr);
@@ -57,6 +55,7 @@ void* recibirConexionesIO(void* arg) {
         int cliente_fd = esperarCliente(server_fd_io);
         char* identificador;
         handshakeKernel(cliente_fd, &identificador);
+        log_debug(loggerKernel, "Nueva conexión de I/O: %s", identificador);
         // Registro la nueva instancia en el manejador de I/O
         registrarInstanciaIo(cliente_fd, identificador);
         free(identificador); // ! Revisar si es correcto liberar el identificador acá

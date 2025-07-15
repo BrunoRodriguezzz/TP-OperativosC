@@ -24,6 +24,7 @@ t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
 
 t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
+  log_debug(loggerKernel, "Tengo %d conexiones de CPU disponibles", list_size(listaCPUs));
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
   list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   return conexionCPU; // Devuelvo la conexión de la primera CPU libre.

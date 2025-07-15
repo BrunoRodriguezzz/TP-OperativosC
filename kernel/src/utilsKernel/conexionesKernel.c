@@ -40,6 +40,27 @@ int handshakeKernel(int socket_cliente, char** identificador) {
     return 1;
 }
 
+char* handshakeKernelCPU(int socket_cliente) {
+    int op_code = recibir_operacion(socket_cliente);
+    if (op_code != HANDSHAKE) {
+        int error = -1;
+        send(socket_cliente, &error, sizeof(int), 0); // Envio un error al cliente
+        return NULL;
+    }
+    
+    int resultOK = 1;
+    t_list* respuesta = recibir_paquete(socket_cliente);
+    char* id = list_get(respuesta, 0);
+    if (id == NULL) {
+        log_error(loggerKernel, "Error al recibir el identificador del cliente");
+        list_destroy(respuesta);
+        resultOK = -1;
+    }
+    send(socket_cliente, &resultOK, sizeof(int), 0);
+
+    return id;
+}
+
 bool solicitarEspacioMemoria(int tamanio) { // Cada conexión es efímera
     int conn = crearConexionMemoria();
     if (conn == -1) {

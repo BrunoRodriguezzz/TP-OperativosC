@@ -27,112 +27,6 @@ Cosas por hacer:
     - Alguna funcion que me permita saber si hay cpu libres
 */
 
-// void planificarConDesalojo() {
-//     while (1) {
-//         // Espero que llegue al menos un proceso a READY
-//         log_debug(loggerKernel, "Estoy por planificar.");
-//         sem_wait(&habilitar_corto_plazo_desalojo);
-//         log_debug(loggerKernel, "Estoy planificando.");
-
-//         // 1) Extraigo el proceso de menor estimación de READY
-//         pthread_mutex_lock(&cola_ready);
-//         t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
-//         pthread_mutex_unlock(&cola_ready);
-//         if(list_is_empty(colaReady)) {
-//           log_warning(loggerKernel, "La cola de ready estaba vacía.");
-//         }
-//         else {
-//           t_proceso* nuevo = list_remove(colaReady, 0);
-//           // 2) Me fijo si hay una CPU libre para hacer sin desalojo
-//           t_conexionCPU* cpuLibre = encontrarCPULibre();
-//           if (cpuLibre != NULL) {
-//               pthread_mutex_lock(&cola_exec);
-//                 log_debug(loggerKernel, "Hay CPU libre");
-//                 t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
-//                 list_add(colaExec, nuevo);
-//               pthread_mutex_unlock(&cola_exec);
-
-//               // — Métricas READY→EXEC
-//               actualizarMetricas(READY, EXEC, nuevo);
-
-//               // — Envío directamente a esa CPU
-//               enviarProcesoACPU(nuevo);
-//           }
-//           else {
-//             log_debug(loggerKernel, "Estoy tratando de desalojar.");
-//             // 3) Si no hay CPU libre, busco candidato a desalojo
-//             pthread_mutex_lock(&cola_exec); 
-//             t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
-
-//             // Encuentra el índice del proceso con mayor ráfaga restante real
-//             int idxMax = buscarIndiceConMayorEstimacion(colaExec);
-//             t_proceso* candidato = NULL;
-//             if (idxMax >= 0) {
-//               candidato = list_get(colaExec, idxMax);
-//               list_remove(colaExec, idxMax);
-//             }
-//             pthread_mutex_unlock(&cola_exec);
-//             log_debug(loggerKernel, "Encontre el candidato con mayor estimación.");
-
-//             if (idxMax >= 0) {
-//               int64_t restoCandidato = calcularEstimacionRestante(candidato);
-//               if (nuevo->estimacion < restoCandidato) {
-//                 log_debug(loggerKernel, "VOY A DESALOJAR.");
-//                 // Tengo un candidato para desalojar.
-//                 t_conexionCPU* cpuInt = encontrarCpuPorPid(candidato->pcb->PID);
-//                 enviarInterruptCPU(cpuInt, INTERRUPCION); 
-//                 log_debug(loggerKernel, "Mande interrupción");
-//                 // Actualizo la estimación del candidato
-//                 candidato->estimacion = restoCandidato;
-
-//                 // Métricas y temporizador: EXEC → READY
-//                 actualizarMetricas(EXEC, READY, candidato);
-                
-//                 log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidato->pcb->PID); // LOG OBLIGATORIO
-
-//                 // Reencolo al candidato en READY (manteniendo SJF)
-//                 pthread_mutex_lock(&cola_ready);
-//                   list_add_sorted(colaReady,
-//                                   candidato,
-//                                   ordenEstimacion);
-//                 pthread_mutex_unlock(&cola_ready);
-
-//                 // Aviso al planificador a largo plazo de un ready extra
-//                 sem_post(&habilitar_largo_plazo); 
-
-//                 // Marco al nuevo como EXEC
-//                 pthread_mutex_lock(&cola_exec);
-//                   t_list* colaExec2 = dictionary_get(diccionarioColasDeEstados, "EXEC");
-//                   list_add(colaExec2, nuevo);
-//                 pthread_mutex_unlock(&cola_exec);
-
-//                 // READY→EXEC
-//                 actualizarMetricas(READY, EXEC, nuevo);
-//                 temporal_destroy(nuevo->temporizador);
-//                 nuevo->temporizador = temporal_create();
-//                 log_debug(loggerKernel, "Estoy por entrar en enviar proceso CPU, donde rompe.");
-//                 // Despacho del nuevo en la misma CPU que liberamos
-//                 enviarProcesoACPU(nuevo); // Estoy tratando de enviar un proceso y cuando busca, busca una CPU libre
-//                 continue;
-//                 } 
-//                 else {
-//                   log_debug(loggerKernel, "NO VOY A DESALOJAR.");
-//                   // No se preemite: devuelvo candidato a EXEC y reencolo nuevo en READY
-//                   pthread_mutex_lock(&cola_exec);
-//                     list_add(colaExec, candidato);
-//                   pthread_mutex_unlock(&cola_exec);
-//                   pthread_mutex_lock(&cola_ready);
-//                     list_add_sorted(colaReady,
-//                                     nuevo,
-//                                     ordenEstimacion);
-//                   pthread_mutex_unlock(&cola_ready);
-//                 }
-//               }
-//           }        
-//       }
-//     }
-// }
-
 void planificarConDesalojo() {
   while(1) {
     log_debug(loggerKernel, "Estoy por planificar");
@@ -232,7 +126,9 @@ void* planificadorCortoPlazo(void* arg) {
 void planificarSinDesalojo() {
   while(1) {
     sem_wait(&nuevo_proceso_ready); // Espero a que haya un nuevo proceso en READY.
+    log_warning(loggerKernel, "Hay un nuevo proceso en READY, planificando...");
     sem_wait(&CPU_disponible); // Espero a que haya una CPU disponible.
+    log_warning(loggerKernel, "Hay una CPU disponible, planificando...");
 
     // Si estoy acá es que hay un nuevo proceso en READY y una CPU disponible.
 
