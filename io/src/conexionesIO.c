@@ -93,7 +93,7 @@ void esperarPeticionesKernel(void) {
             }
             default:
                 log_error(logger, "Código de operación desconocido: %d", cod_op);
-                break;
+                return;
         }
     }
 }
