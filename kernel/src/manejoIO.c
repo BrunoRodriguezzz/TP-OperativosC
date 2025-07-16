@@ -9,11 +9,16 @@ void free_dispositivo_io(void* v) {
         d->cola_bloqueados,
         (void(*)(void*))destruir_pedido_io
     );
+    free(d->id_io);
     free(d);
 }
 
 void iniciar_manejoIo(void) {
     dispositivosIO = dictionary_create();
+}
+
+void finalizar_manejoIo(void) { //TODO: revisar desde donde tengo que llamarla
+    dictionary_destroy_and_destroy_elements(dispositivosIO, free_dispositivo_io);
 }
 
 void registrarInstanciaIo(int fd_io, const char* id_io) {

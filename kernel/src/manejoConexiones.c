@@ -27,21 +27,29 @@ void* recibirConexionesDispatch(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_dispatch);
         char* identificador = handshakeKernelCPU(cliente_fd);
-
-        t_conexionCPU* cpu = crearConexionCPU(cliente_fd, identificador);
-        dictionary_put(conexionesCPUDispatch, identificador, cpu);
+        int id = *(int*)identificador;
+        char* identificador_str = malloc(12);
+        sprintf(identificador_str, "%d", id);
+        t_conexionCPU* cpu = crearConexionCPU(cliente_fd, identificador_str);
+        dictionary_put(conexionesCPUDispatch, identificador_str, cpu);
+        free(identificador);
         sem_post(&CPU_disponible);
     }
 }
+
 
 void* recibirConexionesInterrupt(void* arg) {
     while (1) {
         int cliente_fd = esperarCliente(server_fd_interrupt);
         char* identificador = handshakeKernelCPU(cliente_fd);
+        int id = *(int*)identificador;
+        char* identificador_str = malloc(12);
+        sprintf(identificador_str, "%d", id);
         int* fd_ptr = malloc(sizeof(int));
         *fd_ptr = cliente_fd;
-        dictionary_put(conexionesCPUInterrupt, identificador, fd_ptr);
+        dictionary_put(conexionesCPUInterrupt, identificador_str, fd_ptr);
         // No se crea hilo: solo se envían interrupciones
+        free(identificador);
     }
 }
 
@@ -56,12 +64,13 @@ void* recibirConexionesIO(void* arg) {
     }
 }
 
-void cerrarConexionesKernel() {
+void cerrarConexionesKernel() { //TODO: VER COMO CERRAR KERNEL
     close(server_fd_dispatch);
     close(server_fd_interrupt);
     close(server_fd_io);
-    dictionary_destroy_and_destroy_elements(conexionesCPUDispatch,  (void*) close);
-    dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, (void*) close);
+    dictionary_destroy_and_destroy_elements(conexionesCPUDispatch, free);
+    dictionary_destroy_and_destroy_elements(conexionesCPUInterrupt, free);
+    
     // I/O gestionado en manejoIo, no se destruye acá
 }
 

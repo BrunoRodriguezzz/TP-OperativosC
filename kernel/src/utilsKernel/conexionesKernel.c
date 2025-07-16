@@ -53,12 +53,16 @@ char* handshakeKernelCPU(int socket_cliente) {
     char* id = list_get(respuesta, 0);
     if (id == NULL) {
         log_error(loggerKernel, "Error al recibir el identificador del cliente");
-        list_destroy(respuesta);
+        list_destroy_and_destroy_elements(respuesta, free); // Libero la lista y sus elementos
         resultOK = -1;
+        return NULL;
     }
+
+    char* id_copy = strdup(id);
+    list_destroy_and_destroy_elements(respuesta, free); // Libero la lista y sus elementos
     send(socket_cliente, &resultOK, sizeof(int), 0);
 
-    return id;
+    return id_copy;
 }
 
 t_conexionCPU* crearConexionCPU(int cliente_fd, char* identificador) {
