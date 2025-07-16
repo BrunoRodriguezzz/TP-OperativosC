@@ -11,7 +11,6 @@ int obtener_timestamp() {
 int buscar_en_tlb(int pid, int pagina) {
     pthread_mutex_lock(&mutex_tlb);
     if (entradas_tlb == 0 || tlb == NULL) { // si la cantidad de entradas de la TLB es cero, entonces quedará deshabilitada
-        log_debug(logger, "TLB deshabilitada");
         pthread_mutex_unlock(&mutex_tlb);
         return -1; // TLB deshabilitada
     }

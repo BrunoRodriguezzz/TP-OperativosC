@@ -72,8 +72,7 @@ int traducir_a_fisica(int direccion_logica) {
     // Si no está en la TLB, procedo a buscar en las tablas de páginas
 
     int cant_entradas_tabla = CANT_ENTRADAS_TABLA; //obtener_cantidad_entradas_tabla(pid); // TODO: pensar en paginacion jerárquica
-    log_debug(logger, "Cantidad de entradas en la tabla: %d", cant_entradas_tabla);
-    log_debug(logger, "Cantidad de niveles: %d", cantidad_niveles);
+
 
     // Calculo la entrada del último nivel
     int* entradas = malloc(sizeof(int) * cantidad_niveles);
@@ -81,10 +80,9 @@ int traducir_a_fisica(int direccion_logica) {
         int divisor = (int)pow(cant_entradas_tabla, cantidad_niveles - nivel - 1);
         entradas[nivel] = (nro_pagina / divisor) % cant_entradas_tabla;
     }
-    log_debug(logger, "Entradas calculadas: %d", entradas[0]);
+    
 
     int marco_final = pedir_frame_a_memoria(pid, entradas);
-    log_debug(logger, "Marco final obtenido: %d", marco_final);
     log_info(logger, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco_final);
 
     free(entradas);
