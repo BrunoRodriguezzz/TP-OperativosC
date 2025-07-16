@@ -11,9 +11,11 @@ void tabla_paginas_crear(t_proceso* proceso) {
         log_error(loggerMemoria, "Error al crear la tabla de páginas para el PID: %d", proceso->PID);
         return; // Manejo de error
     }
+    char* pid_str = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    dictionary_put(diccionario_de_paginas_por_proceso, int_to_string(proceso->PID), raiz);
+    dictionary_put(diccionario_de_paginas_por_proceso, pid_str, raiz);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
+    free(pid_str); 
 }
 
 
@@ -142,8 +144,11 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
     pthread_mutex_lock(&m_diccionario_de_metricas);
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_metricas);
-
-    metricas->accesos_a_tablas++;
+    
+    if (metricas != NULL){
+        metricas->accesos_a_tablas++;
+    }
+    
     free(pid_string); // Liberar la cadena de PID
     return paginas;
 }

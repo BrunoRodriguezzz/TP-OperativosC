@@ -67,7 +67,7 @@ char* leer_de_cache(int pid, int pagina) {
 
 // Se llama cuando la CPU hace un WRITE
 void escribir_en_cache(int pid, int pagina, char* contenido) {
-    log_debug(logger, "Escribir_en_cache → PID: %d - Página: %d - Dato: '%s'", pid, pagina, contenido);
+
     pthread_mutex_lock(&mutex_cache);
 
     if (entradas_cache == 0 || cache == NULL) {

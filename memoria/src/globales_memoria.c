@@ -98,29 +98,39 @@ void mostrar_metricas_proceso(t_proceso* proceso) {
     }
 }
 
-void destruir_proceso(t_proceso* proceso) {
-    if (proceso == NULL) {
-        return;
-    }
+// void destruir_proceso(t_proceso* proceso) {
+//     if (proceso == NULL) {
+//         return;
+//     }
 
-    // Liberar las instrucciones del proceso
+//     // Liberar las instrucciones del proceso
+//     if (proceso->instrucciones != NULL) {
+//         list_destroy_and_destroy_elements(proceso->instrucciones, free);
+//     }
+//     char* pid_string = string_itoa(proceso->PID);
+//     // Destruyo la tabla de páginas del proceso
+//     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
+//     t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, pid_string);
+//     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
+//     if(tabla != NULL) {
+//         destruir_tabla(tabla);
+//     }
+    
+//     // Liberar el proceso
+//     pthread_mutex_lock(&m_diccionario_de_procesos);
+//     dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, free);
+//     pthread_mutex_unlock(&m_diccionario_de_procesos);
+//     free(pid_string);
+// }
+
+void destruir_proceso(t_proceso* proceso) {
+    if (proceso == NULL) return;
+
     if (proceso->instrucciones != NULL) {
         list_destroy_and_destroy_elements(proceso->instrucciones, free);
     }
-    char* pid_string = string_itoa(proceso->PID);
-    // Destruyo la tabla de páginas del proceso
-    pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
-    t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, pid_string);
-    pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
-    if(tabla != NULL) {
-        destruir_tabla(tabla);
-    }
-    
-    // Liberar el proceso
-    pthread_mutex_lock(&m_diccionario_de_procesos);
-    dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, free);
-    pthread_mutex_unlock(&m_diccionario_de_procesos);
-    free(pid_string);
+
+    free(proceso);
 }
 
 void destruir_tabla(t_tabla* tabla) { 

@@ -219,17 +219,24 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     t_list* marcos = list_create(); // Lista para almacenar los marcos ocupados
     obtenerPaginas(marcos, tabla, pid_string); // Llenar la lista con los marcos físicos
 
-    // Leer la información del archivo y cargar en memoria de usuario
-    for (int i = 0; i < registro->numero_paginas; i++) { // Paso 6 --> Cargar en la memoria de usuario la información que se leyó del swap
+    for (int i = 0; i < registro->numero_paginas; i++) {
         void* pagina = malloc(config_memoria->tam_pagina);
         fread(pagina, config_memoria->tam_pagina, 1, archivo);
-        // if(fread(pagina, config_memoria->tam_pagina, 1, archivo) != 1) {
-        //     log_error(loggerMemoria, "Error al leer la página %d del archivo de swap para el PID %d", i, proceso->PID);
-        //     free(pagina);
-        //     return false;
-        // }
-        cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
+        cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID);
+        free(pagina);  // ✅ Liberar la memoria que vos mismo alocaste
     }
+
+    // // Leer la información del archivo y cargar en memoria de usuario
+    // for (int i = 0; i < registro->numero_paginas; i++) { // Paso 6 --> Cargar en la memoria de usuario la información que se leyó del swap
+    //     void* pagina = malloc(config_memoria->tam_pagina);
+    //     fread(pagina, config_memoria->tam_pagina, 1, archivo);
+    //     // if(fread(pagina, config_memoria->tam_pagina, 1, archivo) != 1) {
+    //     //     log_error(loggerMemoria, "Error al leer la página %d del archivo de swap para el PID %d", i, proceso->PID);
+    //     //     free(pagina);
+    //     //     return false;
+    //     // }
+    //     cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
+    // }
 
     fclose(archivo); // Cierro el archivo
     //list_destroy_and_destroy_elements(marcos, free);

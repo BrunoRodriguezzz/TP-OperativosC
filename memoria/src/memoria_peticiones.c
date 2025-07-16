@@ -76,7 +76,7 @@ void* procesar_conexion(void* arg) {
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 pcb* PCB = recibirPCB(cliente_fd);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
-                free(PCB);
+                destruirPCB(PCB);
                 break;
             case OP_WRITE_MEMORIA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
@@ -123,7 +123,7 @@ int procesar_solicitud_memoria(int cliente_fd){
     //int tamanio = *(int*) list_get(lista, 0);    OTRA FORMA DE HACERLO
     int tamanio; 
     memcpy(&tamanio, list_get(lista, 0), sizeof(int));
-    list_destroy(lista);
+    list_destroy_and_destroy_elements(lista, free);
 
     pthread_mutex_lock(&m_paginasDisponibles);
     if(paginasDisponibles >= calcular_numero_paginas(tamanio)){
