@@ -112,7 +112,6 @@ int guardarDumpEnArchivo(char* rutaArchivo, t_dump* contenidoDump) {
     }
 
     fclose(archivo); // Cierro el archivo
-    log_debug(loggerMemoria, "Dump guardado correctamente en: %s", rutaArchivo);
     
     return 1; // Éxito al guardar el dump
 }

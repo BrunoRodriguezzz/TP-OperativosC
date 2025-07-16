@@ -1,10 +1,8 @@
 #include "ciclo_instruccion.h"
 
 void ciclo_instruccion(){
-    log_debug(logger,"Iniciando ciclo de instrucción");
     bool continuar_ejecucion = true;
     pthread_mutex_lock(&mutex_pcb);
-    int pid_aux = PCB_CPU->PID;
     pthread_mutex_unlock(&mutex_pcb);
 
     while(continuar_ejecucion){
@@ -51,7 +49,6 @@ void ciclo_instruccion(){
         destruir_instruccion(instruccion);
     }
 
-    log_info(logger, "Ciclo de instrucciones finalizado para PID %d", pid_aux);
     sem_post(&sem_ciclo_terminado);
 }
 
@@ -228,7 +225,6 @@ void ejecutar_goto(t_instruccion* instruccion) {
 }
 
 void ejecutar_write(t_instruccion* instruccion){
-    log_debug(logger, "ejecutar_write");
     char** params = instruccion->parametros;
 
     if (instruccion->num_parametros < 2) { // estaba esto --> params[0] == NULL || params[1] == NULL  ||||||  creo q con este nuevo parametro que agregue (num_parametros) nos podemos ahorrar muchos condicionales largos
@@ -253,7 +249,7 @@ void ejecutar_write(t_instruccion* instruccion){
 
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = OP_WRITE_MEMORIA;
-    log_debug(logger, "Enviando WRITE a memoria para PID %d", PCB_CPU->PID);
+    
 
     int tamanio = strlen(dato) + 1;
     //le enviamos los datos del write a memoria

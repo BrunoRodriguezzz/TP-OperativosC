@@ -92,7 +92,7 @@ t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) { // Crea 
     inicializar_metricas(nuevas_metricas);
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
 
-    log_info(loggerMemoria, "Creacion de Proceso: PID: %d TAMANIO: %d", pid, tamanio);
+    log_info(loggerMemoria, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
     free(pid_string);
 
     return nuevo_proceso;
@@ -131,9 +131,10 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
 
     char* instruccion = list_get(lista_de_instrucciones, program_counter);
 
+    log_info(loggerMemoria, "## PID: %d - Obtener instruccion: PC: %d - Instruccion %s", pid, program_counter, instruccion);
+
     if(instruccion == NULL){
         log_error(loggerMemoria, "Instruccion en PC %d del PID %d es NULL", program_counter, pid);
-        
     }
 
     int tam_instruccion = strlen(instruccion) + 1; //TODO Revisar
@@ -153,7 +154,6 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
     metricas_del_proceso->instrucciones_solicitadas += 1;
     pthread_mutex_unlock(&m_diccionario_de_metricas);
     free(pid_string);
-    log_debug(loggerMemoria, "Instrucción enviada al CPU (PID: %d, PC: %d)", pid, program_counter);
 }
 
 t_list* obtener_lista_instrucciones(int pid) {
@@ -326,7 +326,7 @@ void enviarDatosCPU(int socket_cpu) {
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 
-    log_debug(loggerMemoria, "Enviando cantidad de entradas a CPU: %d, tamanio de paginas: %d, cantidad de niveles: %d", entradas, tamanio_pagina, cant_niveles);
+   // log_debug(loggerMemoria, "Enviando cantidad de entradas a CPU: %d, tamanio de paginas: %d, cantidad de niveles: %d", entradas, tamanio_pagina, cant_niveles);
 }
 
 
