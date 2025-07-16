@@ -85,7 +85,8 @@ int traducir_a_fisica(int direccion_logica) {
 
     int marco_final = pedir_frame_a_memoria(pid, entradas);
     log_debug(logger, "Marco final obtenido: %d", marco_final);
-   
+    log_info(logger, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco_final);
+
     free(entradas);
 
     if (marco_final == -1) {
