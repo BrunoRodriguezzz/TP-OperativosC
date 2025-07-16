@@ -13,6 +13,7 @@ int server_escuchar(int server_socket) {
         return 1;
     }
     
+    free(socket_cliente);
     return 0;
 }
 
@@ -58,7 +59,7 @@ void* procesar_conexion(void* arg) {
                 t_list* listaDump = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pidDump = *(int*) list_get(listaDump, 0); // Obtengo el PID del paquete
                 log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pidDump); // LOG OBLIGATORIO
-                list_destroy(listaDump); // Destruyo la lista de paquete
+                list_destroy_and_destroy_elements(listaDump, free); // Destruyo la lista de paquete
                 int rtaDump = realizar_dump(pidDump); // Realizo el dump de memoria
                 send(cliente_fd, &rtaDump, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
                 break;
@@ -75,6 +76,7 @@ void* procesar_conexion(void* arg) {
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
                 pcb* PCB = recibirPCB(cliente_fd);
                 enviar_instruccion_a_cpu(cliente_fd, PCB);
+                free(PCB);
                 break;
             case OP_WRITE_MEMORIA: //DESDE CPU
                 usleep(config_memoria->retardo_memoria); 
