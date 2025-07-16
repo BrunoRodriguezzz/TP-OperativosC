@@ -1,10 +1,8 @@
 #include "ciclo_instruccion.h"
 
 void ciclo_instruccion(){
-    log_debug(logger,"Iniciando ciclo de instrucción");
     bool continuar_ejecucion = true;
     pthread_mutex_lock(&mutex_pcb);
-    int pid_aux = PCB_CPU->PID;
     pthread_mutex_unlock(&mutex_pcb);
 
     while(continuar_ejecucion){
@@ -27,7 +25,6 @@ void ciclo_instruccion(){
         
         if (esBloquente(instruccion)) {
             continuar_ejecucion = false;
-            log_debug(logger, "Proceso finalizado/bloqueado por %d", instruccion->opcode);
             pthread_mutex_lock(&mutex_pcb);
             limpiar_proceso_actual();
             pthread_mutex_unlock(&mutex_pcb);
@@ -52,7 +49,6 @@ void ciclo_instruccion(){
         destruir_instruccion(instruccion);
     }
 
-    log_info(logger, "Ciclo de instrucciones finalizado para PID %d", pid_aux);
     sem_post(&sem_ciclo_terminado);
 }
 
@@ -229,7 +225,6 @@ void ejecutar_goto(t_instruccion* instruccion) {
 }
 
 void ejecutar_write(t_instruccion* instruccion){
-    log_debug(logger, "ejecutar_write");
     char** params = instruccion->parametros;
 
     if (instruccion->num_parametros < 2) { // estaba esto --> params[0] == NULL || params[1] == NULL  ||||||  creo q con este nuevo parametro que agregue (num_parametros) nos podemos ahorrar muchos condicionales largos
@@ -254,7 +249,7 @@ void ejecutar_write(t_instruccion* instruccion){
 
     t_paquete* paquete = crear_paquete();
     paquete->codigo_operacion = OP_WRITE_MEMORIA;
-    log_debug(logger, "Enviando WRITE a memoria para PID %d", PCB_CPU->PID);
+    
 
     int tamanio = strlen(dato) + 1;
     //le enviamos los datos del write a memoria
@@ -313,8 +308,6 @@ void ejecutar_read(t_instruccion* instruccion) {
      int   tiempo      = atoi(instruccion->parametros[1]);
 
     enviar_instruccion_io_a_kernel(dispositivo, tiempo);
-
-     log_debug(logger, "Kernel liberó Proceso tras IO %s/%dms", dispositivo, tiempo);
  }
 
 int enviar_instruccion_io_a_kernel(char* dispositivo, int tiempo) {
@@ -379,7 +372,6 @@ void enviar_instruccion_dump_memory_a_kernel() {
     paquete->codigo_operacion = DUMP_MEMORY;
     agregar_a_paquete(paquete, &PCB_CPU->PID, sizeof(int));
     agregar_a_paquete(paquete, &PCB_CPU->PC, sizeof(int)); // Agregar PC actual
-    log_debug(logger, "Enviando DUMP_MEMORY para PID: %d, PC: %d", PCB_CPU->PID, PCB_CPU->PC);
     enviar_paquete(paquete, conexion_kernel_dispatch);
     eliminar_paquete(paquete);
 }
@@ -419,11 +411,9 @@ void escribir_en_memoria(int pid, int dir_fisica, char* dato, int tam){
     agregar_a_paquete(paquete, &tam, sizeof(int));
     agregar_a_paquete(paquete, dato, strlen(dato) + 1);
 
-    log_debug(logger, "escribir_en_memoria → PID: %d - Dirección: %d - Dato: '%s' (tamaño: %d)", pid, dir_fisica, dato, tam);
     enviar_paquete(paquete, conexion_memoria);
     eliminar_paquete(paquete);
 
-    //op_code respuesta = recibir_operacion(conexion_memoria);
     int respuesta = 0;
     recv(conexion_memoria, &respuesta, sizeof(int), MSG_WAITALL);
 
@@ -456,14 +446,6 @@ char* leer_de_memoria(int pid, int direccion_fisica, int tamanio) {
     
     char* datos = list_get(rta, 0);
     list_destroy(rta);
-    // int size;
-    // void* buffer = recibir_buffer(&size, conexion_memoria);
-
-    // char* datos = malloc(size);
-    // memcpy(datos, buffer, size);
-    // eliminar_buffer(buffer);
-
-    log_debug(logger, "leer_de_memoria → PID: %d - Dirección: %d - Recibido: '%s'", pid, direccion_fisica, datos ? datos : "(null)");
 
     return datos;
 }

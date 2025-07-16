@@ -52,7 +52,7 @@ char* leer_de_cache(int pid, int pagina) {
     entrada_cache* entrada = buscar_en_cache(pid, pagina);
 
     if (entrada != NULL) { // cache hit
-        log_info(logger, "CACHE HIT: PID %d - Página %d", pid, pagina);
+        log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, pagina);
         usleep(retardo_cache * 1000); // retardo simulado
         char* copia = strdup(entrada->contenido);  // devolver copia
         pthread_mutex_unlock(&mutex_cache);
@@ -104,6 +104,7 @@ void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada) {
             cache[i].uso = true;
             cache[i].modificada = modificada;
             cache[i].valido = true;
+            log_info(logger, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
             return;
         }
     }
@@ -178,6 +179,8 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
         log_info(logger, "CACHE REEMPLAZO: Página modificada → escribir en memoria PID %d, Página %d", victima->pid, victima->pagina);
         int dir_fisica = traducir_pagina_a_fisica(victima->pid, victima->pagina);
         escribir_en_memoria(victima->pid, dir_fisica, victima->contenido, strlen(victima->contenido) + 1); // sobrescribe esa entrada con la nueva página y datos
+        int frame = dir_fisica / TAM_PAGINA;
+        log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", victima->pid, victima->pagina, frame);
     }
 
     free(victima->contenido);

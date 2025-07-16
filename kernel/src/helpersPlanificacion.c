@@ -47,12 +47,16 @@ t_conexionCPU* encontrarCpuPorPid(int PID) {
 // -----------------------------------------Rafagas y estimaciones-----------------------------------------
 t_proceso* buscarIndiceConMayorEstimacion(t_list* colaExec) {
   // El mutex se utiliza por fuera de esta función.
-
   if(list_is_empty(colaExec)) {
     log_warning(loggerKernel, "Cola de ejecución vacía");
     return NULL;
   }
   t_proceso* proceso = (t_proceso*) list_get_maximum(colaExec, maximoEstimacion);
+  if(proceso->pcb->PID < 0) {
+    log_error(loggerKernel, "El proceso tenia un PID inválido: %d", proceso->pcb->PID);
+    finalizarProceso(proceso);
+    return NULL;
+  }
   return proceso;
 }
 

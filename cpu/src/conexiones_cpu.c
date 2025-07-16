@@ -29,7 +29,6 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
         }
         
         sem_wait(&sem_ciclo_terminado);
-        log_info(logger, "Esperando PCB del Kernel");
 
         pthread_mutex_lock(&mutex_pcb);
         PCB_CPU = recibirPCB(conexion_kernel_dispatch); // el PCB es global
@@ -40,7 +39,6 @@ void conectar_con_kernel_dispatch(void* id_cpu_) {
             return;
         }
     
-        log_info(logger, "PCB recibido del Kernel");
         sem_post(&sem_esperar_pcb);
     }
     
