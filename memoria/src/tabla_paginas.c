@@ -15,7 +15,6 @@ void tabla_paginas_crear(t_proceso* proceso) {
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     dictionary_put(diccionario_de_paginas_por_proceso, pid_str, raiz);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
-    free(pid_str); 
 }
 
 

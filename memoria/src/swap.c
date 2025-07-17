@@ -89,7 +89,6 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     }
 
     destruir_tabla(tabla); 
-    free(pid_string); // Liberar la cadena de PID
     return 1; // Salio bien.
 }
 
@@ -131,7 +130,6 @@ void crear_r_swap(int pid, int cant_pag, int SEEK) {
     dictionary_put(diccionario_de_registro_de_swap, pid_string, nuevo_registro);
 
     pthread_mutex_unlock(&m_diccionario_de_registro_de_swap);
-    free(pid_string);
 }
 
 int swap_out(int pid) {
@@ -152,13 +150,16 @@ int swap_out(int pid) {
     // Obtenengo el registro de swap del PID --> 1)
     char* pid_string = string_itoa(pid);
     t_registro_swap* registro = dictionary_remove(diccionario_de_registro_de_swap, pid_string);
+
     if (registro == NULL) { // El registro estaba vacio :(
         log_error(loggerMemoria, "No se encontró el registro de swap para el PID %d", pid);
+        free(pid_string);
         return -1;
     }
     if (registro->numero_paginas > paginasDisponibles) { // Estoy tratando de traer más páginas de las que tengo disponibles --> 1.1)
         log_error(loggerMemoria, "No hay suficiente memoria disponible para traer de vuelta el proceso con PID %d", pid);
         free(registro);
+        free(pid_string);
         return -1;
     }
 
@@ -171,6 +172,7 @@ int swap_out(int pid) {
     if (!archivo) { // Hubo un error al abrir el archivo
         log_error(loggerMemoria, "Error al abrir el archivo de swap");
         free(registro);
+        free(pid_string);
         return -1;
     }
     // Consigo la información del registro de swap --> 3)
@@ -241,6 +243,7 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     fclose(archivo); // Cierro el archivo
     //list_destroy_and_destroy_elements(marcos, free);
     list_destroy(marcos);
+    
     free(pid_string); // Liberar la cadena de PID
 
     return true; // Salio bien
