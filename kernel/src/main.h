@@ -1,10 +1,14 @@
-#ifndef UTILSK_H_
-#define UTILSK_H_
+#ifndef MAIN_H
+#define MAIN_H
 
+#include <utilsKernel/configKernel.h>
 #include <commons/log.h>
 #include <commons/config.h>
+#include <manejoConexiones.h>
+#include <planificacionLP.h>
+#include <planificadorCP.h>
 
 // Declaración de la función terminar_programa
-void terminar_programa(int conexion, t_log* logger, t_config* config);
+void terminar_programa(int conexion, t_log* loggerKernel, t_config* config);
 
-#endif /* UTILS_H_ */
+#endif /* MAIN_H */

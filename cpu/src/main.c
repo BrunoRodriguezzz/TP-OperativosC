@@ -1,40 +1,36 @@
-#include <utils/conexiones.h>
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/logger.h>
-#include <utils/config.h>
 
-int main() {
+//#define HANDSHAKE 1
 
-    int conexionMemoria;
-    int conexionKernelDispatch;
-    int conexionKernelInterrupt;
-	char* ipMemoria;
-	char* puertoMemoria;
-    char* ipKernel;
-    char* puertoDispatch;
-    char* puertoInterrupt;
+#include "main.h"
 
-    logger = log_create("CPU.log", "CPU", true, LOG_LEVEL_INFO);
-    log_info(logger, "Llego la cabrita!! :3 >:(");
+int main(int argc, char* argv[]) {
+    char log_file_name[32];
+    sprintf(log_file_name, "cpu_%s.log", argv[1]);
+    levantar_configuracion("cpu.config", log_file_name);
+    sem_init(&sem_esperar_pcb, 0, 0); // no se bien donde ponerlo, aca funciona pero tal vez no es el mejor lugar. Tal vez lo mejor seria tener una funcion que inicialice las variables globales, y ahi meto eso.
+    sem_init(&sem_ciclo_terminado, 0, 1);
+
+    pthread_t hilo_mem;
+    pthread_create(&hilo_mem, NULL, (void*) conectar_con_memoria, NULL);
     
-    t_config* config = iniciar_config("cpu.config");
-    ipMemoria = config_get_string_value(config, "IP_MEMORIA");
-    puertoMemoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    ipKernel = config_get_string_value(config, "IP_KERNEL");
-    puertoDispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
-    puertoInterrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
+    pthread_t hilo_dispatch;
+    pthread_create(&hilo_dispatch, NULL, (void*) conectar_con_kernel_dispatch, (void*) argv[1]);
 
-    conexionMemoria = crearConexionCliente(ipMemoria, puertoMemoria);
-    conexionKernelDispatch = crearConexionCliente(ipKernel, puertoDispatch);
-    conexionKernelInterrupt = crearConexionCliente(ipKernel, puertoInterrupt);
+    pthread_t hilo_interrupt;
+    pthread_create(&hilo_interrupt, NULL, (void*) conectar_con_kernel_interrupt, (void*) argv[1]);
 
-    enviar_mensaje("¡Hola desde CPU!", conexionMemoria);
-    enviar_mensaje("¡Hola desde CPU! >:(", conexionKernelDispatch);
-    enviar_mensaje("¡Hola desde CPU! :v", conexionKernelInterrupt);
-    liberar_conexion(conexionKernelDispatch);
-    liberar_conexion(conexionKernelInterrupt);
-    terminar_programa(conexionMemoria, logger, config);
-    
+    pthread_join(hilo_dispatch, NULL);
+    pthread_join(hilo_interrupt, NULL);
+    pthread_join(hilo_mem, NULL);    
+
+    limpiar_recursos();
+
     return 0;
+}
+
+void limpiar_recursos() {
+    log_destroy(logger);
+    config_destroy(config_cpu);
+    if (tlb != NULL)free(tlb);
+    destruir_cache();
 }

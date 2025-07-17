@@ -15,7 +15,6 @@
 #include <utils/paquetes.h>
 #include <utils/envios.h>
 
-
 int crearConexionCliente(char* ip, char* puerto);
 int crearConexionServidor(char* puerto);
 void* crearConexionServidorHilo(void* puerto);

@@ -1,28 +1,4 @@
-#include <utils/envios.h>
-#include <utils/paquetes.h>
-#include <utils/conexiones.h>
-#include <utils/logger.h>
-
-// void envio_string(char* mensaje, int socket_cliente)
-// {
-//     t_paquete* paquete = malloc(sizeof(t_paquete));
-//     int tam = strlen(mensaje) +1;
-// 	int bytes_enviados = send(socket_cliente, mensaje, tam, 0);
-//     if (bytes_enviados <0){
-//         perror("No se pudo enviar el mensaje")
-//     }
-// }
-
-// void envio_int(int mensaje, int socket_cliente)
-// {
-//     int tam = sizeof(int);
-// 	int bytes_enviados = send(socket_cliente, mensaje, tam, 0);
-//     if (bytes_enviados <0){
-//         perror("No se pudo enviar el mensaje")
-//     }
-// }
-
-// Para qué hacemos envio_int y envio_string
+#include "envios.h"
 
 void enviar_mensaje(char* mensaje, int socket_cliente)
 {
@@ -61,4 +37,29 @@ int recibir_operacion(int socket_cliente)
 		close(socket_cliente);
 		return -1;
 	}
+}
+
+int enviar_operacion(int socket_cliente, int cod_op) {
+    int bytes = send(socket_cliente, &cod_op, sizeof(cod_op), 0);
+    if (bytes != sizeof(cod_op)) {
+    log_error(logger,
+              "enviar_operacion: enviados %d bytes (esperados %zu)",
+              bytes, sizeof(cod_op));
+    return -1;
+}
+    return 0;
+}
+
+int enviar_identificador_a_kernel(char* id_cpu, int socket_kernel) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = HANDSHAKE;
+
+    agregar_a_paquete(paquete, id_cpu, sizeof(int));
+    enviar_paquete(paquete, socket_kernel);
+    eliminar_paquete(paquete);
+
+	int result;
+	recv(socket_kernel, &result, sizeof(int), MSG_WAITALL);
+
+	return result;
 }

@@ -1,7 +1,12 @@
-#ifndef UTILSM_H_
-#define UTILSM_H_
+#ifndef MAINMEM_H_
+#define MAINMEM_H_
 
+#include "config_memoria.h"
 #include <commons/log.h>
-#include <commons/config.h>
+#include "globales_memoria.h"
+#include <utils/conexiones.h>
+#include "memoria_peticiones.h"
+
+void inicializar_config(char* pathConfigMEM);
 
 #endif
