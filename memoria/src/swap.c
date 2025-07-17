@@ -191,9 +191,8 @@ int swap_out(int pid) {
     // Actualizo las métricas del proceso --> 7) 
     pthread_mutex_lock(&m_diccionario_de_metricas);
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
-    pthread_mutex_unlock(&m_diccionario_de_metricas);
-
     metricas->subidas_mem += 1; // Actualizo las métricas de subidas a memoria
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
 
     //log_debug(loggerMemoria, "Proceso con PID %d ha sido traído de vuelta a memoria", pid);
     free(pid_string); // Liberar la cadena de PID
@@ -209,12 +208,12 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
     // Creo la tabla de páginas
-    tabla_paginas_crear(proceso); // Paso 4 --> Crear la tabla de páginas del proceso
+    tabla_paginas_crear(proceso); // Paso 4 --> Crear la tabla de páginas del proceso --> Ya la deja en el diccionario por lo que si no esta hubo un error
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
 
-    if(tabla == NULL) {
+    if(tabla == NULL) { // No estaba en el diccionario --> Hubo un error al crear la tabla de páginas
         log_error(loggerMemoria, "No existe la tabla de páginas para el proceso con PID %d", proceso->PID);
         free(pid_string); // Liberar la cadena de PID
         return false; // Error al intentar cargar la información en memoria
@@ -225,24 +224,19 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     t_list* marcos = list_create(); // Lista para almacenar los marcos ocupados
     obtenerPaginas(marcos, tabla, pid_string); // Llenar la lista con los marcos físicos
 
+    if(list_is_empty(marcos)) {
+        log_error(loggerMemoria, "No se encontraron marcos ocupados para el proceso con PID %d", proceso->PID);
+        list_destroy(marcos); // Liberar la lista vacía
+        free(pid_string); // Liberar la cadena de PID
+        return false; // Error al intentar cargar la información en memoria
+    }
+
     for (int i = 0; i < registro->numero_paginas; i++) {
         void* pagina = malloc(config_memoria->tam_pagina);
         fread(pagina, config_memoria->tam_pagina, 1, archivo);
         cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID);
         free(pagina);  // ✅ Liberar la memoria que vos mismo alocaste
     }
-
-    // // Leer la información del archivo y cargar en memoria de usuario
-    // for (int i = 0; i < registro->numero_paginas; i++) { // Paso 6 --> Cargar en la memoria de usuario la información que se leyó del swap
-    //     void* pagina = malloc(config_memoria->tam_pagina);
-    //     fread(pagina, config_memoria->tam_pagina, 1, archivo);
-    //     // if(fread(pagina, config_memoria->tam_pagina, 1, archivo) != 1) {
-    //     //     log_error(loggerMemoria, "Error al leer la página %d del archivo de swap para el PID %d", i, proceso->PID);
-    //     //     free(pagina);
-    //     //     return false;
-    //     // }
-    //     cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID); // Cargar la página en memoria de usuario (paso 6)
-    // }
 
     fclose(archivo); // Cierro el archivo
     //list_destroy_and_destroy_elements(marcos, free);

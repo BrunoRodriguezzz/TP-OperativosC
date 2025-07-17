@@ -18,6 +18,12 @@ int dump(t_proceso* proceso) {
 
     t_dump* contenidoDump = conseguirContenidoDump(proceso);
 
+    if(contenidoDump == NULL) {
+        log_error(loggerMemoria, "Error al conseguir el contenido del dump para el proceso con PID %d", proceso->PID);
+        free(rutaArchivo); // Liberar la memoria de la ruta del archivo
+        return -1; // Error al intentar hacer dump
+    }
+
     int rta = guardarDumpEnArchivo(rutaArchivo, contenidoDump); // Guardo todo y reviso si salio bien.
     
     free(rutaArchivo); // Libero la memoria de la ruta del archivo
@@ -76,6 +82,14 @@ t_dump* conseguirContenidoDump(t_proceso* proceso) {
     
     // Consigo todas las páginas correspondientes al proceso.
     t_list* listaPaginas = obtenerPaginasProceso(proceso);
+
+    if(listaPaginas == NULL) { // No encontré páginas para el proceso
+        log_error(loggerMemoria, "No se encontraron páginas para el proceso con PID %d", proceso->PID);
+        free(pid);
+        free(dump);
+        return NULL; // Error al intentar hacer dump
+    }
+
     // Consigo el contenido de esas página
     t_list* contenidoPaginas = obtenerContenido(listaPaginas);
     dump->contenido_memoria = contenidoPaginas; // Asigno el contenido de las páginas al dump
