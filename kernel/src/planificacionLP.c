@@ -22,19 +22,17 @@ void* planificadorLargoPlazo() {
 void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*), estado_proceso enumEstado) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
     pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
     t_list* cola = dictionary_get(diccionarioColasDeEstados, estado); // Obtengo la cola del estado: SUSP_READY o NEW
-    pthread_mutex_unlock(mutex); // Desbloqueo el mutex
     t_proceso* proceso;
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso) && accion(proceso)) { // Si hay espacio en memoria y se pudo realizar la accion
             pasarProcesoAReady(proceso, enumEstado);
-            pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
             list_remove(cola, 0); // Saco el proceso de la cola
-            pthread_mutex_unlock(mutex); // Desbloqueo el mutex
         } else {
             break;
         }
     }
+    pthread_mutex_unlock(mutex); // Desbloqueo el mutex
 }
 
 void terminal() {
