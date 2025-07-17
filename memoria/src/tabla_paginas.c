@@ -13,6 +13,9 @@ void tabla_paginas_crear(t_proceso* proceso) {
     }
     char* pid_str = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
+    if(dictionary_has_key(diccionario_de_paginas_por_proceso, pid_str)) {
+        log_error(loggerMemoria, "Ya hay una tabla de páginas para el PID: %d, se sobreescribe", proceso->PID);
+    }
     dictionary_put(diccionario_de_paginas_por_proceso, pid_str, raiz);
     pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
 }
@@ -118,7 +121,7 @@ char* int_to_string(int numero) {
     return str;
 }
 
-t_list* obtenerPaginasProceso(t_proceso* proceso) {
+t_list* obtenerPaginasProceso(t_proceso* proceso) { // Ante un error devuelve NULL
     char* pid_string = int_to_string(proceso->PID);
     pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
@@ -126,6 +129,7 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
     
     if (tabla == NULL) {
         log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID: %d", proceso->PID);
+        free(pid_string); // Liberar la cadena de PID
         return NULL; // Manejo de error
     }
 
@@ -133,8 +137,9 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) {
 
     obtenerPaginas(paginas, tabla, pid_string); // La función recursiva llena la lista con los marcos físicos
 
-    if (paginas == NULL) { // Si no se obtuvieron páginas
+    if (list_is_empty(paginas)) { // Si no se obtuvieron páginas
         log_error(loggerMemoria, "Error al obtener las páginas del proceso %d", proceso->PID);
+        free(pid_string); // Liberar la cadena de PID
         list_destroy(paginas); // Liberar la lista vacía
         return NULL; // Manejo de error
     }

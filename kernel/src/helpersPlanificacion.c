@@ -11,7 +11,11 @@ t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
   t_proceso* proceso = NULL;
   for(int i = 0; i < list_size(cola); i++) {
     proceso = list_get(cola, i);
-    if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
+    if(proceso == NULL || proceso->pcb == NULL) {
+      log_error(loggerKernel, "Proceso o PCB nulo en la cola de estado %s, se remueve de la cola.", estado);
+      list_remove(cola, i); // Remuevo el proceso nulo de la cola
+    }
+    else if(proceso->pcb->PID == pid) { // Si el PID coincide, lo devuelvo
       break;
     }
     proceso = NULL; // Si no coincide, sigo buscando

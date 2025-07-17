@@ -86,8 +86,6 @@ void iniciarMemoria();
 void inicializar_bit_map();
 void cerrar_memoria();
 void destruir_tabla(t_tabla* tabla);
-void finalizar_proceso(t_proceso* proceso);
 void destruir_proceso(t_proceso* proceso);
-void mostrar_metricas_proceso(t_proceso* proceso);
 
 #endif

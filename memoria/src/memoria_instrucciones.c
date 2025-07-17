@@ -93,7 +93,6 @@ t_proceso* crear_proceso(int pid, int tamanio, t_list* instrucciones) { // Crea 
     dictionary_put(diccionario_de_metricas, pid_string, nuevas_metricas);
 
     log_info(loggerMemoria, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
-    free(pid_string);
 
     return nuevo_proceso;
 }
@@ -131,7 +130,7 @@ void enviar_instruccion_a_cpu(int socket_cpu, pcb* PCB) {
 
     char* instruccion = list_get(lista_de_instrucciones, program_counter);
 
-    log_info(loggerMemoria, "## PID: %d - Obtener instruccion: PC: %d - Instruccion %s", pid, program_counter, instruccion);
+    log_info(loggerMemoria, "## PID: %d - Obtener instrucción: PC: %d - Instruccion %s", pid, program_counter, instruccion);
 
     if(instruccion == NULL){
         log_error(loggerMemoria, "Instruccion en PC %d del PID %d es NULL", program_counter, pid);
@@ -186,6 +185,11 @@ int realizar_swap(int pid) {
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    metricas->bajadas_swap += 1; // Actualizo las métricas de bajadas a swap
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+
     int rta = swap_in(proceso); // Realizamos el swap del proceso.
     free(pid_string);
     return rta; // Retorna 1 si salio bien, -1 si hubo error.
@@ -198,16 +202,27 @@ int terminar_proceso(int pid) {
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
+    // Tengo que mostrar las estadísticas del proceso
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    log_info(loggerMemoria, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d", proceso->PID, metricas->accesos_a_tablas, metricas->instrucciones_solicitadas, metricas->bajadas_swap, metricas->subidas_mem, metricas->lecturas_mem, metricas->escrituras_mem);
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+
     t_list* marcos = obtenerPaginasProceso(proceso);
-    marcar_como_libre_bitmap(marcos); // ! Revisar posible condición de carrera
-    list_destroy(marcos);
+
+    if(marcos != NULL) {
+        marcar_como_libre_bitmap(marcos); // ! Revisar posible condición de carrera
+        list_destroy(marcos);
+    }
+    else {
+        log_error(loggerMemoria, "Error al obtener las páginas del proceso %d para liberar marcos", proceso->PID);
+    }
 
     pthread_mutex_lock(&m_paginasDisponibles);
     paginasDisponibles += calcular_numero_paginas(proceso->tamanio); // Actualizo las páginas disponibles
     pthread_mutex_unlock(&m_paginasDisponibles);
 
     dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, (void*) destruir_proceso);
-
     dictionary_remove_and_destroy(diccionario_de_metricas, pid_string, free);
     dictionary_remove_and_destroy(diccionario_de_paginas_por_proceso, pid_string, destruir_tabla_wrapper);
 
@@ -352,6 +367,11 @@ int procesarPedidoFrame(t_list* infoFrame) {
     pthread_mutex_lock(&m_diccionario_de_procesos);
     t_tabla* tabla = dictionary_get(diccionario_de_paginas_por_proceso, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
+
+    pthread_mutex_lock(&m_diccionario_de_metricas);
+    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    metricas->accesos_a_tablas += config_memoria->cant_niveles; // Incrementamos los accesos por cada tabla --> Es lo mismo que la cantidad de niveles
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
     
     if(tabla == NULL) {
         log_error(loggerMemoria, "No se encontró la tabla de páginas para el PID %d", pid);
