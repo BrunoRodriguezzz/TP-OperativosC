@@ -89,6 +89,7 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     }
 
     destruir_tabla(tabla); 
+    free(pid_string);
     return 1; // Salio bien.
 }
 
@@ -177,12 +178,15 @@ int swap_out(int pid) {
     }
     // Consigo la información del registro de swap --> 3)
     fseek(archivo, registro->offset, SEEK_SET); // Me muevo al offset del registro de swap
-    if(!cargar_informacion_en_memoria(archivo, registro)) { // No se pudo cargar la información en memoria --> SALIO MAL
+
+   if (!cargar_informacion_en_memoria(archivo, registro)) { // No se pudo cargar la información en memoria --> SALIO MAL
         fclose(archivo);
         pthread_mutex_lock(&m_paginasDisponibles);
         paginasDisponibles += registro->numero_paginas; // No use estas páginas, las vuelvo a marcar como disponibles
         pthread_mutex_unlock(&m_paginasDisponibles);
-        //return -1;
+        free(pid_string);
+        free(registro);
+        return -1;
     }
     // Actualizo las métricas del proceso --> 7) 
     pthread_mutex_lock(&m_diccionario_de_metricas);
@@ -243,7 +247,7 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     fclose(archivo); // Cierro el archivo
     //list_destroy_and_destroy_elements(marcos, free);
     list_destroy(marcos);
-    
+
     free(pid_string); // Liberar la cadena de PID
 
     return true; // Salio bien

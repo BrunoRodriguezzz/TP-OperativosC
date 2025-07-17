@@ -40,6 +40,14 @@ void* procesar_conexion(void* arg) {
                 // Recibo unicamente el PID.
                 t_list* lista = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pid = *(int*) list_get(lista, 0); // Obtengo el PID del paquete
+                char* pid_strIN = int_to_string(pid);
+                pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
+                if (!dictionary_has_key(diccionario_de_paginas_por_proceso, pid_strIN)) {
+                    t_proceso* pr = dictionary_get(diccionario_de_procesos, pid_strIN);
+                    tabla_paginas_crear(pr);
+                }
+                pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
+                free(pid_strIN);
                 list_destroy_and_destroy_elements(lista, free); // Destruyo la lista de paquete y libero el PID
                 int rtaSWAP = realizar_swap(pid); // Realizo el swap de memoria
                 send(cliente_fd, &rtaSWAP, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
@@ -49,6 +57,14 @@ void* procesar_conexion(void* arg) {
                 log_info(loggerMemoria, "Kernel Conectado - FD del socket: %d", cliente_fd);
                 t_list* listaSwap = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pidSwapOut = *(int*) list_get(listaSwap, 0); // Obtengo el PID del paquete
+                char* pid_strOUT = int_to_string(pidSwapOut);
+                pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
+                if (!dictionary_has_key(diccionario_de_paginas_por_proceso, pid_strOUT)) {
+                    t_proceso* pr = dictionary_get(diccionario_de_procesos, pid_strOUT);
+                    tabla_paginas_crear(pr);
+                }
+                pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
+                free(pid_strOUT);
                 int rtaSwap = swap_out(pidSwapOut); // Realizo el swap out
                 send(cliente_fd, &rtaSwap, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
                 list_destroy_and_destroy_elements(listaSwap, free); // Destruyo la lista de paquete
