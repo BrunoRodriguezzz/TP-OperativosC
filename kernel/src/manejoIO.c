@@ -24,7 +24,7 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
     
     pthread_mutex_lock(&diccionarioDispositivosIO);
     t_dispositivo_io* dev = dictionary_get(dispositivosIO, key);
-    if (!dev) { // No estaba en el diccionario --> Hay que crearla y agregarla
+    if (!dev) { // No estaba en el diccionario --> Hay que crearla y agregarla --> No tiene pedidos pendientes.
         dev = malloc(sizeof(*dev));
         dev->instancias = list_create();
         dev->cola_bloqueados = queue_create();
@@ -48,6 +48,17 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
     pthread_t tid;
     pthread_create(&tid, NULL, atenderInstanciaIo, inst);
     pthread_detach(tid);
+
+    // Esta instancia podría tener procesos encolados que no fueron procesados
+    pthread_mutex_lock(&dev->mutexColaBloqueados);
+    if(!queue_is_empty(dev->cola_bloqueados)) { // Hay elementos sin procesar aún
+        t_pedido_io* pedido = queue_pop(dev->cola_bloqueados);
+        inst->ocupado = true; // La instancia ahora está ocupada
+        inst->pid_actual = pedido->PID; // Asignamos el PID del proceso que se va a atender
+        enviar_pedido_io(pedido, inst->fd); // Enviamos el pedido a la instancia de I/O
+        destruir_pedido_io(pedido); // Liberamos el pedido
+    }
+    pthread_mutex_unlock(&dev->mutexColaBloqueados);
 }
 
 void manejarSyscallIo(t_proceso* proc, const char* id_io, int t_ms, int sock_cpu) {
@@ -69,7 +80,7 @@ void manejarSyscallIo(t_proceso* proc, const char* id_io, int t_ms, int sock_cpu
         t_instancia_io* inst = buscar_instancia_libre(dev);
         if (!inst) break;
         t_pedido_io* pedido = queue_pop(dev->cola_bloqueados);
-        inst->ocupado    = true;
+        inst->ocupado = true;
         inst->pid_actual = pedido->PID;      
         enviar_pedido_io(pedido, inst->fd);
         destruir_pedido_io(pedido);

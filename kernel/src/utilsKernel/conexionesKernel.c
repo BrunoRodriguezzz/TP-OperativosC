@@ -71,7 +71,7 @@ t_conexionCPU* crearConexionCPU(int cliente_fd, char* identificador) {
     cpu->libre = true;
     cpu->pidEjecutando = -1;
     cpu->identificador = identificador;
-    sem_init(&cpu->semaforo, 0, 0); // Inicializo el semáforo para la conexión CPU
+    sem_init(&cpu->semaforo, 0, 1); // Inicializo el semáforo para la conexión CPU
     return cpu;
 }
 

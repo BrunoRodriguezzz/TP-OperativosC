@@ -130,6 +130,7 @@ void enviarProcesoCpuEspecifica(t_proceso* proceso, t_conexionCPU* conexionCPU) 
 
 void* atenderCPU(void* arg) {
   t_conexionCPU* conexionCPU =  (t_conexionCPU*) arg; 
+  sem_wait(&conexionCPU->semaforo); // Este wait es para que no pueda haber dos AtenderCPU al mismo tiempo.
   while (1) {
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
       switch (codigoOperacion) {
@@ -153,6 +154,7 @@ void* atenderCPU(void* arg) {
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
           sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
           sem_post(&habilitar_corto_plazo_desalojo);
+          sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
           return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
           pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
@@ -172,6 +174,7 @@ void* atenderCPU(void* arg) {
             finalizarProceso(procesoDump); // Finalizo el proceso
           }
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+          sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
           return NULL;
         case IO:
           pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
@@ -192,6 +195,7 @@ void* atenderCPU(void* arg) {
           // 3) Delego toda la lógica de I/O al io_manager
           manejarSyscallIo(procesoIO, id_io, tiempo_ms, conexionCPU -> conexion);
           list_destroy_and_destroy_elements(args, free);
+          sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
           return NULL; // Salgo del hilo de la CPU, ya que el proceso se bloqueó por I/O.
         case INTERRUPCION: // Cuando interrumpo a CPU Me manda un paquete para actualizarme el pc de ese proceso. Recibo PID y PC
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
@@ -205,10 +209,12 @@ void* atenderCPU(void* arg) {
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
           list_destroy_and_destroy_elements(listaInterrupcion, free);
+          sem_post(&conexionCPU->semaforo); // Es doble porque avisa dos cosas: Que la interrupción se antendió --> se puede terminar el desalojo y que la CPU está libre.
           sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
           return NULL;
         case -1: // Se desconecto --> EXPLOTO TODO
           conexionCPU->libre = false; // Por las dudas.
+          // No hago POST, porque ya no hay más CPU. :(
           return NULL; // Salgo del hilo de la CPU, ya que se desconecto.
         case 0: // Para que no muestre más el log_error.
           break;
