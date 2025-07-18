@@ -52,7 +52,7 @@ char* leer_de_cache(int pid, int pagina) {
     entrada_cache* entrada = buscar_en_cache(pid, pagina);
 
     if (entrada != NULL) { // cache hit
-        log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, pagina);
+        log_info(logger, "PID: %d - CACHE HIT - Página: %d", pid, pagina);
         usleep(retardo_cache * 1000); // retardo simulado
         char* copia = strdup(entrada->contenido);  // devolver copia
         pthread_mutex_unlock(&mutex_cache);
