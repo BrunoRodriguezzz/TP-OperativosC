@@ -216,7 +216,6 @@ void* atenderCPU(void* arg) {
           if(procesoInterrumpido == NULL) {
             procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "READY"); 
           }
-          if(procesoInterrumpido  )
           else {
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
