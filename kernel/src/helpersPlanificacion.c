@@ -164,6 +164,12 @@ void* atenderCPU(void* arg) {
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
           t_proceso* procesoDump = conseguirProcesoPorPIDEstado(pid, "EXEC"); // Consigo el proceso por el PID
+          if(procesoDump == NULL) {
+            log_error(loggerKernel, "No se encontro el proceso con PID %d para hacer dump de memoria", pid);
+            list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+            sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
+            return NULL; // Salgo del hilo de la CPU, ya que no se encontro el proceso.
+          }
           actualizarEstimacion(procesoDump); // Actualizo la estimacion del proceso
           procesoDump->pcb->PC = pc; // Actualizo el PC del proceso
           bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 
@@ -180,6 +186,7 @@ void* atenderCPU(void* arg) {
           pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
           log_info(loggerKernel, "## (%d) - Solicitó syscall: IO", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           pthread_mutex_unlock(&loggerMutex); // Desbloqueo el logger
+
           // 1) Recibo los parámetros de la syscall
           t_list* args = recibir_paquete(conexionCPU->conexion);
           char* id_io = list_get(args, 0);
@@ -188,12 +195,15 @@ void* atenderCPU(void* arg) {
           
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
           t_proceso* procesoIO = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC");
-          procesoIO->pcb->PC = pcIO; // Actualizo el PC del proceso con el que me llega de la CPU
-          actualizarEstimacion(procesoIO); // Actualizo la estimacion del proceso
-          bloquearProceso(procesoIO, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
-          log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", procesoIO->pcb->PID, id_io); // LOG OBLIGATORIO
-          // 3) Delego toda la lógica de I/O al io_manager
-          manejarSyscallIo(procesoIO, id_io, tiempo_ms, conexionCPU -> conexion);
+          if(procesoIO != NULL) {
+            actualizarEstimacion(procesoIO); // Actualizo la estimacion del proceso
+            bloquearProceso(procesoIO, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
+            log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", procesoIO->pcb->PID, id_io); // LOG OBLIGATORIO
+  
+            // 3) Delego toda la lógica de I/O al io_manager
+            manejarSyscallIo(procesoIO, id_io, tiempo_ms, conexionCPU -> conexion);
+            procesoIO->pcb->PC = pcIO; // Actualizo el PC del proceso con el que me llega de la CPU
+          }
           list_destroy_and_destroy_elements(args, free);
           sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
           return NULL; // Salgo del hilo de la CPU, ya que el proceso se bloqueó por I/O.
