@@ -31,7 +31,9 @@ void* recibirConexionesDispatch(void* arg) {
         char* identificador_str = malloc(12);
         sprintf(identificador_str, "%d", id);
         t_conexionCPU* cpu = crearConexionCPU(cliente_fd, identificador_str);
+        pthread_mutex_lock(&lista_CPU);
         dictionary_put(conexionesCPUDispatch, identificador_str, cpu);
+        pthread_mutex_unlock(&lista_CPU);
         free(identificador);
         sem_post(&CPU_disponible);
     }
@@ -47,8 +49,9 @@ void* recibirConexionesInterrupt(void* arg) {
         sprintf(identificador_str, "%d", id);
         int* fd_ptr = malloc(sizeof(int));
         *fd_ptr = cliente_fd;
+        pthread_mutex_lock(&lista_CPU_Interrupt);
         dictionary_put(conexionesCPUInterrupt, identificador_str, fd_ptr);
-        // No se crea hilo: solo se envían interrupciones
+        pthread_mutex_unlock(&lista_CPU_Interrupt);
         free(identificador);
     }
 }

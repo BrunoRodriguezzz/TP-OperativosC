@@ -27,29 +27,34 @@ t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
 // -----------------------------------------CPU DISPATCH-----------------------------------------
 
 t_conexionCPU* encontrarCPULibre() { // Devuleve el socket o -1 en caso de que no encuentre
+  pthread_mutex_lock(&lista_CPU);
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todos los elementos del diccionario, es decir todas las conexiones dispatch.
   t_conexionCPU* conexionCPU = list_find(listaCPUs, estaLibre); // Busco la primera conexión CPU libre
+  pthread_mutex_unlock(&lista_CPU);
   list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   return conexionCPU; // Devuelvo la conexión de la primera CPU libre.
 }
 
 t_conexionCPU* encontrarCpuPorPid(int PID) {
+  pthread_mutex_lock(&lista_CPU);
   t_list* listaCPUs = dictionary_elements(conexionesCPUDispatch); // Obtengo todas las conexiones de CPU
   
   for(int i = 0; i < list_size(listaCPUs); i++) {
       t_conexionCPU* conexionCPU = list_get(listaCPUs, i); // Obtengo la conexion de la CPU
       if(conexionCPU->pidEjecutando == PID) { // Si el PID coincide, lo devuelvo
+          pthread_mutex_unlock(&lista_CPU);
           list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
           return conexionCPU; // Devuelvo la conexion de la CPU encontrada
       }
   }
+  pthread_mutex_unlock(&lista_CPU);
   list_destroy(listaCPUs); // Destruyo la lista de conexiones CPU
   log_error(loggerKernel, "No se encontro la CPU con PID %d", PID);
   return NULL; // No se encontro la CPU
 }
 
 // -----------------------------------------Rafagas y estimaciones-----------------------------------------
-t_proceso* buscarIndiceConMayorEstimacion(t_list* colaExec) {
+t_proceso* buscarIndiceConMayorEstimacion(t_list* colaExec) { // El mutex va por fuera de la función
   // El mutex se utiliza por fuera de esta función.
   if(list_is_empty(colaExec)) {
     log_warning(loggerKernel, "Cola de ejecución vacía");
@@ -86,7 +91,8 @@ void actualizarEstimacion(t_proceso* proceso) {
     }
     else { // Actualizo la estimacion con la formula de SJF
         proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
-        // TODO: Este temporizador deberia reiniciarse, pero no si se hace acá. Hay q decidir.
+        temporal_destroy(proceso->temporizador);
+        proceso->temporizador = temporal_create();
     }
 }
 
@@ -128,7 +134,9 @@ void* atenderCPU(void* arg) {
       int codigoOperacion = recibir_operacion(conexionCPU->conexion); // Recibo la operacion de la CPU
       switch (codigoOperacion) {
         case INIT_PROC: // Llega con dos paramtros: primero el nombre del archivo pseudocodigo y segundo el tamanio del proceso. 
+          pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
           log_info(loggerKernel, "## (%d) - Solicitó syscall: INIT_PROC", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
+          pthread_mutex_unlock(&loggerMutex); // Desbloqueo el logger
           t_list* listaProceso = recibir_paquete(conexionCPU->conexion);
           char* rutaArchivo = list_get(listaProceso, 0); // Obtengo la ruta del archivo pseudocodigo
           int tamanio = *(int*) list_get(listaProceso, 1);
@@ -136,7 +144,9 @@ void* atenderCPU(void* arg) {
           list_destroy_and_destroy_elements(listaProceso, free);
           break;
         case EXIT: // Nos llega sin parametros.
+          pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
           log_info(loggerKernel, "## (%d) - Solicitó syscall: EXIT", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
+          pthread_mutex_unlock(&loggerMutex); // Desbloqueo el logger
           t_proceso* procesoExit = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC"); 
           finalizarProceso(procesoExit); // Finalizo el proceso
           conexionCPU->libre = true; // La CPU queda libre
@@ -145,7 +155,9 @@ void* atenderCPU(void* arg) {
           sem_post(&habilitar_corto_plazo_desalojo);
           return NULL; // Salgo del hilo de la CPU, ya que el proceso finalizo.
         case DUMP_MEMORY: // Esta syscall bloqueará al proceso que la invocó
+          pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
           log_info(loggerKernel, "## (%d) - Solicitó syscall: DUMP_MEMORY", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
+          pthread_mutex_unlock(&loggerMutex); // Desbloqueo el logger
           t_list* lista = recibir_paquete(conexionCPU->conexion); // Recibo la respuesta de la CPU, que es una lista con el PID del proceso.
           int pid = *(int*)list_get(lista, 0); // Obtengo el PID del proceso
           int pc = *(int*)list_get(lista, 1); // Obtengo el PC del proceso
@@ -162,7 +174,9 @@ void* atenderCPU(void* arg) {
           list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
           return NULL;
         case IO:
+          pthread_mutex_lock(&loggerMutex); // Bloqueo el logger para evitar problemas de concurrencia
           log_info(loggerKernel, "## (%d) - Solicitó syscall: IO", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
+          pthread_mutex_unlock(&loggerMutex); // Desbloqueo el logger
           // 1) Recibo los parámetros de la syscall
           t_list* args = recibir_paquete(conexionCPU->conexion);
           char* id_io = list_get(args, 0);
@@ -196,6 +210,8 @@ void* atenderCPU(void* arg) {
         case -1: // Se desconecto --> EXPLOTO TODO
           conexionCPU->libre = false; // Por las dudas.
           return NULL; // Salgo del hilo de la CPU, ya que se desconecto.
+        case 0: // Para que no muestre más el log_error.
+          break;
         default: {
           log_error(loggerKernel, "Operación desconocida: %d", codigoOperacion);
           break;
@@ -210,17 +226,15 @@ bool estaLibre(void* conexionCPU) {
 }
 
 void enviarInterruptCPU(t_conexionCPU* cpu, op_code motivo) {
-    log_info(loggerKernel,
-             "## Enviando INTERRUPCION a CPU %s (PID %d)",
-             cpu->identificador,
-             cpu->pidEjecutando);
+    log_info(loggerKernel, "## Enviando INTERRUPCION a CPU %s (PID %d)", cpu->identificador, cpu->pidEjecutando);
+    pthread_mutex_lock(&lista_CPU_Interrupt); 
     int* pfd = dictionary_get(conexionesCPUInterrupt, cpu->identificador);
     if (!pfd) {
-        log_error(loggerKernel,
-                  "No encontré interrupt_fd para CPU %s",
-                  cpu->identificador);
+        log_error(loggerKernel, "No encontré interrupt_fd para CPU %s", cpu->identificador);
+        pthread_mutex_unlock(&lista_CPU_Interrupt);
         return;
     }
+    pthread_mutex_unlock(&lista_CPU_Interrupt);
     int fd_int = *pfd;
 
     t_paquete* paquete = crear_paquete();
@@ -231,6 +245,7 @@ void enviarInterruptCPU(t_conexionCPU* cpu, op_code motivo) {
     enviar_paquete(paquete, fd_int);
     eliminar_paquete(paquete);
 }
+
 //-----------------------------------------MEMORIA-----------------------------------------
 bool pedirDumpMemoria(int pid) { 
   int conexionMemoria = crearConexionMemoria();
@@ -253,7 +268,7 @@ bool pedirDumpMemoria(int pid) {
   return true; 
 }
 
-void solicitarSWAP(t_proceso* proceso) { // TODO: Esta sin probar.
+void solicitarSWAP(t_proceso* proceso) {
   // Tenemos que avisarle a memoria que swapee el proceso.
   int conexionMemoria = crearConexionMemoria(); // Creamos la conexion con memoria
   if (conexionMemoria == -1) {
@@ -334,9 +349,7 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
     pthread_t hiloTemp;
     int res = pthread_create(&hiloTemp, NULL, (void*) iniciarTemporizador, (void*) &proceso->pcb->PID);
     if (res != 0) {
-        log_error(loggerKernel,
-            "Error al crear hilo de temporizador para proceso %d (res=%d)",
-            proceso->pcb->PID, res);
+        log_error(loggerKernel, "Error al crear hilo de temporizador para proceso %d (res=%d)", proceso->pcb->PID, res);
     } else {
         pthread_detach(hiloTemp);
     }
@@ -384,7 +397,7 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
     } else {
         // Loggeamos si el proceso ya se había despertado antes por I/O
-        log_info(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
+        log_debug(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
     }
 }
 

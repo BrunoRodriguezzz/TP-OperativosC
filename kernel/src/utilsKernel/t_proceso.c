@@ -12,9 +12,11 @@ void inicializarDiccionarioEstados() {
 }
 
 t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
+    pthread_mutex_lock(&mutexProcesos);
     t_proceso* nuevoProceso = malloc(sizeof(t_proceso));
     if (nuevoProceso == NULL) {
         log_error(loggerKernel, "Error al crear el proceso");
+        pthread_mutex_unlock(&mutexProcesos);
         return NULL;
     }
     nuevoProceso->estadoActual = NEW; // Estado inicial del proceso
@@ -23,6 +25,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     if (nuevoProceso->pcb == NULL) {
         free(nuevoProceso);
         log_error(loggerKernel, "Error al crear PCB");
+        pthread_mutex_unlock(&mutexProcesos);
         return NULL;
     }
     
@@ -37,6 +40,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
     aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
     
+    pthread_mutex_unlock(&mutexProcesos); // Desbloqueo el mutex de procesos
     log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW", nuevoProceso->pcb->PID); // LOG OBLIGATORIO
 
     return nuevoProceso;
@@ -90,14 +94,14 @@ void pasarSuspReady(t_proceso* proceso) {
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
     pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
     t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
-
+    
     if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) { // Solo cambia el orden de ingreso a la cola.
         list_add(colaReady, proceso);
     }
     else { // Es SJF o SRT (SJF con desalojo)
         list_add_sorted(colaReady, proceso, ordenEstimacion); 
     }
-
+    
     pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
 }
 

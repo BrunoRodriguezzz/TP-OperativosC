@@ -17,6 +17,11 @@ pthread_mutex_t cola_exit; // Mutex para proteger el acceso a la cola de proceso
 pthread_mutex_t cola_block; // Mutex para proteger el acceso a la cola de procesos en BLOCK
 pthread_mutex_t cola_susp_block; // Mutex para proteger el acceso a la cola de procesos en SUSP_BLOCK
 pthread_mutex_t cola_conexionesIO; // Mutex para proteger el acceso a las conexiones de IO
+pthread_mutex_t lista_CPU; // Mutex para proteger el acceso de las CPU
+pthread_mutex_t lista_CPU_Interrupt; // Mutex para proteger el acceso de las CPU interrupt.
+pthread_mutex_t diccionarioDispositivosIO;
+pthread_mutex_t loggerMutex; // Mutex para proteger el acceso al logger y que no loguee de forma concurrente
+pthread_mutex_t mutexProcesos; // Mutex para proteger el acceso a la lista de procesos
 
 pthread_mutex_t* lista_mutex[ESTADOS_CANTIDAD]; // ORDEN: NEW, READY, EXEC, BLOCKED, SUSP_BLOCKED, SUSP_READY, EXIT
 
@@ -39,6 +44,11 @@ void inicializarSemaforos() { // TODO ir completando
     pthread_mutex_init(&cola_conexionesIO, NULL);
     pthread_mutex_init(&cola_block, NULL);
     pthread_mutex_init(&cola_susp_block, NULL);
+    pthread_mutex_init(&lista_CPU, NULL);
+    pthread_mutex_init(&lista_CPU_Interrupt, NULL);
+    pthread_mutex_init(&diccionarioDispositivosIO, NULL);
+    pthread_mutex_init(&loggerMutex, NULL);
+    pthread_mutex_init(&mutexProcesos, NULL); 
 
     inicializarVectorMutex(lista_mutex); // Inicializo el vector de mutexes para las colas de procesos
 }
