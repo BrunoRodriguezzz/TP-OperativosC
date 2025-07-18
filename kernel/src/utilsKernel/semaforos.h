@@ -19,6 +19,11 @@ extern pthread_mutex_t cola_exit; // Mutex para proteger el acceso a la cola de 
 extern pthread_mutex_t cola_conexionesIO; // Mutex para proteger el acceso a las conexiones de IO
 extern pthread_mutex_t cola_block; // Mutex para proteger el acceso a la cola de procesos en BLOCK
 extern pthread_mutex_t cola_susp_block; // Mutex para proteger el acceso a la cola de procesos en SUSP_BLOCK
+extern pthread_mutex_t lista_CPU;
+extern pthread_mutex_t lista_CPU_Interrupt;
+extern pthread_mutex_t diccionarioDispositivosIO;
+extern pthread_mutex_t loggerMutex;
+extern pthread_mutex_t mutexProcesos;
 
 typedef enum {
     NEW,
