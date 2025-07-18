@@ -77,12 +77,13 @@ void escribir_en_memoria_paginas_modificadas_de_cache(int pid) {
 
 char* fetch(){
 
+    // if (atomic_load(&interrupt_flag)) {
+    //     log_debug(logger, "Interrupción detectada antes de recibir instrucción");
+    //     return NULL;
+    // }
+    
     pedir_instruccion_memoria(); // PEDIMOS LA INSTRUCCION A MEMORIA
 
-    if (atomic_load(&interrupt_flag)) {
-        log_debug(logger, "Interrupción detectada antes de recibir instrucción");
-        return NULL;
-    }
     
     char* instruccion = recibir_instruccion(); // RECIBIMOS LA INSTRUCCION DE MEMORIA  [Write direccion valor]
 
