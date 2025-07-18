@@ -201,8 +201,8 @@ void* atenderCPU(void* arg) {
             log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", procesoIO->pcb->PID, id_io); // LOG OBLIGATORIO
   
             // 3) Delego toda la lógica de I/O al io_manager
-            manejarSyscallIo(procesoIO, id_io, tiempo_ms, conexionCPU -> conexion);
             procesoIO->pcb->PC = pcIO; // Actualizo el PC del proceso con el que me llega de la CPU
+            manejarSyscallIo(procesoIO, id_io, tiempo_ms, conexionCPU -> conexion);
           }
           list_destroy_and_destroy_elements(args, free);
           sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
