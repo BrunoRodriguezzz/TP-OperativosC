@@ -36,9 +36,9 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
     inicializarMetricas(nuevoProceso->metricas);
     inicializarTiempos(nuevoProceso->tiempos);
 
-    agregarNew(nuevoProceso); // Agregar a la cola NEW, una especie de monitor.
     nuevoProceso->temporizador = temporal_create(); // inicio el temporizador
     aumentarContadorEnEstado(NEW, nuevoProceso); // Aumento el contador de NEW
+    agregarNew(nuevoProceso); // Agregar a la cola NEW, una especie de monitor.
     
     pthread_mutex_unlock(&mutexProcesos); // Desbloqueo el mutex de procesos
     log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW", nuevoProceso->pcb->PID); // LOG OBLIGATORIO

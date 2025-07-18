@@ -17,6 +17,7 @@ typedef struct {
     t_list*  instancias;      // Lista de t_instancia_io*
     t_queue* cola_bloqueados; // Procesos en espera de esta I/O
     pthread_mutex_t mutexColaBloqueados; // Es el mutex que protege la cola de bloqueados de este dispositivo
+    pthread_mutex_t mutexInstancias; // Mutex para proteger el acceso a las instancias
 } t_dispositivo_io;
 
 typedef struct {

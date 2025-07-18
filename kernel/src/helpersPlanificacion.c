@@ -459,3 +459,54 @@ pthread_mutex_t* obtenerMutexPorEstado(char* estado) {
       return NULL; // Devuelve NULL si el estado no es válido
   }
 }
+
+void realizarDesalojo(t_proceso* candidatoDesalojo, t_proceso* nuevoProceso) {
+  // Esta función se encarga de realizar el desalojo de un proceso en EXEC por otro que entra en READY.
+  // Se crea un hilo para manejar el desalojo y se envía a la CPU correspondiente.
+  
+  t_datos_desalojo* datosDesalojo = malloc(sizeof(t_datos_desalojo)); // Reservo memoria para los datos del desalojo
+  datosDesalojo->candidatoDesalojo = candidatoDesalojo; // Proceso que va a ser desalojado
+  datosDesalojo->nuevoProceso = nuevoProceso; // Proceso que va a entrar en EXEC
+
+  actualizarEstimacion(candidatoDesalojo);
+  log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidatoDesalojo->pcb->PID); // LOG OBLIGATORIO
+
+  pthread_mutex_lock(&cola_exec);
+  t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC"); // Obtengo la lista de procesos en EXEC
+  list_remove_element(colaExec, candidatoDesalojo); // Elimino el candidato de la cola de EXEC
+  list_add(colaExec, nuevoProceso); // Agrego el nuevo proceso a la cola de EXEC
+  pthread_mutex_unlock(&cola_exec);
+
+  pthread_mutex_lock(&cola_ready);
+  t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY"); // Obtengo la lista de procesos en READY
+  list_remove_element(colaReady, nuevoProceso); // Elimino el nuevo proceso de la cola de READY
+  list_add_sorted(colaReady, candidatoDesalojo, ordenEstimacion); // Agrego de forma ordenada el candidato a la cola READY
+  pthread_mutex_unlock(&cola_ready);
+
+  actualizarMetricas(EXEC, READY, candidatoDesalojo);
+  actualizarMetricas(READY, EXEC, nuevoProceso);
+
+  pthread_t hiloDesalojo;
+  pthread_create(&hiloDesalojo, NULL, desalojar, (void*) datosDesalojo); // Creo el hilo para el desalojo
+  pthread_detach(hiloDesalojo); // Destruyo el hilo al finalizar
+}
+
+void* desalojar(void* datosDesalojo) {
+  t_datos_desalojo* desalojo = (t_datos_desalojo*) datosDesalojo; // Cast a la estructura de desalojo
+  t_proceso* candidatoDesalojo = desalojo->candidatoDesalojo; // Proceso candidato al desalojo
+  t_proceso* nuevoProceso = desalojo->nuevoProceso; // Proceso que va a entrar en EXEC
+  
+  t_conexionCPU* cpuInt = encontrarCpuPorPid(candidatoDesalojo->pcb->PID);
+  if(cpuInt == NULL) {
+    log_error(loggerKernel, "No se encontró la CPU para el proceso %d", candidatoDesalojo->pcb->PID);
+    free(datosDesalojo); // Libero la memoria reservada para los datos del desalojo
+    return NULL; // No se encontró la CPU, no puedo continuar con el desalojo
+  }
+  enviarInterruptCPU(cpuInt, INTERRUPCION); 
+
+  sem_wait(&cpuInt->semaforo); // Espero a que la CPU termine de atender la interrupción.
+
+  enviarProcesoCpuEspecifica(nuevoProceso, cpuInt);
+  free(datosDesalojo); // Libero la memoria reservada para los datos del desalojo
+  return NULL;
+}
