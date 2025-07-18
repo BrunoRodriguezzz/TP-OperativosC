@@ -29,7 +29,8 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
         dev->instancias = list_create();
         dev->cola_bloqueados = queue_create();
         dev->id_io = strdup(id_io); 
-        pthread_mutex_init(&dev->mutexColaBloqueados, NULL);       
+        pthread_mutex_init(&dev->mutexColaBloqueados, NULL);  
+        pthread_mutex_init(&dev->mutexInstancias, NULL);     
         dictionary_put(dispositivosIO, dev->id_io, dev);
     }
     pthread_mutex_unlock(&diccionarioDispositivosIO);
@@ -41,7 +42,9 @@ void registrarInstanciaIo(int fd_io, const char* id_io) {
     inst->dispositivo = dev;         
 
     // la agregamos a la lista de instancias de este dispositivo
+    pthread_mutex_lock(&dev->mutexInstancias);
     list_add(dev->instancias, inst);
+    pthread_mutex_unlock(&dev->mutexInstancias);
 
     free(key); // liberamos la clave duplicada
     // hilo para atender la instancia de I/O
@@ -89,10 +92,16 @@ void manejarSyscallIo(t_proceso* proc, const char* id_io, int t_ms, int sock_cpu
 }
 
 t_instancia_io* buscar_instancia_libre(t_dispositivo_io* dev) {
+    if (list_is_empty(dev->instancias)) return NULL; // No hay instancias registradas
+    pthread_mutex_lock(&dev->mutexInstancias);
     for (int i = 0; i < list_size(dev->instancias); i++) {
         t_instancia_io* inst = list_get(dev->instancias, i);
-        if (!inst->ocupado) return inst;
+        if (!inst->ocupado) {
+            pthread_mutex_unlock(&dev->mutexInstancias);
+            return inst;
+        }
     }
+    pthread_mutex_unlock(&dev->mutexInstancias);
     return NULL;
 }
 
@@ -119,6 +128,7 @@ void* atenderInstanciaIo(void* arg) {
                 } 
 
                 // 4) vuelvo a despachar para ver si hay más pedidos
+                pthread_mutex_lock(&dev->mutexColaBloqueados);
                 while (!queue_is_empty(dev->cola_bloqueados)) {
                     t_instancia_io* inst = buscar_instancia_libre(dev);
                     if (!inst) break;
@@ -129,6 +139,7 @@ void* atenderInstanciaIo(void* arg) {
                     destruir_pedido_io(pedido);
                     break;
                 }
+                pthread_mutex_unlock(&dev->mutexColaBloqueados);
                 break;
             case -1: 
                 // 1) aviso y, si estaba ocupado, finalizo el proceso
@@ -138,12 +149,14 @@ void* atenderInstanciaIo(void* arg) {
                 }
 
                 // 2) quito esta instancia de la lista
+                pthread_mutex_lock(&dev->mutexInstancias);
                 for (int i = 0; i < list_size(dev->instancias); i++) {
                     if (list_get(dev->instancias, i) == inst) {
                         list_remove(dev->instancias, i);
                         break;
                     }
                 }
+                pthread_mutex_unlock(&dev->mutexInstancias);
                 free(inst);
 
                 // 3) si ya no quedan instancias

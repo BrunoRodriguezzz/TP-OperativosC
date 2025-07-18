@@ -45,18 +45,17 @@ void planificarConDesalojo() {
       if(cpuLibre != NULL) { // Hay una CPU disponible --> No tengo que desalojar.
         // Hago lo mismo que sin desalojo
         pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-        t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
-        t_proceso* proceso = list_remove(colaReady, 0); // Saco el primer proceso de la lista
+        colaReady = dictionary_get(diccionarioColasDeEstados, "READY"); // Consigo la cola de READY de nuevo (podría haber cambiado)
+        list_remove_element(colaReady, nuevoProceso); // Elimino el nuevo proceso de la cola de READY
         pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
         pthread_mutex_lock(&cola_exec); // Bloqueo el mutex para la cola de EXEC
         t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
-        list_add(colaExec, proceso); // Agrego el proceso a la cola de EXEC
+        list_add(colaExec, nuevoProceso); // Agrego el proceso a la cola de EXEC
         pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
-        actualizarMetricas(READY, EXEC, proceso);
+        actualizarMetricas(READY, EXEC, nuevoProceso);
         enviarProcesoCpuEspecifica(nuevoProceso, cpuLibre); // Envio el proceso a esa CPU en particular.
       }
       else { // No hay una CPU libre --> Tengo que intentar desalojar.
-
         // Consigo el proceso con la mayor estimación:
         pthread_mutex_lock(&cola_exec);
         t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
@@ -73,31 +72,8 @@ void planificarConDesalojo() {
           log_debug(loggerKernel,"Estoy comparando para desalojar: Nuevo con PID: %d con estimación: %" PRId64" y en ejecución PID: %d con estimación: %" PRId64,
           nuevoProceso->pcb->PID, nuevoProceso->estimacion, candidatoDesalojo->pcb->PID, candidatoDesalojo->estimacion);
 
-          if(nuevoProceso->estimacion < estimacionRestante) { // TENGO QUE DESALOJAR
-
-            t_conexionCPU* cpuInt = encontrarCpuPorPid(candidatoDesalojo->pcb->PID);
-            enviarInterruptCPU(cpuInt, INTERRUPCION); 
-
-            sem_wait(&cpuInt->semaforo); // Espero a que la CPU termine de atender la interrupción.
-
-            actualizarEstimacion(candidatoDesalojo);
-            log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidatoDesalojo->pcb->PID); // LOG OBLIGATORIO
-
-            pthread_mutex_lock(&cola_exec);
-            list_remove_element(colaExec, candidatoDesalojo); // Elimino el candidato de la cola de EXEC
-            list_add(colaExec, nuevoProceso); // Agrego el nuevo proceso a la cola de EXEC
-            pthread_mutex_unlock(&cola_exec);
-
-            pthread_mutex_lock(&cola_ready);
-            list_remove(colaReady, 0); // Elimino el nuevo proceso de la cola de READY
-            list_add_sorted(colaReady, candidatoDesalojo, ordenEstimacion); // Agrego de forma ordenada el candidato a la cola READY
-            pthread_mutex_unlock(&cola_ready);
-
-            actualizarMetricas(EXEC, READY, candidatoDesalojo);
-            actualizarMetricas(READY, EXEC, nuevoProceso);
-
-            enviarProcesoCpuEspecifica(nuevoProceso, cpuInt);
-            // No planifico porque ya determine que mande un proceso --> No tengo que mandar otro.
+          if(nuevoProceso->estimacion < estimacionRestante) { // TENGO QUE DESALOJAR --> Es bloqueante --> Se hace en otro hilo
+            realizarDesalojo(candidatoDesalojo, nuevoProceso); // Realizo el desalojo
           }
         }
       }

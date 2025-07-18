@@ -6,6 +6,11 @@
 #include <utilsKernel/t_proceso.h>
 #include <commons/collections/queue.h>
 
+typedef struct {
+    t_proceso* nuevoProceso;
+    t_proceso* candidatoDesalojo;
+} t_datos_desalojo;
+
 // Procesos
 t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado);
 
@@ -38,6 +43,8 @@ bool solicitarSwapOut(t_proceso* proceso);
 
 // Auxiliares
 pthread_mutex_t* obtenerMutexPorEstado(char* estado);
+void* desalojar(void* arg);
+void realizarDesalojo(t_proceso* candidatoDesalojo, t_proceso* nuevoProceso);
 
 // Declaracion de IO --> rompe la inclusión circular
 void manejarSyscallIo(t_proceso* proceso, const char* id_io, int tiempo_ms, int socket_cpu);
