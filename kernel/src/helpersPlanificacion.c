@@ -211,10 +211,12 @@ void* atenderCPU(void* arg) {
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
           int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
           int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
-          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); // TODO: No se si estará en EXEC.
+          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); 
+          
           if(procesoInterrumpido == NULL) {
-            log_error(loggerKernel, "No se encontro el proceso con PID %d para interrumpir", pidInterrumpido);
+            procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "READY"); 
           }
+          if(procesoInterrumpido  )
           else {
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
