@@ -208,9 +208,7 @@ bool esBloquente(t_instruccion* instruccion){
 
 // INSTRUCCIONES :D
 
-void ejecutar_noop(){
-    usleep(1000 * 1000);  // 1 segundo = 1000000 microsegundos
-}
+void ejecutar_noop(){} // NO HACE NADA
 
 void ejecutar_goto(t_instruccion* instruccion) {
     char** params = instruccion->parametros;

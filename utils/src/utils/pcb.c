@@ -1,6 +1,6 @@
 #include "pcb.h"
 
-int GlobalPID = 1; //Inicializo en 1, después cuando incializo otro PCB lo incremento.
+int GlobalPID = 0; //Inicializo en 0, después cuando incializo otro PCB lo incremento.
 pthread_mutex_t mutexPID = PTHREAD_MUTEX_INITIALIZER;
 
 pcb* crearPCB() {

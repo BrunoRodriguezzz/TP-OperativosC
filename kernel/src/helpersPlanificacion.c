@@ -312,11 +312,12 @@ void solicitarSWAP(t_proceso* proceso) {
   liberar_conexion(conexionMemoria); // Liberamos la conexion
 }
 
-bool solicitarSwapOut(t_proceso* proceso) {
+bool solicitarSwapOut(t_proceso* proceso) { // Es bloqueante.
   // Enviar a memoria el pedido de swap out
   int conexionMemoria = crearConexionMemoria();
   if (conexionMemoria == -1) {
       log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar swap out");
+      liberar_conexion(conexionMemoria); // Liberamos la conexion
       return false;
   }
 
@@ -326,14 +327,25 @@ bool solicitarSwapOut(t_proceso* proceso) {
   enviar_paquete(paquete, conexionMemoria);
   eliminar_paquete(paquete);
 
-  int respuesta;
-  recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
-  close(conexionMemoria);
-
-  if (respuesta != 1) {
-      log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+  int codigoRespuesta = recibir_operacion(conexionMemoria);
+  if(codigoRespuesta != SWAP_OUT) {
+      log_error(loggerKernel, "Error al recibir respuesta de memoria al solicitar swap out: %d", codigoRespuesta);
+      liberar_conexion(conexionMemoria); // Liberamos la conexion
       return false; // No se pudo realizar el swap out
   }
+  
+  t_list* lista = recibir_paquete(conexionMemoria); // Recibo la lista con el PID y el PC del proceso
+  int respuesta = *(int*) list_get(lista, 0); // Obtengo la respuesta de memoria
+  
+  if (respuesta != 1) {
+      log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+      list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+      liberar_conexion(conexionMemoria); // Liberamos la conexion
+      return false; // No se pudo realizar el swap out
+  }
+
+  list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+  liberar_conexion(conexionMemoria); // Liberamos la conexion
   return true;
 }
 

@@ -50,7 +50,11 @@ void* procesar_conexion(void* arg) {
                 t_list* listaSwap = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pidSwapOut = *(int*) list_get(listaSwap, 0); // Obtengo el PID del paquete
                 int rtaSwap = swap_out(pidSwapOut); // Realizo el swap out
-                send(cliente_fd, &rtaSwap, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                t_paquete* paqueteSwapOut = crear_paquete();
+                paqueteSwapOut->codigo_operacion = SWAP_OUT; // Le asigno el codigo
+                agregar_a_paquete(paqueteSwapOut, &rtaSwap, sizeof(int)); // Agrego la respuesta al paquete
+                enviar_paquete(paqueteSwapOut, cliente_fd); // Envio el paquete a memoria
+                eliminar_paquete(paqueteSwapOut); // Elimino el paquete
                 list_destroy_and_destroy_elements(listaSwap, free); // Destruyo la lista de paquete
                 break;
             case DUMP_MEMORY: //DESDE KERNEL

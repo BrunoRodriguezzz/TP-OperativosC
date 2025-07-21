@@ -16,7 +16,8 @@
 void iniciarPlanificacionLargoPlazo();
 void* planificadorLargoPlazo();
 void terminal();
-void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*), estado_proceso enumEstado);
+void procesarColaNew();
+void procesarColaSuspReady();
 bool enviarInformacionMemoria(t_proceso* proceso);
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio);
 bool procesarSuspReady(t_proceso* proceso);
