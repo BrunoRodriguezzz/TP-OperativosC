@@ -53,6 +53,9 @@ char* leer_de_cache(int pid, int pagina) {
 
     if (entrada != NULL) { // cache hit
         log_info(logger, "PID: %d - CACHE HIT - Página: %d", pid, pagina);
+        entrada->uso = true;
+        entrada->modificada = false;
+        log_debug(logger, "En leer -> bit uso=%d, modificado=%d", entrada->uso, entrada->modificada);
         usleep(retardo_cache * 1000); // retardo simulado
         char* copia = strdup(entrada->contenido);  // devolver copia
         pthread_mutex_unlock(&mutex_cache);
@@ -66,7 +69,7 @@ char* leer_de_cache(int pid, int pagina) {
 }
 
 // Se llama cuando la CPU hace un WRITE
-void escribir_en_cache(int pid, int pagina, char* contenido) {
+void escribir_en_cache(int pid, int pagina, char* contenido, int instruccion) { // 0: read  1: write 
 
     pthread_mutex_lock(&mutex_cache);
 
@@ -81,9 +84,12 @@ void escribir_en_cache(int pid, int pagina, char* contenido) {
         free(entrada->contenido);
         entrada->contenido = strdup(contenido);
         entrada->uso = true;
-        entrada->modificada = true;
+        if(instruccion == 1){
+            entrada->modificada = true;
+        }
         usleep(retardo_cache * 1000);
         log_info(logger, "CACHE WRITE HIT: PID %d - Página %d", pid, pagina);
+        log_debug(logger, "En escribir -> bit uso=%d, modificado=%d", entrada->uso, entrada->modificada);
         pthread_mutex_unlock(&mutex_cache);
         return;
     }
@@ -177,6 +183,7 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
 
     if (victima->modificada) { // Si la página estaba modificada, hay que escribirla en memoria 
         log_info(logger, "CACHE REEMPLAZO: Página modificada → escribir en memoria PID %d, Página %d", victima->pid, victima->pagina);
+        log_debug(logger, "En reemplazo al final -> bit uso=%d, modificado=%d", victima->uso, victima->modificada);
         int dir_fisica = traducir_pagina_a_fisica(victima->pid, victima->pagina);
         escribir_en_memoria(victima->pid, dir_fisica, victima->contenido, strlen(victima->contenido) + 1); // sobrescribe esa entrada con la nueva página y datos
         int frame = dir_fisica / TAM_PAGINA;
