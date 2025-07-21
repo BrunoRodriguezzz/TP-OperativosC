@@ -314,9 +314,7 @@ void manejar_read_memoria(int socket_cliente) {
 int realizar_dump(int pid) {
     // Consigo el proceso por PID
     char* pid_string = string_itoa(pid);
-    pthread_mutex_lock(&m_diccionario_de_procesos);
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
-    pthread_mutex_unlock(&m_diccionario_de_procesos);
 
     if (proceso == NULL) {
         log_error(loggerMemoria, "No se encontró el proceso con PID %d para realizar el dump", pid);

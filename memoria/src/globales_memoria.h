@@ -49,14 +49,6 @@ typedef struct t_tabla {
     t_list* entradas;  // lista de t_entrada*
 } t_tabla;
 
-// Dump
-typedef struct {
-    t_proceso* proceso;
-    int nro_instrucciones; // Número de instrucciones del proceso
-    t_metricas* metricas;
-    t_list* contenido_memoria; // Contenido de la memoria del proceso
-} t_dump;
-
 // Globales 
 extern t_config_memoria* config_memoria;
 extern int paginasDisponibles;

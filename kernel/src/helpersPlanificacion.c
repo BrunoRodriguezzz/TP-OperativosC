@@ -270,14 +270,25 @@ bool pedirDumpMemoria(int pid) {
     log_error(loggerKernel, "No se pudo conectar a la memoria");
     return false;
   }
+
   t_paquete* paquete = crear_paquete();
   paquete->codigo_operacion = DUMP_MEMORY;
   agregar_a_paquete(paquete, &pid, sizeof(int)); // Agrego el PID al paquete
   enviar_paquete(paquete, conexionMemoria); // Envio el paquete a memoria
   eliminar_paquete(paquete); // Elimino el paquete
-  int respuesta;
-  recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
+
+  int cod_op = recibir_operacion(conexionMemoria); // Espero la respuesta de memoria
+  if(cod_op != DUMP_MEMORY) {
+    log_error(loggerKernel, "Error al recibir respuesta de memoria al solicitar dump: %d", cod_op);
+    liberar_conexion(conexionMemoria); // Libero la conexion
+    return false; // No se pudo realizar el dump de memoria
+  }
+  
+  t_list* lista = recibir_paquete(conexionMemoria); // Recibo la lista con el PID y el PC del proceso
+  int respuesta = *(int*) list_get(lista, 0); // Obtengo la respuesta de memoria
   liberar_conexion(conexionMemoria); // Libero la conexion
+  list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+
   if (respuesta == -1) {
     log_error(loggerKernel, "No se pudo realizar el dump de memoria: %d", pid);
     return false; // No se pudo realizar el dump de memoria

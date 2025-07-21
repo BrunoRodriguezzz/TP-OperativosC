@@ -8,8 +8,7 @@
 
 int dump(t_proceso* proceso);
 char* generarRutaArchivoDump(int pid);
-t_dump* conseguirContenidoDump(t_proceso* proceso);
-int guardarDumpEnArchivo(char* rutaArchivo, t_dump* contenidoDump);
+int guardarDumpEnArchivo(char* rutaArchivo, t_list* contenidoDump);
 char* generar_timestamp_manual();
 
 #endif /* _DUMP_H */

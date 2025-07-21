@@ -65,7 +65,11 @@ void* procesar_conexion(void* arg) {
                 log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pidDump); // LOG OBLIGATORIO
                 list_destroy_and_destroy_elements(listaDump, free); // Destruyo la lista de paquete
                 int rtaDump = realizar_dump(pidDump); // Realizo el dump de memoria
-                send(cliente_fd, &rtaDump, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                t_paquete* paqueteDump = crear_paquete();
+                paqueteDump->codigo_operacion = DUMP_MEMORY; // Le asigno el codigo
+                agregar_a_paquete(paqueteDump, &rtaDump, sizeof(int)); // Agrego la respuesta al paquete
+                enviar_paquete(paqueteDump, cliente_fd); // Envio el paquete a memoria
+                eliminar_paquete(paqueteDump); // Elimino el paquete
                 break;
             case FINPROCESO: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder
