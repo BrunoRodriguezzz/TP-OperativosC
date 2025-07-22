@@ -54,8 +54,6 @@ char* leer_de_cache(int pid, int pagina) {
     if (entrada != NULL) { // cache hit
         log_info(logger, "PID: %d - CACHE HIT - Página: %d", pid, pagina);
         entrada->uso = true;
-        entrada->modificada = false;
-        log_debug(logger, "En leer -> bit uso=%d, modificado=%d", entrada->uso, entrada->modificada);
         usleep(retardo_cache * 1000); // retardo simulado
         char* copia = strdup(entrada->contenido);  // devolver copia
         pthread_mutex_unlock(&mutex_cache);
@@ -95,7 +93,12 @@ void escribir_en_cache(int pid, int pagina, char* contenido, int instruccion) { 
     }
 
     // Si no está en caché, se carga como nueva entrada
-    cargar_en_cache(pid, pagina, contenido, true);
+    if(instruccion == 0) {
+        cargar_en_cache(pid, pagina, contenido, false); // no se modifica
+    }
+    else if(instruccion == 1) {
+        cargar_en_cache(pid, pagina, contenido, true);
+    }
     pthread_mutex_unlock(&mutex_cache);
 }
 
@@ -120,7 +123,7 @@ void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada) {
 }
 
 // Aplica algoritmo CLOCK para encontrar una víctima
-void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modificada) {
+void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool esModificada) {
     int reemplazada = -1;
 
     if (strcmp(reemplazo_cache, "CLOCK") == 0) {
@@ -139,7 +142,7 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
 
     } else if (strcmp(reemplazo_cache, "CLOCK-M") == 0) {
         // CLOCK-M: buscar clase 0 (uso = 0, modificada = 0)
-        for (int intento = 0; intento < 2 && reemplazada == -1; intento++) {
+        for (int intento = 0; /*intento < 2 &&*/ reemplazada == -1; intento++) {
             for (int i = 0; i < entradas_cache; i++) {
                 entrada_cache* entrada = &cache[puntero_cache];
 
@@ -162,22 +165,23 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
                     break;
                 }
 
+                cache[puntero_cache].uso = false;
                 puntero_cache = (puntero_cache + 1) % entradas_cache;
             }
 
             if (reemplazada != -1) break;
 
             // Si no encontró, pone uso = 0 a todas las entradas y vuelve a intentar
-            for (int i = 0; i < entradas_cache; i++) {
-                cache[i].uso = false;
-            }
+            // for (int i = 0; i < entradas_cache; i++) {
+            //     cache[i].uso = false;
+            // }
         }
     }
 
     // Si aún no encontró por seguridad reemplazamos la entrada actual
-    if (reemplazada == -1) {
-        reemplazada = puntero_cache;
-    }
+    // if (reemplazada == -1) {
+    //     reemplazada = puntero_cache;
+    // }
 
     entrada_cache* victima = &cache[reemplazada];
 
@@ -189,13 +193,16 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modific
         int frame = dir_fisica / TAM_PAGINA;
         log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", victima->pid, victima->pagina, frame);
     }
+    else {
+        log_info(logger, "CACHE REEMPLAZO: Página no modificada → no escribir en memoria PID %d, Página %d", victima->pid, victima->pagina);
+    }
 
     free(victima->contenido);
     victima->pid = pid;
     victima->pagina = pagina;
     victima->contenido = strdup(contenido);
     victima->uso = true;
-    victima->modificada = modificada;
+    victima->modificada = esModificada;
     victima->valido = true;
 
     puntero_cache = (puntero_cache + 1) % entradas_cache;
