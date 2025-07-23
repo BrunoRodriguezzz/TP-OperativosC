@@ -123,8 +123,8 @@ void* atenderInstanciaIo(void* arg) {
                 // 3) desbloqueo el proceso en kernel 
                 t_proceso* p = buscarProcesoIO(pid_hecho);
                 if (p){
-                    desbloquearProceso(p);
                     log_info(loggerKernel, "## (%d) finalizó I/O y pasa a READY", p->pcb->PID); // TODO: LOG OBLIGATORIO, CORREGIR
+                    desbloquearProceso(p);
                 } 
 
                 // 4) vuelvo a despachar para ver si hay más pedidos

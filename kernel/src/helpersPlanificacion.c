@@ -1,5 +1,7 @@
 #include <helpersPlanificacion.h>
 
+int temporizadorID = 0; // Variable global para asignar IDs únicos a los temporizadores
+
 t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
   pthread_mutex_t* mutex = obtenerMutexPorEstado(estado); // Obtengo el mutex correspondiente al estado
   if (mutex == NULL) {
@@ -382,12 +384,22 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
     list_add(colaBloqueados, proceso); // Agrego el proceso a la cola de BLOCKED
     pthread_mutex_unlock(&cola_block); // Desbloqueo el mutex
 
+    actualizarEstimacion(proceso); // Actualizo la estimación del proceso
     // Métricas y temporizador: EXEC → BLOCKED
     actualizarMetricas(EXEC, BLOCKED, proceso);
+
+    pthread_mutex_lock(&temporizadorIDMutex); // Bloqueo el mutex para la variable global temporizadorID
+    int id = temporizadorID;
+    temporizadorID++; // Incremento el ID del temporizador para que sea único
+    pthread_mutex_unlock(&temporizadorIDMutex); // Desbloqueo el mutex
+
+    proceso->temporizadorActivo = id; // Asigno el ID del temporizador al proceso
+
+    t_datos_temporizador* datosTemporizador = crearDatosTemporizador(proceso, id); // Creo los datos del temporizador con el proceso y el ID
     
     // Manejamos la lógica del temporizador con un hilo, para que no se quede bloqueado el hilo principal mientras esperamos el timeout y el kernel pueda seguir procesando
     pthread_t hiloTemp;
-    int res = pthread_create(&hiloTemp, NULL, (void*) iniciarTemporizador, (void*) &proceso->pcb->PID);
+    int res = pthread_create(&hiloTemp, NULL, (void*) iniciarTemporizador, (void*) datosTemporizador);
     if (res != 0) {
         log_error(loggerKernel, "Error al crear hilo de temporizador para proceso %d (res=%d)", proceso->pcb->PID, res);
     } else {
@@ -401,19 +413,21 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
 }
 
 void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para que la entienda la pthreadAdd commentMore actions
-    int PID = *(int*) arg; // Lo casteo para que lo entienda como un proceso
+    t_datos_temporizador* datos = (t_datos_temporizador*) arg; // Casteo a los datos del temporizador
+    t_proceso* proceso = datos->proceso; // Obtengo el proceso
+    int id = datos->idTemporizador; // Obtengo el ID del temporizador
+    free(datos); // Libero la memoria de los datos del temporizador
     
     if (configKernel->tiempo_suspension > 0) {
-        usleep(configKernel->tiempo_suspension); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
+      usleep(configKernel->tiempo_suspension); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
     } 
 
     // Cuando termina hay que ver si el proceso sigue bloqueado, o si pasado ese tiempo ya cambio su estado
     bool sigueBloqueado = false;
 
-    t_proceso* proceso = conseguirProcesoPorPIDEstado(PID, "BLOCKED"); // Consigo el proceso por el PID
-
-    if(proceso == NULL) {
-      return; // Si no lo encuentro, no hago nada más
+    if(proceso->temporizadorActivo != id) { // Si el ID del temporizador no coincide, significa que el proceso ya no debe ser suspendido POR ESTE TEMPORIZADOR
+      log_debug(loggerKernel, "Timer expirado, pero el temporizadorID no coincide.");
+      return; // Salgo porque el proceso ya no está en BLOCKED
     }
 
     // 1) bloqueamos la cola de BLOCKED y verificamos si el proceso está o no
@@ -437,7 +451,7 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
     } else {
         // Loggeamos si el proceso ya se había despertado antes por I/O
-        log_debug(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
+        // log_debug(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
     }
 }
 
@@ -447,6 +461,8 @@ void desbloquearProceso(t_proceso* proceso) {
   - El proceso estaba en estado BLOCK (por una IO) y lo paso a READY.
   - El proceso estaba en estado SUSP_BLOCK (estuvo mucho tiempo en BLOCK) y lo paso a SUSP_READY.
   */
+
+  proceso->temporizadorActivo = -1; // Reseteo el temporizador del proceso, ya que no lo tiene que suspender ESE TEMPORIZADOR.
 
   pthread_mutex_lock(&cola_block); // Bloqueo el mutex para la cola de BLOCK
   t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED"); //Obtengo la lista de procesos bloqueados
@@ -543,4 +559,11 @@ void* desalojar(void* datosDesalojo) {
   enviarProcesoCpuEspecifica(nuevoProceso, cpuInt);
   free(datosDesalojo); // Libero la memoria reservada para los datos del desalojo
   return NULL;
+}
+
+t_datos_temporizador* crearDatosTemporizador(t_proceso* p, int t) {
+  t_datos_temporizador* datos = malloc(sizeof(t_datos_temporizador)); // Reservo memoria para los datos del temporizador
+  datos->proceso = p; // Asigno el PID del proceso
+  datos->idTemporizador = t; // Asigno el tiempo del temporizador
+  return datos; // Devuelvo los datos del temporizador
 }

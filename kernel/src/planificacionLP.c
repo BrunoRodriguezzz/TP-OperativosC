@@ -14,44 +14,28 @@ void iniciarPlanificacionLargoPlazo() {
 void* planificadorLargoPlazo() {
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
-        procesarColaSuspReady();
-        procesarColaNew();
+        procesarCola("SUSPREADY", &cola_SUSP_READY, solicitarSwapOut, SUSP_READY);
+        if(list_is_empty(dictionary_get(diccionarioColasDeEstados, "SUSPREADY"))) {
+            log_debug(loggerKernel, "No hay procesos en SUSP_READY, procesando NEW"); 
+            procesarCola("NEW", &cola_new, enviarInformacionMemoria, NEW);
+        }
     }
 }
 
-// Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
-
-void procesarColaNew() { 
-    t_list* cola = dictionary_get(diccionarioColasDeEstados, "NEW"); // Obtengo la cola del estado: SUSP_READY o NEW
-    pthread_mutex_lock(&cola_new); // Bloqueo el mutex para la cola
+void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*), estado_proceso enumEstado) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
+    pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
+    t_list* cola = dictionary_get(diccionarioColasDeEstados, estado); // Obtengo la cola del estado: SUSP_READY o NEW
     t_proceso* proceso;
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
-        if (solicitarEspacioMemoria(proceso->tamanioProceso) && enviarInformacionMemoria(proceso)) { // Si hay espacio en memoria y se pudo realizar la accion
+        if (solicitarEspacioMemoria(proceso->tamanioProceso) && accion(proceso)) { // Si hay espacio en memoria y se pudo realizar la accion
+            pasarProcesoAReady(proceso, enumEstado);
             list_remove(cola, 0); // Saco el proceso de la cola
-            pasarProcesoAReady(proceso, NEW);
         } else {
             break;
         }
     }
-    pthread_mutex_unlock(&cola_new); // Desbloqueo el mutex
-}
-
-void procesarColaSuspReady() { // La diferencia es que quiero meter cualquier proceso que este en SUSP_READY a READY, si se puede hacer un SWAP_OUT.
-    t_list* cola = dictionary_get(diccionarioColasDeEstados, "SUSPREADY");
-    t_proceso* proceso;
-    pthread_mutex_lock(&cola_SUSP_READY);
-    if(!list_is_empty(cola)) { // Verifico que la cola no esté vacía
-        for(int i = 0; i < list_size(cola); i++) { // Itero elemento por elemento
-            proceso = list_get(cola, i);
-            if (solicitarEspacioMemoria(proceso->tamanioProceso) && procesarSuspReady(proceso)) { // Si se pudo hacer el SWAP_OUT
-                list_remove(cola, i); // Saco el proceso de la cola
-                pasarProcesoAReady(proceso, SUSP_READY);
-                i--; // Decremento el indice porque se removió un elemento
-            }
-        }
-    }
-    pthread_mutex_unlock(&cola_SUSP_READY);
+    pthread_mutex_unlock(mutex); // Desbloqueo el mutex
 }
 
 void terminal() {
