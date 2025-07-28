@@ -32,7 +32,7 @@ void inicializar_cache();
 void destruir_cache();
 
 char* leer_de_cache(int pid, int pagina);
-void escribir_en_cache(int pid, int pagina, char* contenido);
+void escribir_en_cache(int pid, int pagina, char* contenido, int instruccion);
 void cargar_en_cache(int pid, int pagina, char* contenido, bool modificada);
 void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool modificada);
 //void limpiar_cache_de_pid(int pid);

@@ -208,7 +208,9 @@ bool esBloquente(t_instruccion* instruccion){
 
 // INSTRUCCIONES :D
 
-void ejecutar_noop(){} // NO HACE NADA
+void ejecutar_noop(){
+
+}
 
 void ejecutar_goto(t_instruccion* instruccion) {
     char** params = instruccion->parametros;
@@ -242,7 +244,7 @@ void ejecutar_write(t_instruccion* instruccion){
     }
 
     int pagina = dir_logica / TAM_PAGINA;
-    escribir_en_cache(PCB_CPU->PID, pagina, dato);  // escritura en caché
+    escribir_en_cache(PCB_CPU->PID, pagina, dato, 1);  // escritura en caché
 
     log_info(logger, "PID: %d - Acción: WRITE - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, dato);
 
@@ -289,7 +291,7 @@ void ejecutar_read(t_instruccion* instruccion) {
 
     if (datos == NULL) {
         datos = leer_de_memoria(PCB_CPU->PID, dir_fisica, tamanio);
-        escribir_en_cache(PCB_CPU->PID, pagina, datos);  // cargar en cache después del MISS
+        escribir_en_cache(PCB_CPU->PID, pagina, datos, 0);  // cargar en cache después del MISS
     }
 
     log_info(logger, "PID: %d - Acción: READ - Dirección física: %u - Valor: %s", PCB_CPU->PID, dir_fisica, datos);
