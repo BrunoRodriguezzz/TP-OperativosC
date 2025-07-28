@@ -20,6 +20,7 @@ t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso) {
         return NULL;
     }
     nuevoProceso->estadoActual = NEW; // Estado inicial del proceso
+    nuevoProceso->temporizadorActivo = -1; // No hay temporizador activo al inicio
     
     nuevoProceso->pcb = crearPCB();
     if (nuevoProceso->pcb == NULL) {
@@ -82,11 +83,24 @@ void pasarProcesoAReady(t_proceso* proceso, estado_proceso estadoAnterior) { //P
 }
 
 void pasarSuspReady(t_proceso* proceso) {
-    pthread_mutex_lock(&cola_SUSP_READY); // Bloqueo el mutex para la cola de SUSP_READY
     t_list* colaSuspReady = dictionary_get(diccionarioColasDeEstados, "SUSPREADY");
-    list_add(colaSuspReady, proceso); // Agrego el proceso a la cola de SUSP_READY
-    pthread_mutex_unlock(&cola_SUSP_READY); // Desbloqueo el mutex
 
+    // Sigue la misma lógica que agregarNew, pero para SUSP_READY.
+    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) { // FIFO -> Al final de la cola
+        pthread_mutex_lock(&cola_SUSP_READY); // Bloqueo el mutex para la cola de SUSP_READY
+        list_add(colaSuspReady, proceso);
+        pthread_mutex_unlock(&cola_SUSP_READY); // Desbloqueo el mutex
+    }
+    else if(strcmp(configKernel->algoritmo_ingreso_a_ready, "PMCP") == 0) { // PMCP -> Ordenado por tamaño del proceso, de menor a mayor
+        pthread_mutex_lock(&cola_SUSP_READY); // Bloqueo el mutex para la cola de SUSP_READY
+        list_add_sorted(colaSuspReady, proceso, ordenTamanio);
+        pthread_mutex_unlock(&cola_SUSP_READY); // Desbloqueo el mutex
+    }
+    else {
+        log_error(loggerKernel, "Algoritmo inválido en la configuracion: %s", configKernel->algoritmo_ingreso_a_ready);
+        return; // No se puede pasar a SUSP_READY si el algoritmo es inválido.
+    }
+   
     actualizarMetricas(SUSP_BLOCKED, SUSP_READY, proceso); // Actualizo las métricas del proceso
     sem_post(&habilitar_largo_plazo); // Desbloqueo el semáforo para que el planificador de largo plazo pueda actuar.
 }

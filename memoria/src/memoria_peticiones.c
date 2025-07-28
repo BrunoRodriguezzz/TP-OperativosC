@@ -50,7 +50,11 @@ void* procesar_conexion(void* arg) {
                 t_list* listaSwap = recibir_paquete(cliente_fd); // Obtengo el contenido del paquete
                 int pidSwapOut = *(int*) list_get(listaSwap, 0); // Obtengo el PID del paquete
                 int rtaSwap = swap_out(pidSwapOut); // Realizo el swap out
-                send(cliente_fd, &rtaSwap, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                t_paquete* paqueteSwapOut = crear_paquete();
+                paqueteSwapOut->codigo_operacion = SWAP_OUT; // Le asigno el codigo
+                agregar_a_paquete(paqueteSwapOut, &rtaSwap, sizeof(int)); // Agrego la respuesta al paquete
+                enviar_paquete(paqueteSwapOut, cliente_fd); // Envio el paquete a memoria
+                eliminar_paquete(paqueteSwapOut); // Elimino el paquete
                 list_destroy_and_destroy_elements(listaSwap, free); // Destruyo la lista de paquete
                 break;
             case DUMP_MEMORY: //DESDE KERNEL
@@ -61,7 +65,11 @@ void* procesar_conexion(void* arg) {
                 log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pidDump); // LOG OBLIGATORIO
                 list_destroy_and_destroy_elements(listaDump, free); // Destruyo la lista de paquete
                 int rtaDump = realizar_dump(pidDump); // Realizo el dump de memoria
-                send(cliente_fd, &rtaDump, sizeof(int), 0); // Envio la respuesta al kernel --> 1 si se pudo, -1 si no se pudo
+                t_paquete* paqueteDump = crear_paquete();
+                paqueteDump->codigo_operacion = DUMP_MEMORY; // Le asigno el codigo
+                agregar_a_paquete(paqueteDump, &rtaDump, sizeof(int)); // Agrego la respuesta al paquete
+                enviar_paquete(paqueteDump, cliente_fd); // Envio el paquete a memoria
+                eliminar_paquete(paqueteDump); // Elimino el paquete
                 break;
             case FINPROCESO: //DESDE KERNEL
                 usleep(config_memoria->retardo_memoria); // Siempre antes de responder

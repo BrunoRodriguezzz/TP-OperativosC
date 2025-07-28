@@ -22,6 +22,7 @@ pthread_mutex_t lista_CPU_Interrupt; // Mutex para proteger el acceso de las CPU
 pthread_mutex_t diccionarioDispositivosIO;
 pthread_mutex_t loggerMutex; // Mutex para proteger el acceso al logger y que no loguee de forma concurrente
 pthread_mutex_t mutexProcesos; // Mutex para proteger el acceso a la lista de procesos
+pthread_mutex_t temporizadorIDMutex; // Mutex para proteger el acceso a la variable global temporizadorID
 
 pthread_mutex_t* lista_mutex[ESTADOS_CANTIDAD]; // ORDEN: NEW, READY, EXEC, BLOCKED, SUSP_BLOCKED, SUSP_READY, EXIT
 

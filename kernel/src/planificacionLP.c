@@ -15,7 +15,10 @@ void* planificadorLargoPlazo() {
     while(1) {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
         procesarCola("SUSPREADY", &cola_SUSP_READY, solicitarSwapOut, SUSP_READY);
-        procesarCola("NEW", &cola_new, enviarInformacionMemoria, NEW);
+        if(list_is_empty(dictionary_get(diccionarioColasDeEstados, "SUSPREADY"))) {
+            log_debug(loggerKernel, "No hay procesos en SUSP_READY, procesando NEW"); 
+            procesarCola("NEW", &cola_new, enviarInformacionMemoria, NEW);
+        }
     }
 }
 

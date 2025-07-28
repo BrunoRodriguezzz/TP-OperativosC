@@ -194,7 +194,7 @@ int swap_out(int pid) {
     metricas->subidas_mem += 1; // Actualizo las métricas de subidas a memoria
     pthread_mutex_unlock(&m_diccionario_de_metricas);
 
-    //log_debug(loggerMemoria, "Proceso con PID %d ha sido traído de vuelta a memoria", pid);
+    log_debug(loggerMemoria, "Proceso con PID %d ha sido traído de vuelta a memoria", pid);
     free(pid_string); // Liberar la cadena de PID
     free(registro);
     return 1; // Salio bien

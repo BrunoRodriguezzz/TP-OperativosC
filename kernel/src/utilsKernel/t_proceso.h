@@ -22,6 +22,7 @@ typedef struct { // Esta es la informacion que maneja el Kernel del proceso.
     int64_t tiempos[ESTADOS_CANTIDAD]; // Tiempo que estuvo en cada estado.
     t_temporal* temporizador; // Temporizador propio del proceso. 
     estado_proceso estadoActual; // Estado actual del proceso
+    int temporizadorActivo; // Indica el ID del temporizador activo para este proceso.
 } t_proceso;
 
 t_proceso* crearProceso(char* rutaArchivoPseudocodigo, int tamanioProceso);

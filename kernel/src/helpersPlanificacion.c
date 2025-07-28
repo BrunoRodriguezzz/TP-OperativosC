@@ -1,5 +1,7 @@
 #include <helpersPlanificacion.h>
 
+int temporizadorID = 0; // Variable global para asignar IDs únicos a los temporizadores
+
 t_proceso* conseguirProcesoPorPIDEstado(int pid, char* estado) {
   pthread_mutex_t* mutex = obtenerMutexPorEstado(estado); // Obtengo el mutex correspondiente al estado
   if (mutex == NULL) {
@@ -270,14 +272,25 @@ bool pedirDumpMemoria(int pid) {
     log_error(loggerKernel, "No se pudo conectar a la memoria");
     return false;
   }
+
   t_paquete* paquete = crear_paquete();
   paquete->codigo_operacion = DUMP_MEMORY;
   agregar_a_paquete(paquete, &pid, sizeof(int)); // Agrego el PID al paquete
   enviar_paquete(paquete, conexionMemoria); // Envio el paquete a memoria
   eliminar_paquete(paquete); // Elimino el paquete
-  int respuesta;
-  recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
+
+  int cod_op = recibir_operacion(conexionMemoria); // Espero la respuesta de memoria
+  if(cod_op != DUMP_MEMORY) {
+    log_error(loggerKernel, "Error al recibir respuesta de memoria al solicitar dump: %d", cod_op);
+    liberar_conexion(conexionMemoria); // Libero la conexion
+    return false; // No se pudo realizar el dump de memoria
+  }
+  
+  t_list* lista = recibir_paquete(conexionMemoria); // Recibo la lista con el PID y el PC del proceso
+  int respuesta = *(int*) list_get(lista, 0); // Obtengo la respuesta de memoria
   liberar_conexion(conexionMemoria); // Libero la conexion
+  list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+
   if (respuesta == -1) {
     log_error(loggerKernel, "No se pudo realizar el dump de memoria: %d", pid);
     return false; // No se pudo realizar el dump de memoria
@@ -312,11 +325,12 @@ void solicitarSWAP(t_proceso* proceso) {
   liberar_conexion(conexionMemoria); // Liberamos la conexion
 }
 
-bool solicitarSwapOut(t_proceso* proceso) {
+bool solicitarSwapOut(t_proceso* proceso) { // Es bloqueante.
   // Enviar a memoria el pedido de swap out
   int conexionMemoria = crearConexionMemoria();
   if (conexionMemoria == -1) {
       log_error(loggerKernel, "No se pudo conectar a la memoria para solicitar swap out");
+      liberar_conexion(conexionMemoria); // Liberamos la conexion
       return false;
   }
 
@@ -326,14 +340,25 @@ bool solicitarSwapOut(t_proceso* proceso) {
   enviar_paquete(paquete, conexionMemoria);
   eliminar_paquete(paquete);
 
-  int respuesta;
-  recv(conexionMemoria, &respuesta, sizeof(int), 0); // Espero la respuesta de memoria
-  close(conexionMemoria);
-
-  if (respuesta != 1) {
-      log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+  int codigoRespuesta = recibir_operacion(conexionMemoria);
+  if(codigoRespuesta != SWAP_OUT) {
+      log_error(loggerKernel, "Error al recibir respuesta de memoria al solicitar swap out: %d", codigoRespuesta);
+      liberar_conexion(conexionMemoria); // Liberamos la conexion
       return false; // No se pudo realizar el swap out
   }
+  
+  t_list* lista = recibir_paquete(conexionMemoria); // Recibo la lista con el PID y el PC del proceso
+  int respuesta = *(int*) list_get(lista, 0); // Obtengo la respuesta de memoria
+  
+  if (respuesta != 1) {
+      log_error(loggerKernel, "No se pudo realizar el swap out del proceso %d. Respuesta: %d", proceso->pcb->PID, respuesta);
+      list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+      liberar_conexion(conexionMemoria); // Liberamos la conexion
+      return false; // No se pudo realizar el swap out
+  }
+
+  list_destroy_and_destroy_elements(lista, free); // Libero la memoria de la lista y sus elementos
+  liberar_conexion(conexionMemoria); // Liberamos la conexion
   return true;
 }
 
@@ -359,12 +384,22 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
     list_add(colaBloqueados, proceso); // Agrego el proceso a la cola de BLOCKED
     pthread_mutex_unlock(&cola_block); // Desbloqueo el mutex
 
+    actualizarEstimacion(proceso); // Actualizo la estimación del proceso
     // Métricas y temporizador: EXEC → BLOCKED
     actualizarMetricas(EXEC, BLOCKED, proceso);
+
+    pthread_mutex_lock(&temporizadorIDMutex); // Bloqueo el mutex para la variable global temporizadorID
+    int id = temporizadorID;
+    temporizadorID++; // Incremento el ID del temporizador para que sea único
+    pthread_mutex_unlock(&temporizadorIDMutex); // Desbloqueo el mutex
+
+    proceso->temporizadorActivo = id; // Asigno el ID del temporizador al proceso
+
+    t_datos_temporizador* datosTemporizador = crearDatosTemporizador(proceso, id); // Creo los datos del temporizador con el proceso y el ID
     
     // Manejamos la lógica del temporizador con un hilo, para que no se quede bloqueado el hilo principal mientras esperamos el timeout y el kernel pueda seguir procesando
     pthread_t hiloTemp;
-    int res = pthread_create(&hiloTemp, NULL, (void*) iniciarTemporizador, (void*) &proceso->pcb->PID);
+    int res = pthread_create(&hiloTemp, NULL, (void*) iniciarTemporizador, (void*) datosTemporizador);
     if (res != 0) {
         log_error(loggerKernel, "Error al crear hilo de temporizador para proceso %d (res=%d)", proceso->pcb->PID, res);
     } else {
@@ -378,19 +413,21 @@ void bloquearProceso(t_proceso* proceso, t_conexionCPU* cpu) { //TODO: Revisar.
 }
 
 void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para que la entienda la pthreadAdd commentMore actions
-    int PID = *(int*) arg; // Lo casteo para que lo entienda como un proceso
+    t_datos_temporizador* datos = (t_datos_temporizador*) arg; // Casteo a los datos del temporizador
+    t_proceso* proceso = datos->proceso; // Obtengo el proceso
+    int id = datos->idTemporizador; // Obtengo el ID del temporizador
+    free(datos); // Libero la memoria de los datos del temporizador
     
     if (configKernel->tiempo_suspension > 0) {
-        usleep(configKernel->tiempo_suspension); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
+      usleep(configKernel->tiempo_suspension); // Para dormir al proceso, si el config tiene el tiempo_suspension en ms tengo que pasarlo a microsegundo
     } 
 
     // Cuando termina hay que ver si el proceso sigue bloqueado, o si pasado ese tiempo ya cambio su estado
     bool sigueBloqueado = false;
 
-    t_proceso* proceso = conseguirProcesoPorPIDEstado(PID, "BLOCKED"); // Consigo el proceso por el PID
-
-    if(proceso == NULL) {
-      return; // Si no lo encuentro, no hago nada más
+    if(proceso->temporizadorActivo != id) { // Si el ID del temporizador no coincide, significa que el proceso ya no debe ser suspendido POR ESTE TEMPORIZADOR
+      log_debug(loggerKernel, "Timer expirado, pero el temporizadorID no coincide.");
+      return; // Salgo porque el proceso ya no está en BLOCKED
     }
 
     // 1) bloqueamos la cola de BLOCKED y verificamos si el proceso está o no
@@ -414,7 +451,7 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
         sem_post(&habilitar_largo_plazo); // Avisamos al planificador a largo plazo que tiene que replanificar
     } else {
         // Loggeamos si el proceso ya se había despertado antes por I/O
-        log_debug(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
+        // log_debug(loggerKernel, "Proceso %d: timer expirado, pero ya no estaba en BLOCKED", PID);
     }
 }
 
@@ -424,6 +461,8 @@ void desbloquearProceso(t_proceso* proceso) {
   - El proceso estaba en estado BLOCK (por una IO) y lo paso a READY.
   - El proceso estaba en estado SUSP_BLOCK (estuvo mucho tiempo en BLOCK) y lo paso a SUSP_READY.
   */
+
+  proceso->temporizadorActivo = -1; // Reseteo el temporizador del proceso, ya que no lo tiene que suspender ESE TEMPORIZADOR.
 
   pthread_mutex_lock(&cola_block); // Bloqueo el mutex para la cola de BLOCK
   t_list* colaBloqueados = dictionary_get(diccionarioColasDeEstados, "BLOCKED"); //Obtengo la lista de procesos bloqueados
@@ -520,4 +559,11 @@ void* desalojar(void* datosDesalojo) {
   enviarProcesoCpuEspecifica(nuevoProceso, cpuInt);
   free(datosDesalojo); // Libero la memoria reservada para los datos del desalojo
   return NULL;
+}
+
+t_datos_temporizador* crearDatosTemporizador(t_proceso* p, int t) {
+  t_datos_temporizador* datos = malloc(sizeof(t_datos_temporizador)); // Reservo memoria para los datos del temporizador
+  datos->proceso = p; // Asigno el PID del proceso
+  datos->idTemporizador = t; // Asigno el tiempo del temporizador
+  return datos; // Devuelvo los datos del temporizador
 }
