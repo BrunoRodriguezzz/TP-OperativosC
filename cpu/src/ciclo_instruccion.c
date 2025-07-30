@@ -2,8 +2,6 @@
 
 void ciclo_instruccion(){
     bool continuar_ejecucion = true;
-    pthread_mutex_lock(&mutex_pcb);
-    pthread_mutex_unlock(&mutex_pcb);
 
     while(continuar_ejecucion){
         //1. FETCH
@@ -76,11 +74,6 @@ void escribir_en_memoria_paginas_modificadas_de_cache(int pid) {
 }
 
 char* fetch(){
-
-    // if (atomic_load(&interrupt_flag)) {
-    //     log_debug(logger, "Interrupción detectada antes de recibir instrucción");
-    //     return NULL;
-    // }
     
     pedir_instruccion_memoria(); // PEDIMOS LA INSTRUCCION A MEMORIA
 
@@ -147,31 +140,26 @@ void execute(t_instruccion* instruccion){
             ejecutar_noop();
             break;
         case WRITE:
-            log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", 
-                PCB_CPU->PID, params[0], params[1]);
+            log_info(logger, "## PID: %d - Ejecutando: WRITE - Dirección: %s - Dato: %s", PCB_CPU->PID, params[0], params[1]);
                 PCB_CPU->PC = PCB_CPU->PC + 1;
                 ejecutar_write(instruccion); // TODO: hay validaciones repetidas, se podria haer una funcion validacion para no ir repitiendo --> bool validar_parametros(char** params, int esperados, char* nombre_instr);
             break;
         case READ:
-            log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", 
-                PCB_CPU->PID, params[0]);
+            log_info(logger, "## PID: %d - Ejecutando: READ - Dirección: %s", PCB_CPU->PID, params[0]);
                 PCB_CPU->PC = PCB_CPU->PC + 1;
                 ejecutar_read(instruccion);
             break;
         case GOTO:
-            log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s",
-                PCB_CPU->PID, params[0]);
+            log_info(logger, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %s", PCB_CPU->PID, params[0]);
                 ejecutar_goto(instruccion);  // Cambia el PC dentro de la función
             break;
         case opcode_IO:
-            log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", 
-                PCB_CPU->PID, params[0], params[1]);
+            log_info(logger, "## PID: %d - Ejecutando: IO - Dispositivo: %s - Tiempo: %s", PCB_CPU->PID, params[0], params[1]);
                 PCB_CPU->PC = PCB_CPU->PC + 1;
                 ejecutar_io(instruccion);
             break; 
         case opcode_INIT_PROC:
-            log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", 
-                PCB_CPU->PID, params[0], params[1]);
+            log_info(logger, "## PID: %d - Ejecutando: INIT_PROC - Archivo: %s - Tamaño: %s", PCB_CPU->PID, params[0], params[1]);
                 PCB_CPU->PC = PCB_CPU->PC + 1;
                 ejecutar_init_proc(instruccion);
             break; 

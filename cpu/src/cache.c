@@ -87,7 +87,6 @@ void escribir_en_cache(int pid, int pagina, char* contenido, int instruccion) { 
         }
         usleep(retardo_cache * 1000);
         log_info(logger, "CACHE WRITE HIT: PID %d - Página %d", pid, pagina);
-        log_debug(logger, "En escribir -> bit uso=%d, modificado=%d", entrada->uso, entrada->modificada);
         pthread_mutex_unlock(&mutex_cache);
         return;
     }
@@ -187,7 +186,6 @@ void reemplazar_entrada_cache(int pid, int pagina, char* contenido, bool esModif
 
     if (victima->modificada) { // Si la página estaba modificada, hay que escribirla en memoria 
         log_info(logger, "CACHE REEMPLAZO: Página modificada → escribir en memoria PID %d, Página %d", victima->pid, victima->pagina);
-        log_debug(logger, "En reemplazo al final -> bit uso=%d, modificado=%d", victima->uso, victima->modificada);
         int dir_fisica = traducir_pagina_a_fisica(victima->pid, victima->pagina);
         escribir_en_memoria(victima->pid, dir_fisica, victima->contenido, strlen(victima->contenido) + 1); // sobrescribe esa entrada con la nueva página y datos
         int frame = dir_fisica / TAM_PAGINA;

@@ -358,18 +358,6 @@ void actualizar_pagina_completa(int direccion_fisica, void* contenido, int pid) 
     log_info(loggerMemoria, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, config_memoria->tam_pagina); // indica que se escribio correctamente en la pagina
 }
 
-// int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
-//     t_list* entradasNiv; 
-//     for(int nivel = 1; nivel < config_memoria->cant_niveles; nivel++){
-//         entradasNiv = tabla->entradas;
-//         tabla = list_get(entradasNiv, *(int*)list_get(infoFrame, nivel));
-//     }
-//     entradasNiv = tabla->entradas; // Entradas de nivel final
-//     int ultima_entrada = *(int*) list_get(infoFrame, (config_memoria->cant_niveles)-1);
-
-//     return ultima_entrada;
-// }
-
 int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
     for (int nivel = 0; nivel < config_memoria->cant_niveles - 1; nivel++) {
         int entrada_indice = *(int*)list_get(infoFrame, nivel);
@@ -384,12 +372,12 @@ int conseguirFrame(t_tabla* tabla, t_list* infoFrame) {
     int ultima_entrada = *(int*)list_get(infoFrame, config_memoria->cant_niveles - 1);
     t_entrada* entrada_final = list_get(tabla->entradas, ultima_entrada);
 
-    if (entrada_final->tipo != ENTRADA_MARCO) {
-        log_error(loggerMemoria, "Entrada final no es un marco físico");
-        return -1;
-    }
     if (entrada_final->tipo == ENTRADA_TABLA) {
         log_error(loggerMemoria, "Entrada final es una tabla, no se puede obtener marco físico");
+        return -1;
+    }
+    if (entrada_final->tipo != ENTRADA_MARCO) {
+        log_error(loggerMemoria, "Entrada final no es un marco físico");
         return -1;
     }
 
