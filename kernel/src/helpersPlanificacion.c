@@ -206,13 +206,12 @@ void* atenderCPU(void* arg) {
           t_list* listaInterrupcion = recibir_paquete(conexionCPU->conexion); // Recibo la lista con el PID y el PC del proceso
           int pidInterrumpido = *(int*)list_get(listaInterrupcion, 0); // Obtengo el PID del proceso interrumpido
           int pcInterrumpido = *(int*)list_get(listaInterrupcion, 1); // Obtengo el PC del proceso inter
-          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); 
+          t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "READY"); // Al momento de interrumpir, el proceso debería estar en READY
           
           if(procesoInterrumpido == NULL) {
             log_error(loggerKernel, "No se encontro el proceso con PID %d para atender la interrupción", pidInterrumpido);
           }
           else {
-            actualizarEstimacion(procesoInterrumpido); // Actualizo la estimación del proceso interrumpido
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
           list_destroy_and_destroy_elements(listaInterrupcion, free);
@@ -510,6 +509,9 @@ void realizarDesalojo(t_proceso* candidatoDesalojo, t_proceso* nuevoProceso) {
   t_datos_desalojo* datosDesalojo = malloc(sizeof(t_datos_desalojo)); // Reservo memoria para los datos del desalojo
   datosDesalojo->candidatoDesalojo = candidatoDesalojo; // Proceso que va a ser desalojado
   datosDesalojo->nuevoProceso = nuevoProceso; // Proceso que va a entrar en EXEC
+
+  // Actualizamos la estimación del candidato al desalojo
+  candidatoDesalojo->estimacion = calcularEstimacionRestante(candidatoDesalojo); // Actualizo la estimación del candidato al desalojo
 
   actualizarEstimacion(candidatoDesalojo);
   log_info(loggerKernel, "## (%d) - Proceso desalojado por SJF/SRT", candidatoDesalojo->pcb->PID); // LOG OBLIGATORIO

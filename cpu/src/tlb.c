@@ -40,6 +40,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
     // Se busca un slot vacío
     for (int i = 0; i < entradas_tlb; i++) {
         if (!tlb[i].valido) {
+            log_debug(logger, "TLB Add: PID %d, Página %d, Marco %d", pid, pagina, marco);
             tlb[i] = (entrada_tlb){pid, pagina, marco, tiempo, true}; // esto es un equivalente a asignar cada atributo de tlb[i]
             pthread_mutex_unlock(&mutex_tlb);
             return;
@@ -56,6 +57,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
     }
 
     // Se reemplaza la entrada de la víctima
+    log_debug(logger, "Reemplazando entrada TLB: PID %d, Página %d, Marco %d", tlb[victima].pid, tlb[victima].pagina, tlb[victima].marco);
     tlb[victima] = (entrada_tlb){pid, pagina, marco, tiempo, true};
     pthread_mutex_unlock(&mutex_tlb);
 }
