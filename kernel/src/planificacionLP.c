@@ -16,15 +16,19 @@ void* planificadorLargoPlazo() {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
         procesarCola("SUSPREADY", &cola_SUSP_READY, solicitarSwapOut, SUSP_READY);
         if(list_is_empty(dictionary_get(diccionarioColasDeEstados, "SUSPREADY"))) {
+            log_debug(loggerKernel, "No hay procesos en SUSP_READY, procesando NEW");
             procesarCola("NEW", &cola_new, enviarInformacionMemoria, NEW);
         }
     }
 }
 
 void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*), estado_proceso enumEstado) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
-    pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
     t_list* cola = dictionary_get(diccionarioColasDeEstados, estado); // Obtengo la cola del estado: SUSP_READY o NEW
     t_proceso* proceso;
+    pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
+
+    mostrarCola(cola, estado); // Muestra la cola por consola
+
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso) && accion(proceso)) { // Si hay espacio en memoria y se pudo realizar la accion
@@ -88,6 +92,17 @@ bool procesarSuspReady(t_proceso* proceso) {
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
     int tamanioProceso = atoi(tamanio); // Transforma el tamaño a int
     crearProceso(archivo_pseudocodigo, tamanioProceso);
+}
+
+void mostrarCola(t_list* cola, char* estado) {
+    t_proceso* proceso;
+
+    log_debug(loggerKernel, "Mostrando cola de estado %s:", estado);
+
+    for(int i=0; i < list_size(cola); i++) {
+        proceso = list_get(cola, i);
+        log_debug(loggerKernel, "Proceso %d - Tamaño: %d", proceso->pcb->PID, proceso->tamanioProceso);
+    }
 }
 
 /*

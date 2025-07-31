@@ -20,5 +20,6 @@ void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso
 bool enviarInformacionMemoria(t_proceso* proceso);
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio);
 bool procesarSuspReady(t_proceso* proceso);
+void mostrarCola(t_list* cola, char* estado);
 
 #endif /* PLANIFICACIONLP_H_ */
