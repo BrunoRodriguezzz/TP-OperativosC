@@ -182,8 +182,8 @@ t_list* obtenerContenido(t_list* paginas) {
         void* contenido = calloc(1, config_memoria->tam_pagina); // Reservo memoria para la página y la inicializo a cero (lo hago porq valgrind me dice que puedo estar guardando basura en el memcpy)
         //void* contenido = malloc(config_memoria->tam_pagina); // Reservo memoria para la página
         if (contenido == NULL) {
-            perror("Error al asignar memoria para la página");
-            exit(EXIT_FAILURE);
+            log_error("Error al asignar memoria para la página");
+            return NULL;
         }
         // Copio el contenido de la memoria de usuario al espacio reservado
         pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
