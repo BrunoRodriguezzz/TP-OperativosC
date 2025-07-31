@@ -83,19 +83,14 @@ void* maximoEstimacion(void* p1, void* p2) { // Se asume que todos los procesos 
 }
 
 int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
-    int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
-    return proceso->estimacion - tiempoEjecutado;
+  int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
+  return proceso->estimacion - tiempoEjecutado;
 }
 
 void actualizarEstimacion(t_proceso* proceso) {
-    if(proceso->tiempos[EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
-        proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
-    }
-    else { // Actualizo la estimacion con la formula de SJF
-        proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
-        temporal_destroy(proceso->temporizador);
-        proceso->temporizador = temporal_create();
-    }
+  proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
+  temporal_destroy(proceso->temporizador);
+  proceso->temporizador = temporal_create();
 }
 
 // -----------------------------------------Comunicación con CPU-----------------------------------------
@@ -172,7 +167,6 @@ void* atenderCPU(void* arg) {
             sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.
             return NULL; // Salgo del hilo de la CPU, ya que no se encontro el proceso.
           }
-          actualizarEstimacion(procesoDump); // Actualizo la estimacion del proceso
           procesoDump->pcb->PC = pc; // Actualizo el PC del proceso
           bloquearProceso(procesoDump, conexionCPU); // Paso el proceso a BLOCKED 
           if(pedirDumpMemoria(pid)) { // Es bloqueante.
@@ -198,7 +192,6 @@ void* atenderCPU(void* arg) {
           // 2) Obtengo el t_proceso que está ejecutando esta CPU
           t_proceso* procesoIO = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC");
           if(procesoIO != NULL) {
-            actualizarEstimacion(procesoIO); // Actualizo la estimacion del proceso
             bloquearProceso(procesoIO, conexionCPU); // Bloqueo el proceso que está ejecutando la CPU
             log_info(loggerKernel, "## (%d) - Proceso bloqueado por IO: %s", procesoIO->pcb->PID, id_io); // LOG OBLIGATORIO
   
@@ -216,9 +209,10 @@ void* atenderCPU(void* arg) {
           t_proceso* procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "EXEC"); 
           
           if(procesoInterrumpido == NULL) {
-            procesoInterrumpido = conseguirProcesoPorPIDEstado(pidInterrumpido, "READY"); 
+            log_error(loggerKernel, "No se encontro el proceso con PID %d para atender la interrupción", pidInterrumpido);
           }
           else {
+            actualizarEstimacion(procesoInterrumpido); // Actualizo la estimación del proceso interrumpido
             procesoInterrumpido->pcb->PC = pcInterrumpido; // Actualizo el PC.
           }
           list_destroy_and_destroy_elements(listaInterrupcion, free);
@@ -426,7 +420,6 @@ void iniciarTemporizador(void* arg) { // Tiene que tener si o si un void* para q
     bool sigueBloqueado = false;
 
     if(proceso->temporizadorActivo != id) { // Si el ID del temporizador no coincide, significa que el proceso ya no debe ser suspendido POR ESTE TEMPORIZADOR
-      log_debug(loggerKernel, "Timer expirado, pero el temporizadorID no coincide.");
       return; // Salgo porque el proceso ya no está en BLOCKED
     }
 
