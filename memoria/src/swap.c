@@ -202,7 +202,7 @@ int swap_out(int pid) {
 
 bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
     // Primero consigo el proceso del PID
-    char* pid_string = string_itoa(registro->PID);  
+    char* pid_string = string_itoa(registro->PID);
     pthread_mutex_lock(&m_diccionario_de_procesos);
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
@@ -235,7 +235,7 @@ bool cargar_informacion_en_memoria(FILE* archivo, t_registro_swap* registro) {
         void* pagina = malloc(config_memoria->tam_pagina);
         fread(pagina, config_memoria->tam_pagina, 1, archivo);
         cargar_pagina_en_memoria(pagina, (int)(intptr_t)list_get(marcos, i), proceso->PID);
-        free(pagina);  // ✅ Liberar la memoria que vos mismo alocaste
+        free(pagina); 
     }
 
     fclose(archivo); // Cierro el archivo

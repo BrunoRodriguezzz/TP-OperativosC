@@ -50,6 +50,10 @@ void iniciarMemoria() {
     // Inicializar bit_map
     inicializar_bit_map();
 
+    // Inicializar swap file
+    FILE* swapFile = fopen(config_memoria->path_swap, "w"); // lo abro al comienzo en escritura asi borra todo lo que tiene,
+    fclose(swapFile); // y lo cierro inmediatamente
+
     // Inicializar memoria de usuario
     paginasDisponibles = config_memoria->tam_memoria / config_memoria->tam_pagina;
     memoriaUsuario = calloc(config_memoria->tam_memoria, 1); // inicializar memoria de usuario a 0
