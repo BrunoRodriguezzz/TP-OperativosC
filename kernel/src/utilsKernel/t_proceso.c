@@ -107,7 +107,6 @@ void pasarSuspReady(t_proceso* proceso) {
 
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
     pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
-    log_debug(loggerKernel, "Agregando proceso %d a la cola READY", proceso->pcb->PID);
     t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
     
     if(strcmp(configKernel->algoritmo_corto_plazo, "FIFO") == 0) { // Solo cambia el orden de ingreso a la cola.

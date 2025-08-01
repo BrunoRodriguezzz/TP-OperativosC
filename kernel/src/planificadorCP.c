@@ -83,9 +83,10 @@ void planificarConDesalojo() {
           pthread_mutex_unlock(&cola_exec);
           int64_t estimacionRestante = calcularEstimacionRestante(candidatoDesalojo);
           log_debug(loggerKernel,"Estoy comparando para desalojar: Nuevo con PID: %d con estimación: %" PRId64" y en ejecución PID: %d con estimación: %" PRId64,
-          nuevoProceso->pcb->PID, nuevoProceso->estimacion, candidatoDesalojo->pcb->PID, candidatoDesalojo->estimacion);
+          nuevoProceso->pcb->PID, nuevoProceso->estimacion, candidatoDesalojo->pcb->PID, estimacionRestante);
 
           if(nuevoProceso->estimacion < estimacionRestante) { // TENGO QUE DESALOJAR --> Es bloqueante --> Se hace en otro hilo
+            log_debug(loggerKernel, "Voy a desalojar");
             realizarDesalojo(candidatoDesalojo, nuevoProceso); // Realizo el desalojo
           }
         }
