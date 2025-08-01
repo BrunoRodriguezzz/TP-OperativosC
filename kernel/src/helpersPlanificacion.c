@@ -146,9 +146,9 @@ void* atenderCPU(void* arg) {
           log_info(loggerKernel, "## (%d) - Solicitó syscall: EXIT", conexionCPU->pidEjecutando); // LOG OBLIGATORIO
           pthread_mutex_unlock(&loggerMutex); // Desbloqueo el logger
           t_proceso* procesoExit = conseguirProcesoPorPIDEstado(conexionCPU->pidEjecutando, "EXEC"); 
-          finalizarProceso(procesoExit); // Finalizo el proceso
           conexionCPU->libre = true; // La CPU queda libre
           conexionCPU->pidEjecutando = -1; // No hay ningun proceso ejecutandose
+          finalizarProceso(procesoExit); // Finalizo el proceso
           sem_post(&CPU_disponible); // Aviso que la CPU esta libre. TODO: Revisar con desalojo -> cambia el semáforo.
           sem_post(&habilitar_corto_plazo_desalojo);
           sem_post(&conexionCPU->semaforo); // Desbloqueo el mutex de la CPU para que pueda atender otra interrupción.

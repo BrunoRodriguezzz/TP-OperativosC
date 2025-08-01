@@ -61,10 +61,23 @@ void planificarConDesalojo() {
         t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
         t_proceso* candidatoDesalojo = buscarIndiceConMayorEstimacion(colaExec);
 
-        if(candidatoDesalojo == NULL) { // No pudo recorrer la lista --> ERROR
-          log_error(loggerKernel, "No se pudo obtener el proceso con mayor estimación, finalizando el proceso nuevo PID: %d", nuevoProceso->pcb->PID);
-          pthread_mutex_unlock(&cola_exec); // Habilito de nuevo el mutex
-          finalizarProceso(nuevoProceso);
+        if(candidatoDesalojo == NULL) { // No pudo recorrer la lista --> Puede haber terminado el proceso que justo ocupaba la CPU.
+          cpuLibre = encontrarCPULibre(); // Vuelvo a buscar una CPU libre
+          if(cpuLibre != NULL) { // Si había una CPU libre, no hay que desalojar.
+            pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+            colaReady = dictionary_get(diccionarioColasDeEstados, "READY"); // Consigo la cola de READY de nuevo (podría haber cambiado)
+            list_remove_element(colaReady, nuevoProceso); // Elimino el nuevo proceso de la cola de READY
+            pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
+            t_list* colaExec = dictionary_get(diccionarioColasDeEstados, "EXEC");
+            list_add(colaExec, nuevoProceso); // Agrego el proceso a la cola de EXEC
+            pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+            actualizarMetricas(READY, EXEC, nuevoProceso);
+            enviarProcesoCpuEspecifica(nuevoProceso, cpuLibre); // Envio el proceso a esa CPU en particular.
+          }
+          else {
+            log_error(loggerKernel, "No hay procesos en EXEC, ni CPU libres");
+            pthread_mutex_unlock(&cola_exec); // Desbloqueo el mutex
+          }
         }
         else { // Si encontre un proceso.
           pthread_mutex_unlock(&cola_exec);

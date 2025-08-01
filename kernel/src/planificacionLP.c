@@ -16,7 +16,7 @@ void* planificadorLargoPlazo() {
         sem_wait(&habilitar_largo_plazo); // Es un semaforo que indica 2 cosas: llego un proceso o se libero espacio. Por cualquiera planifico.
         procesarCola("SUSPREADY", &cola_SUSP_READY, solicitarSwapOut, SUSP_READY);
         if(list_is_empty(dictionary_get(diccionarioColasDeEstados, "SUSPREADY"))) {
-            log_debug(loggerKernel, "No hay procesos en SUSP_READY, procesando NEW");
+            // log_debug(loggerKernel, "No hay procesos en SUSP_READY, procesando NEW");
             procesarCola("NEW", &cola_new, enviarInformacionMemoria, NEW);
         }
     }
@@ -27,7 +27,7 @@ void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso
     t_proceso* proceso;
     pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
 
-    mostrarCola(cola, estado); // Muestra la cola por consola
+    // mostrarCola(cola, estado); // Muestra la cola por consola
 
     while (!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.

@@ -145,13 +145,13 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) { // Ante un error devuelve NU
     }
 
     // Hubo un acceso a la tabla de páginas --> hay que actualizar las métricas
-    pthread_mutex_lock(&m_diccionario_de_metricas);
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
-    pthread_mutex_unlock(&m_diccionario_de_metricas);
+    // pthread_mutex_lock(&m_diccionario_de_metricas);
+    // t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    // pthread_mutex_unlock(&m_diccionario_de_metricas);
     
-    if (metricas != NULL){
-        metricas->accesos_a_tablas++;
-    }
+    // if (metricas != NULL){
+    //     metricas->accesos_a_tablas++;
+    // }
     
     free(pid_string); // Liberar la cadena de PID
     return paginas;
@@ -160,10 +160,10 @@ t_list* obtenerPaginasProceso(t_proceso* proceso) { // Ante un error devuelve NU
 void obtenerPaginas(t_list* paginas, t_tabla* tabla, char* pid_string) {
     if (tabla == NULL) return; // Caso base
 
-    pthread_mutex_lock(&m_diccionario_de_metricas); // Mutex para evitar concurrencia
-    t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
-    metricas->accesos_a_tablas++;
-    pthread_mutex_unlock(&m_diccionario_de_metricas); // Cierro el mutex
+    // pthread_mutex_lock(&m_diccionario_de_metricas); // Mutex para evitar concurrencia
+    // t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    // metricas->accesos_a_tablas++;
+    // pthread_mutex_unlock(&m_diccionario_de_metricas); // Cierro el mutex
 
     for (int i = 0; i < list_size(tabla->entradas); i++) { // Itero según las entradas que haya.
         t_entrada* ent = list_get(tabla->entradas, i); // Obtengo la entrada actual
