@@ -25,19 +25,17 @@ void* planificadorLargoPlazo() {
 void procesarCola(char* estado, pthread_mutex_t* mutex, bool (*accion)(t_proceso*), estado_proceso enumEstado) { // Orden del paquete INIT_PROC: [tamaño proceso][ruta pseudocódigo][PID]
     t_list* cola = dictionary_get(diccionarioColasDeEstados, estado); // Obtengo la cola del estado: SUSP_READY o NEW
     t_proceso* proceso;
+
     pthread_mutex_lock(mutex); // Bloqueo el mutex para la cola
-
     // mostrarCola(cola, estado); // Muestra la cola por consola
-
-    while (!list_is_empty(cola)) {
+    if(!list_is_empty(cola)) {
         proceso = list_get(cola, 0); // Obtengo siempre el primero porque se que los agrego en orden.
         if (solicitarEspacioMemoria(proceso->tamanioProceso) && accion(proceso)) { // Si hay espacio en memoria y se pudo realizar la accion
             pasarProcesoAReady(proceso, enumEstado);
             list_remove(cola, 0); // Saco el proceso de la cola
-        } else {
-            break;
+            sem_post(&habilitar_largo_plazo); // Vuelvo a planificar ya que pueden haber mas procesos.
         }
-    }
+    }   
     pthread_mutex_unlock(mutex); // Desbloqueo el mutex
 }
 
@@ -92,17 +90,6 @@ bool procesarSuspReady(t_proceso* proceso) {
 void crearProcesoInicial(char* archivo_pseudocodigo, char* tamanio) {
     int tamanioProceso = atoi(tamanio); // Transforma el tamaño a int
     crearProceso(archivo_pseudocodigo, tamanioProceso);
-}
-
-void mostrarCola(t_list* cola, char* estado) {
-    t_proceso* proceso;
-
-    log_debug(loggerKernel, "Mostrando cola de estado %s:", estado);
-
-    for(int i=0; i < list_size(cola); i++) {
-        proceso = list_get(cola, i);
-        log_debug(loggerKernel, "Proceso %d - Tamaño: %d", proceso->pcb->PID, proceso->tamanioProceso);
-    }
 }
 
 /*

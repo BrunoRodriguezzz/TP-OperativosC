@@ -42,5 +42,6 @@ bool ordenEstimacion(void* a, void* b);
 void agregarReadySegunAlgoritmo(t_proceso* proceso);
 void removerDeCola(t_proceso* proceso);
 void pasarSuspReady(t_proceso* proceso);
+void mostrarCola(t_list* cola, char* estado);
 
 #endif /* _T_PROCESO_H */

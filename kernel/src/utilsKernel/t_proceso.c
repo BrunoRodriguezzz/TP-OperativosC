@@ -107,15 +107,15 @@ void pasarSuspReady(t_proceso* proceso) {
 
 void agregarReadySegunAlgoritmo(t_proceso* proceso) {
     pthread_mutex_lock(&cola_ready); // Bloqueo el mutex para la cola de READY
+    log_debug(loggerKernel, "Agregando proceso %d a la cola READY", proceso->pcb->PID);
     t_list* colaReady = dictionary_get(diccionarioColasDeEstados, "READY");
     
-    if(strcmp(configKernel->algoritmo_ingreso_a_ready, "FIFO") == 0) { // Solo cambia el orden de ingreso a la cola.
+    if(strcmp(configKernel->algoritmo_corto_plazo, "FIFO") == 0) { // Solo cambia el orden de ingreso a la cola.
         list_add(colaReady, proceso);
     }
     else { // Es SJF o SRT (SJF con desalojo)
         list_add_sorted(colaReady, proceso, ordenEstimacion); 
     }
-    
     pthread_mutex_unlock(&cola_ready); // Desbloqueo el mutex
 }
 
@@ -234,5 +234,16 @@ void removerDeCola(t_proceso* proceso) {
 
     if(!eliminado) {
         log_error(loggerKernel, "El proceso %d no se pudo eliminar de la cola %s", proceso->pcb->PID, estados[proceso->estadoActual]);
+    }
+}
+
+void mostrarCola(t_list* cola, char* estado) {
+    t_proceso* proceso;
+
+    log_debug(loggerKernel, "Mostrando cola de estado %s:", estado);
+
+    for(int i=0; i < list_size(cola); i++) {
+        proceso = list_get(cola, i);
+        log_debug(loggerKernel, "Proceso %d - Tamaño: %d - Estimacion: %ld", proceso->pcb->PID, proceso->tamanioProceso, proceso->estimacion);
     }
 }
