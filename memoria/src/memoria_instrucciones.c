@@ -197,14 +197,27 @@ int realizar_swap(int pid) {
 
 int terminar_proceso(int pid) {
     // Consigo el proceso por PID
+    log_debug(loggerMemoria, "Terminando proceso con PID %d", pid);
     char* pid_string = string_itoa(pid);
     pthread_mutex_lock(&m_diccionario_de_procesos);
     t_proceso* proceso = dictionary_get(diccionario_de_procesos, pid_string);
     pthread_mutex_unlock(&m_diccionario_de_procesos);
 
+    if (proceso == NULL) {
+        log_error(loggerMemoria, "No se encontró el proceso con PID %d", pid);
+        free(pid_string);
+        return -1; // Error al intentar terminar el proceso
+    }
+
     // Tengo que mostrar las estadísticas del proceso
     pthread_mutex_lock(&m_diccionario_de_metricas);
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
+    if (metricas == NULL) {
+        log_error(loggerMemoria, "No se encontraron métricas para el proceso con PID %d", pid);
+        pthread_mutex_unlock(&m_diccionario_de_metricas);
+        free(pid_string);
+        return -1; // Error al intentar terminar el proceso
+    }
     log_info(loggerMemoria, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d", proceso->PID, metricas->accesos_a_tablas, metricas->instrucciones_solicitadas, metricas->bajadas_swap, metricas->subidas_mem, metricas->lecturas_mem, metricas->escrituras_mem);
     pthread_mutex_unlock(&m_diccionario_de_metricas);
 
@@ -222,16 +235,26 @@ int terminar_proceso(int pid) {
     paginasDisponibles += calcular_numero_paginas(proceso->tamanio); // Actualizo las páginas disponibles
     pthread_mutex_unlock(&m_paginasDisponibles);
 
+    pthread_mutex_lock(&m_diccionario_de_procesos);
     dictionary_remove_and_destroy(diccionario_de_procesos, pid_string, (void*) destruir_proceso);
+    pthread_mutex_unlock(&m_diccionario_de_procesos);
+    
+    pthread_mutex_lock(&m_diccionario_de_metricas);
     dictionary_remove_and_destroy(diccionario_de_metricas, pid_string, free);
+    pthread_mutex_unlock(&m_diccionario_de_metricas);
+    
+    pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     dictionary_remove_and_destroy(diccionario_de_paginas_por_proceso, pid_string, destruir_tabla_wrapper);
+    pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
 
     free(pid_string);
     return 1;
 }
 
 void destruir_tabla_wrapper(void* tabla) {
-    destruir_tabla((t_tabla*)tabla);
+    if(tabla != NULL) {
+        destruir_tabla((t_tabla*)tabla);
+    }
 }
 
 void manejar_write_memoria(int socket_cliente) {
@@ -248,6 +271,7 @@ void manejar_write_memoria(int socket_cliente) {
         list_destroy_and_destroy_elements(parametros, free);
         return;
     }
+    
 
     pthread_mutex_lock(&m_memoria_usuario); // Sección crítica para evitar concurrencia
     memcpy(memoriaUsuario + direccion_fisica, datos, tamanio); 
@@ -264,7 +288,9 @@ void manejar_write_memoria(int socket_cliente) {
     // Actualizo las métricas -> hubo una escritura en memoria
     pthread_mutex_lock(&m_diccionario_de_metricas);
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
-    metricas->escrituras_mem++;
+    if(metricas != NULL) {
+        metricas->escrituras_mem++;
+    }
     pthread_mutex_unlock(&m_diccionario_de_metricas);
     free(pid_string);
 }
@@ -368,7 +394,9 @@ int procesarPedidoFrame(t_list* infoFrame) {
 
     pthread_mutex_lock(&m_diccionario_de_metricas);
     t_metricas* metricas = dictionary_get(diccionario_de_metricas, pid_string);
-    metricas->accesos_a_tablas += config_memoria->cant_niveles; // Incrementamos los accesos por cada tabla --> Es lo mismo que la cantidad de niveles
+    if (metricas != NULL) {
+        metricas->accesos_a_tablas += config_memoria->cant_niveles; // Incrementamos los accesos por cada tabla --> Es lo mismo que la cantidad de niveles
+    }
     pthread_mutex_unlock(&m_diccionario_de_metricas);
     
     if(tabla == NULL) {

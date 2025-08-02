@@ -80,7 +80,9 @@ int swap_in(t_proceso* proceso) { // Retorna -1 si hubo error y 1 si salio todo 
     // Como ese contenido se copia (no es el espacio original) es necesario liberar la memoria de los contenidos.
     list_destroy_and_destroy_elements(contenidoPaginas, free); 
 
+    pthread_mutex_lock(&m_diccionario_de_paginas_por_proceso);
     t_tabla* tabla = dictionary_remove(diccionario_de_paginas_por_proceso, pid_string);
+    pthread_mutex_unlock(&m_diccionario_de_paginas_por_proceso);
     
     if (!tabla) {
         log_error(loggerMemoria, "Swap_in: no había tabla para PID %s", pid_string);

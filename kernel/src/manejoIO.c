@@ -144,7 +144,7 @@ void* atenderInstanciaIo(void* arg) {
             case -1: 
                 // 1) aviso y, si estaba ocupado, finalizo el proceso
                 if (inst->ocupado) {
-                    t_proceso* p = buscarProcesoIO(inst->pid_actual);
+                    t_proceso* p = conseguirProcesoPorPIDEstado(inst->pid_actual, "BLOCKED"); // No quiero eliminar aquellos en SUSP_BLOCKED
                     if (p) finalizarProceso(p);
                 }
 
@@ -165,7 +165,7 @@ void* atenderInstanciaIo(void* arg) {
                     while (!queue_is_empty(dev->cola_bloqueados)) {
                         t_pedido_io* rem = queue_pop(dev->cola_bloqueados);
                         // 3) desbloqueo el proceso en kernel 
-                        t_proceso* p2 = buscarProcesoIO(rem->PID);
+                        t_proceso* p2 =  conseguirProcesoPorPIDEstado(rem->PID, "BLOCKED"); // No quiero eliminar aquellos en SUSP_BLOCKED
                         if (p2) finalizarProceso(p2);
                         destruir_pedido_io(rem);
                     }
