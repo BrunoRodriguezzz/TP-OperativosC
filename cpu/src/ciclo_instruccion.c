@@ -16,6 +16,12 @@ void ciclo_instruccion(){
         t_instruccion* instruccion = decode(instruccion_raw);
         free(instruccion_raw);
 
+        if (esBloquente(instruccion)) {
+            pthread_mutex_lock(&mutex_pcb);
+            escribir_en_memoria_paginas_modificadas_de_cache(PCB_CPU->PID);
+            pthread_mutex_unlock(&mutex_pcb);
+        }
+
         //3.EXECUTE
         pthread_mutex_lock(&mutex_pcb);
         execute(instruccion); 
@@ -53,7 +59,7 @@ void ciclo_instruccion(){
 void limpiar_proceso_actual() {
     if (PCB_CPU != NULL) {
         eliminar_tlb_de_pid(PCB_CPU->PID);
-        escribir_en_memoria_paginas_modificadas_de_cache(PCB_CPU->PID); // Toma todas las páginas que el proceso pid haya modificado en la caché y las escribe en memoria principal.
+        //escribir_en_memoria_paginas_modificadas_de_cache(PCB_CPU->PID); // Toma todas las páginas que el proceso pid haya modificado en la caché y las escribe en memoria principal.
         free(PCB_CPU);
         PCB_CPU = NULL;
     }
