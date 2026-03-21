@@ -1,12 +1,69 @@
-# tp-scaffold
+# TP-OperativosC - UTN FRBA
 
-Esta es una plantilla de proyecto diseñada para generar un TP de Sistemas
-Operativos de la UTN FRBA.
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/BrunoRodriguezzz/TP-OperativosC)
+
+Este proyecto consiste en el desarrollo de un **Sistema Distribuido** que simula el funcionamiento de un Sistema Operativo real, como parte del Trabajo Práctico de la cátedra de Sistemas Operativos de la UTN FRBA.
+
+## Descripción General
+
+El sistema está compuesto por cuatro módulos independientes que se comunican a través de sockets TCP utilizando un protocolo personalizado. El objetivo principal es simular los componentes fundamentales de un SO: planificación de procesos, gestión de memoria virtual con paginación y ejecución de instrucciones de hardware.
+
+## Arquitectura del Sistema
+
+```mermaid
+flowchart TD
+    subgraph "Sistema Operativo Simulado"
+        K[Kernel] <--> C[CPU]
+        K <--> M[Memoria]
+        K <--> IO[Módulos I/O]
+        C <--> M
+    end
+
+    subgraph "Módulos I/O"
+        IO1[Teclado]
+        IO2[Disco]
+        IO3[Genérico]
+    end
+
+    IO <--> IO1
+    IO <--> IO2
+    IO <--> IO3
+
+    style K fill:#f9f,stroke:#333,stroke-width:2px
+    style C fill:#bbf,stroke:#333,stroke-width:2px
+    style M fill:#dfd,stroke:#333,stroke-width:2px
+    style IO fill:#ffd,stroke:#333,stroke-width:2px
+```
+
+## Módulos del Proyecto
+
+### 🧠 Kernel (Orquestador)
+Es el núcleo del sistema y el encargado de la gestión de recursos.
+- **Planificación:** Implementa planificadores de Largo Plazo (admisión) y Corto Plazo (despacho a CPU).
+- **Gestión de Estados:** Administra el ciclo de vida de los procesos (NEW, READY, EXEC, BLOCK, EXIT).
+- **Sincronización:** Coordina las solicitudes de los dispositivos de Entrada/Salida.
+
+### ⚡ CPU (Unidad de Procesamiento)
+Simula el comportamiento del hardware encargado de ejecutar los procesos.
+- **Ciclo de Instrucción:** Implementa las etapas de Fetch, Decode y Execute.
+- **MMU (Memory Management Unit):** Gestiona la traducción de direcciones lógicas a físicas.
+- **TLB (Translation Lookaside Buffer):** Optimiza la traducción de direcciones mediante una caché de páginas.
+
+### 💾 Memoria (Almacenamiento)
+Actúa como la memoria física principal del sistema.
+- **Paginación:** Administra tablas de páginas y la asignación de marcos (*frames*).
+- **Swap:** Gestiona la persistencia de procesos que no caben en la memoria física mediante un esquema de intercambio.
+- **Acceso a Datos:** Provee los datos e instrucciones necesarios a la CPU y recibe actualizaciones.
+
+### 🔌 I/O (Entradas/Salidas)
+Representa los dispositivos externos del sistema.
+- **Simulación:** Emula retardos de tiempo (*timed delays*) para tareas de entrada/salida.
+- **Interfaces:** Soporta diferentes tipos de dispositivos como teclados, discos o interfaces genéricas.
+- **Comunicación:** Se conecta al Kernel para recibir y notificar la finalización de peticiones.
 
 ## Dependencias
 
-Para poder compilar y ejecutar el proyecto, es necesario tener instalada la
-biblioteca [so-commons-library] de la cátedra:
+Para poder compilar y ejecutar el proyecto, es necesario tener instalada la biblioteca [so-commons-library] de la cátedra:
 
 ```bash
 git clone https://github.com/sisoputnfrba/so-commons-library
@@ -15,78 +72,21 @@ make debug
 make install
 ```
 
-## Compilación y ejecución
+## Compilación y Ejecución
 
-Cada módulo del proyecto se compila de forma independiente a través de un
-archivo `makefile`. Para compilar un módulo, es necesario ejecutar el comando
-`make` desde la carpeta correspondiente.
+Cada módulo se compila de forma independiente. El ejecutable resultante se guarda en la carpeta `bin` de cada módulo.
 
-El ejecutable resultante de la compilación se guardará en la carpeta `bin` del
-módulo. Ejemplo:
-
+Ejemplo para el Kernel:
 ```sh
 cd kernel
 make
 ./bin/kernel
 ```
 
-## Importar desde Visual Studio Code
+## Guías Útiles
 
-Para importar el workspace, debemos abrir el archivo `tp.code-workspace` desde
-la interfaz o ejecutando el siguiente comando desde la carpeta raíz del
-repositorio:
-
-```bash
-code tp.code-workspace
-```
-
-## Checkpoint
-
-Para cada checkpoint de control obligatorio, se debe crear un tag en el
-repositorio con el siguiente formato:
-
-```
-checkpoint-{número}
-```
-
-Donde `{número}` es el número del checkpoint, ejemplo: `checkpoint-1`.
-
-Para crear un tag y subirlo al repositorio, podemos utilizar los siguientes
-comandos:
-
-```bash
-git tag -a checkpoint-{número} -m "Checkpoint {número}"
-git push origin checkpoint-{número}
-```
-
-> [!WARNING]
-> Asegúrense de que el código compila y cumple con los requisitos del checkpoint
-> antes de subir el tag.
-
-## Entrega
-
-Para desplegar el proyecto en una máquina Ubuntu Server, podemos utilizar el
-script [so-deploy] de la cátedra:
-
-```bash
-git clone https://github.com/sisoputnfrba/so-deploy.git
-cd so-deploy
-./deploy.sh -r=release -p=utils -p=kernel -p=cpu -p=memoria -p=io "tp-{año}-{cuatri}-{grupo}"
-```
-
-El mismo se encargará de instalar las Commons, clonar el repositorio del grupo
-y compilar el proyecto en la máquina remota.
-
-> [!NOTE]
-> Ante cualquier duda, pueden consultar la documentación en el repositorio de
-> [so-deploy], o utilizar el comando `./deploy.sh --help`.
-
-## Guías útiles
-
-- [Cómo interpretar errores de compilación](https://docs.utnso.com.ar/primeros-pasos/primer-proyecto-c#errores-de-compilacion)
 - [Cómo utilizar el debugger](https://docs.utnso.com.ar/guias/herramientas/debugger)
-- [Cómo configuramos Visual Studio Code](https://docs.utnso.com.ar/guias/herramientas/code)
-- **[Guía de despliegue de TP](https://docs.utnso.com.ar/guías/herramientas/deploy)**
+- [Gestión de Memoria y Paginación](https://docs.utnso.com.ar/guias/programacion/punteros)
+- [Guía de Sockets en C](https://docs.utnso.com.ar/guias/programacion/sockets)
 
 [so-commons-library]: https://github.com/sisoputnfrba/so-commons-library
-[so-deploy]: https://github.com/sisoputnfrba/so-deploy
